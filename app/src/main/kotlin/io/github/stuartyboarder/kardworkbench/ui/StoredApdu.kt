@@ -16,7 +16,11 @@ data class StoredApdu(
     val le: String? = null,
 )
 
-fun File.readStoredApduList(): List<StoredApdu> {
-    if (!isFile) return emptyList()
-    return Json.decodeFromString(readText())
+fun File.readStoredApduList(): ReadStoredApduListResult {
+    if (!isFile) return ReadStoredApduListResult.Success(emptyList())
+    return runCatching {
+        ReadStoredApduListResult.Success(Json.decodeFromString<List<StoredApdu>>(readText()))
+    }.getOrElse(::failure)
 }
+
+private fun failure(e: Throwable) = ReadStoredApduListResult.Failure(e.message ?: "Error reading stored APDUs")

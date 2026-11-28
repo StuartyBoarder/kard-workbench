@@ -1,9 +1,14 @@
 package io.github.stuartyboarder.kardworkbench.ui
 
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.Arguments
+import org.junit.jupiter.params.provider.MethodSource
 import java.io.File
 import java.nio.file.Files
+import java.util.stream.Stream
 
 class StoredApduTest {
     @Test
@@ -24,26 +29,71 @@ class StoredApduTest {
             """.trimIndent(),
         )
         try {
-            val stored = file.readStoredApduList()
-
-            stored.size shouldBe 1
-            stored[0].name shouldBe "A"
-            stored[0].cla shouldBe "00"
-            stored[0].ins shouldBe "A4"
-            stored[0].data shouldBe "3F00"
-            stored[0].le shouldBe null
+            file.readStoredApduList() shouldBe
+                ReadStoredApduListResult.Success(
+                    listOf(
+                        StoredApdu(
+                            name = "A",
+                            cla = "00",
+                            ins = "A4",
+                            p1 = "00",
+                            p2 = "00",
+                            data = "3F00",
+                        ),
+                    ),
+                )
         } finally {
             file.delete()
         }
     }
 
     @Test
-    fun `readStoredApduList returns an empty list when the file does not exist`() {
+    fun `returns no stored apdus when the file does not exist`() {
         // given
         val missing = File("definitely-not-here-${System.nanoTime()}.json")
 
         // expect
-        missing.readStoredApduList() shouldBe emptyList()
+        missing.readStoredApduList() shouldBe ReadStoredApduListResult.Success(emptyList())
+    }
+
+    @Test
+    fun `returns a failure when the file is empty`() {
+        // given
+        val file = Files.createTempFile("kardreader-apdus", ".json").toFile()
+        file.writeText("")
+
+        // when
+        val result =
+            try {
+                file.readStoredApduList()
+            } finally {
+                file.delete()
+            }
+
+        // then
+        result.shouldBeFailure()
+    }
+
+    @ParameterizedTest(name = "returns a failure for {0}")
+    @MethodSource("invalidStoredApduFiles")
+    fun `returns a failure when stored apdu json is invalid`(
+        description: String,
+        json: String,
+    ) {
+        // given
+        val file = Files.createTempFile("kardreader-apdus", ".json").toFile()
+        file.writeText(json)
+
+        // when
+        val result =
+            try {
+                file.readStoredApduList()
+            } finally {
+                file.delete()
+            }
+
+        // then
+        result.shouldBeFailure()
     }
 
     @Test
@@ -66,13 +116,64 @@ class StoredApduTest {
             """.trimIndent(),
         )
         try {
-            val stored = file.readStoredApduList().single()
-
-            stored.lc shouldBe "10"
-            stored.data shouldBe "4954534F"
-            stored.le shouldBe "00"
+            file.readStoredApduList() shouldBe
+                ReadStoredApduListResult.Success(
+                    listOf(
+                        StoredApdu(
+                            name = "VERIFY",
+                            cla = "90",
+                            ins = "18",
+                            p1 = "00",
+                            p2 = "00",
+                            lc = "10",
+                            data = "4954534F",
+                            le = "00",
+                        ),
+                    ),
+                )
         } finally {
             file.delete()
         }
+    }
+
+    private fun ReadStoredApduListResult.shouldBeFailure() {
+        val failure = this as? ReadStoredApduListResult.Failure
+        failure.shouldNotBeNull()
+        failure.error.isNotBlank() shouldBe true
+    }
+
+    companion object {
+        @JvmStatic
+        fun invalidStoredApduFiles(): Stream<Arguments> =
+            Stream.of(
+                Arguments.of("malformed JSON", """["""),
+                Arguments.of(
+                    "a wrong field type",
+                    """
+                    [
+                      {
+                        "name": "A",
+                        "cla": 0,
+                        "ins": "A4",
+                        "p1": "00",
+                        "p2": "00"
+                      }
+                    ]
+                    """.trimIndent(),
+                ),
+                Arguments.of(
+                    "a missing required field",
+                    """
+                    [
+                      {
+                        "name": "A",
+                        "cla": "00",
+                        "ins": "A4",
+                        "p1": "00"
+                      }
+                    ]
+                    """.trimIndent(),
+                ),
+            )
     }
 }

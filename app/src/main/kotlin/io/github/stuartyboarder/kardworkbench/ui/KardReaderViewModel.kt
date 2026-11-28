@@ -261,6 +261,12 @@ class KardReaderViewModel(
             KardReaderIntent.DismissError -> {
                 _uiState.update { it.copy(errorMessage = null) }
             }
+            KardReaderIntent.OpenAbout -> {
+                _uiState.update { it.copy(isAboutVisible = true) }
+            }
+            KardReaderIntent.DismissAbout -> {
+                _uiState.update { it.copy(isAboutVisible = false) }
+            }
             else -> {
             }
         }

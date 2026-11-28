@@ -64,12 +64,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogWindow
 import androidx.compose.ui.window.FrameWindowScope
+import androidx.compose.ui.window.rememberDialogState
+import com.mikepenz.aboutlibraries.ui.compose.LibrariesContainer
+import com.mikepenz.aboutlibraries.ui.compose.LibraryDefaults
+import com.mikepenz.aboutlibraries.ui.compose.chipColors
+import com.mikepenz.aboutlibraries.ui.compose.libraryColors
+import com.mikepenz.aboutlibraries.ui.compose.produceLibraries
+import com.mikepenz.aboutlibraries.ui.compose.style.DefaultLibraryActionBadges
 import io.github.stuartyboarder.kardworkbench.api.LogItem
 import io.github.stuartyboarder.kardworkbench.api.ReaderMode
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
 import java.awt.FileDialog
 import java.awt.Frame
 import java.io.File
+
+private const val APP_VERSION = "1.0"
 
 private object Palette {
     val Background = Color(0xFF070B16)
@@ -198,6 +207,7 @@ fun FrameWindowScope.kardReaderApp() {
                 }
 
                 errorDialog(state, viewModel::onIntent)
+                aboutDialog(state, viewModel::onIntent)
             }
         }
     }
@@ -241,6 +251,9 @@ private fun actionRail(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
+                railAction("AB", "About", Palette.Muted, true) {
+                    send(KardReaderIntent.OpenAbout)
+                }
                 Box(
                     Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(Palette.PrimaryDeep),
                     contentAlignment = Alignment.Center,
@@ -995,7 +1008,7 @@ private fun statusBar(state: KardReaderUiState) {
             .padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("Kard Workbench 1.0", style = MaterialTheme.typography.overline)
+        Text("Kard Workbench $APP_VERSION", style = MaterialTheme.typography.overline)
         Spacer(Modifier.width(12.dp))
         Text("COMPOSE DESKTOP", style = MaterialTheme.typography.overline)
         Spacer(Modifier.weight(1f))
@@ -1008,6 +1021,95 @@ private fun statusBar(state: KardReaderUiState) {
         }
         Spacer(Modifier.width(16.dp))
         Text("LOG ${state.logMessages.size}", style = MaterialTheme.typography.overline)
+    }
+}
+
+@Composable
+private fun aboutDialog(
+    state: KardReaderUiState,
+    send: (KardReaderIntent) -> Unit,
+) {
+    if (!state.isAboutVisible) return
+
+    val appLicense = remember { OpenSourceLicenses.appLicense() }
+    val libraries by produceLibraries { OpenSourceLicenses.librariesJson() }
+
+    DialogWindow(
+        onCloseRequest = { send(KardReaderIntent.DismissAbout) },
+        state = rememberDialogState(width = 860.dp, height = 680.dp),
+        title = "About Kard Workbench",
+    ) {
+        MaterialTheme(colors = DarkColors, typography = AppTypography, shapes = AppShapes) {
+            CompositionLocalProvider(LocalTextSelectionColors provides AppSelectionColors) {
+                Column(
+                    Modifier.fillMaxSize().background(Palette.Background).padding(20.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        sectionBadge("i", Palette.Primary)
+                        Spacer(Modifier.width(10.dp))
+                        Text("About Kard Workbench", style = MaterialTheme.typography.subtitle1)
+                        Spacer(Modifier.weight(1f))
+                        primaryButton("CLOSE", onClick = { send(KardReaderIntent.DismissAbout) })
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    Card(
+                        modifier = Modifier.fillMaxSize(),
+                        shape = RoundedCornerShape(18.dp),
+                        backgroundColor = Palette.Surface,
+                        border = BorderStroke(1.dp, Palette.Border),
+                        elevation = 8.dp,
+                    ) {
+                        LibrariesContainer(
+                            libraries = libraries,
+                            modifier = Modifier.fillMaxSize(),
+                            colors =
+                                LibraryDefaults.libraryColors(
+                                    libraryBackgroundColor = Palette.Surface,
+                                    libraryContentColor = Palette.Text,
+                                    versionChipColors =
+                                        LibraryDefaults.chipColors(
+                                            containerColor = Palette.PrimaryDeep,
+                                            contentColor = Color.White,
+                                        ),
+                                    licenseChipColors =
+                                        LibraryDefaults.chipColors(
+                                            containerColor = Palette.Success.copy(alpha = 0.18f),
+                                            contentColor = Palette.Success,
+                                        ),
+                                    fundingChipColors =
+                                        LibraryDefaults.chipColors(
+                                            containerColor = Palette.Secondary.copy(alpha = 0.18f),
+                                            contentColor = Palette.Secondary,
+                                        ),
+                                    dialogBackgroundColor = Palette.Surface,
+                                    dialogContentColor = Palette.Text,
+                                    dialogConfirmButtonColor = Palette.Primary,
+                                ),
+                            actionLabels = DefaultLibraryActionBadges.copy(sourceEnabled = false),
+                            header = {
+                                item {
+                                    Column(Modifier.padding(18.dp)) {
+                                        Text("Kard Workbench $APP_VERSION", style = MaterialTheme.typography.subtitle1)
+                                        Spacer(Modifier.height(6.dp))
+                                        Text(
+                                            "MIT License",
+                                            style = MaterialTheme.typography.overline.copy(color = Palette.Primary),
+                                        )
+                                        Spacer(Modifier.height(12.dp))
+                                        Text(appLicense, style = MaterialTheme.typography.body2)
+                                        Spacer(Modifier.height(18.dp))
+                                        Text(
+                                            "Open-source dependencies",
+                                            style = MaterialTheme.typography.subtitle1,
+                                        )
+                                    }
+                                }
+                            },
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 

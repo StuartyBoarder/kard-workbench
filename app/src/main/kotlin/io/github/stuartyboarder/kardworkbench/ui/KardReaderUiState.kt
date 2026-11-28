@@ -45,5 +45,6 @@ data class KardReaderUiState(
     val logMessages: List<String> = emptyList(),
     val logSettings: Map<LogItem, Boolean> = CardLog.DEFAULT_LOG_SETTINGS,
     val errorMessage: String? = null,
+    val isAboutVisible: Boolean = false,
     val isBusy: Boolean = false,
 )

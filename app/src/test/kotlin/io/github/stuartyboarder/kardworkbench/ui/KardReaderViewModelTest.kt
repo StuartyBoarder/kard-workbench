@@ -69,6 +69,19 @@ class KardReaderViewModelTest {
     }
 
     @Test
+    fun `about intents show and hide the attribution dialog`() {
+        val model = viewModel()
+
+        model.uiState.value.isAboutVisible shouldBe false
+
+        model.onIntent(KardReaderIntent.OpenAbout)
+        model.uiState.value.isAboutVisible shouldBe true
+
+        model.onIntent(KardReaderIntent.DismissAbout)
+        model.uiState.value.isAboutVisible shouldBe false
+    }
+
+    @Test
     fun `apdu field intents update state`() {
         val model = viewModel()
 

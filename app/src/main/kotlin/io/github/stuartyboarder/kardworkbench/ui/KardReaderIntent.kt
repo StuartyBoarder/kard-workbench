@@ -35,6 +35,10 @@ sealed interface KardReaderIntent {
 
     data object DismissError : KardReaderIntent
 
+    data object OpenAbout : KardReaderIntent
+
+    data object DismissAbout : KardReaderIntent
+
     data object Connect : KardReaderIntent
 
     data object SendApdu : KardReaderIntent

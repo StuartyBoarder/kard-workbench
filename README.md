@@ -140,6 +140,12 @@ inside `data` is ignored. Edit the file and restart the app to pick up changes.
 
 Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Security
+
+To report a security vulnerability, use GitHub's private vulnerability
+reporting from the **Security** tab rather than opening a public issue.
+See [SECURITY.md](SECURITY.md).
+
 ## License
 
 Kard Workbench is licensed under the [MIT License](LICENSE). Third-party

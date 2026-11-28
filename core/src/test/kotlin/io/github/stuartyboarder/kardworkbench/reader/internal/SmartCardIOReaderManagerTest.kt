@@ -1,0 +1,155 @@
+package io.github.stuartyboarder.kardworkbench.reader.internal
+
+import io.github.stuartyboarder.kardworkbench.api.types.CardConnectionResult
+import io.github.stuartyboarder.kardworkbench.api.types.StatusWord
+import io.github.stuartyboarder.kardworkbench.util.toHex
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.shouldBe
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.slot
+import io.mockk.verify
+import kotlinx.io.bytestring.ByteString
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import javax.smartcardio.ATR
+import javax.smartcardio.Card
+import javax.smartcardio.CardChannel
+import javax.smartcardio.CardTerminal
+import javax.smartcardio.CardTerminals
+import javax.smartcardio.CommandAPDU
+import javax.smartcardio.ResponseAPDU
+import javax.smartcardio.TerminalFactory
+
+private val FAKE_ATR_BYTES = byteArrayOf(0x00, 0x00, 0x00)
+private val SUCCESS_RESPONSE_BYTES = byteArrayOf(0x90.toByte(), 0x00)
+
+class SmartCardIOReaderManagerTest {
+    private val terminalFactory = mockk<TerminalFactory>()
+    private val terminals = mockk<CardTerminals>()
+    private val readerManager = SmartCardIOReaderManager(terminalFactory)
+
+    @BeforeEach
+    fun setUp() {
+        every { terminalFactory.terminals() } returns terminals
+    }
+
+    @Test
+    fun `lists readers from the terminal factory`() {
+        val reader1 = terminal("Fake Reader 1")
+        val reader2 = terminal("Fake Reader 2")
+        every { terminals.list() } returns listOf(reader1, reader2)
+
+        val readers = readerManager.getReaderList()
+
+        readers shouldContainExactly listOf("Fake Reader 1", "Fake Reader 2")
+    }
+
+    @Test
+    fun `returns the first reader with a card present`() {
+        val reader1 = terminal("Fake Reader 1")
+        val reader2 = terminal("Fake Reader 2")
+        every { terminals.list(CardTerminals.State.CARD_PRESENT) } returns listOf(reader1, reader2)
+
+        readerManager.getReaderWithCard() shouldBe "Fake Reader 1"
+    }
+
+    @Test
+    fun `connects to a reader and returns the card atr`() {
+        val reader = terminal("Fake Reader 1")
+        every { terminals.getTerminal("Fake Reader 1") } returns reader
+        stubConnectedCard(reader)
+
+        readerManager.connect("Fake Reader 1") shouldBe CardConnectionResult.Connected("000000")
+    }
+
+    @Test
+    fun `sends a command through the connected card channel`() {
+        val reader = terminal("Fake Reader 1")
+        every { terminals.getTerminal("Fake Reader 1") } returns reader
+        val connected = stubConnectedCard(reader)
+        val command = slot<CommandAPDU>()
+        every { connected.channel.transmit(capture(command)) } returns ResponseAPDU(SUCCESS_RESPONSE_BYTES)
+        readerManager.connect("Fake Reader 1")
+
+        val response = readerManager.sendCommand(APDU.buildSelectCommand("3F00"))
+
+        response.status shouldBe StatusWord.Success
+        response.data shouldBe ByteString()
+        command.captured.bytes.toHex() shouldBe "00A40000023F0000"
+    }
+
+    @Test
+    fun `sends a raw command through the connected card channel`() {
+        val reader = terminal("Fake Reader 1")
+        every { terminals.getTerminal("Fake Reader 1") } returns reader
+        val connected = stubConnectedCard(reader)
+        val command = slot<CommandAPDU>()
+        every { connected.channel.transmit(capture(command)) } returns ResponseAPDU(SUCCESS_RESPONSE_BYTES)
+        readerManager.connect("Fake Reader 1")
+
+        readerManager.sendRawCommand(ByteString(0x00, 0xA4.toByte(), 0x00, 0x00)).toHex() shouldBe "9000"
+        command.captured.bytes.toHex() shouldBe "00A40000"
+    }
+
+    @Test
+    fun `reconnects the card on reset`() {
+        val reader = terminal("Fake Reader 1")
+        every { terminals.getTerminal("Fake Reader 1") } returns reader
+        val connected = stubConnectedCard(reader)
+        readerManager.connect("Fake Reader 1")
+
+        readerManager.reset() shouldBe CardConnectionResult.Connected("000000")
+
+        verify { connected.card.disconnect(true) }
+    }
+
+    @Test
+    fun `rejects connecting to an unknown reader`() {
+        every { terminals.getTerminal("Missing Reader") } returns null
+
+        val ex =
+            shouldThrow<IllegalArgumentException> {
+                readerManager.connect("Missing Reader")
+            }
+
+        ex.message shouldBe "Card terminal 'Missing Reader' not found"
+    }
+
+    @Test
+    fun `times out waiting for a card that never appears`() {
+        val reader = terminal("Fake Reader 3", cardPresent = false)
+        every { terminals.getTerminal("Fake Reader 3") } returns reader
+        every { reader.waitForCardPresent(10L) } returns false
+
+        val result = readerManager.waitForCardInsert("Fake Reader 3", 10L)
+
+        result shouldBe CardConnectionResult.NoCardPresent("Fake Reader 3")
+    }
+
+    private fun terminal(
+        name: String,
+        cardPresent: Boolean = true,
+    ): CardTerminal =
+        mockk<CardTerminal>().also {
+            every { it.name } returns name
+            every { it.isCardPresent } returns cardPresent
+        }
+
+    private fun stubConnectedCard(reader: CardTerminal): ConnectedCard {
+        val card = mockk<Card>()
+        val channel = mockk<CardChannel>()
+        every { reader.connect("*") } returns card
+        every { card.atr } returns ATR(FAKE_ATR_BYTES)
+        every { card.basicChannel } returns channel
+        every { card.disconnect(true) } returns Unit
+        every { channel.card } returns card
+        return ConnectedCard(card, channel)
+    }
+
+    private data class ConnectedCard(
+        val card: Card,
+        val channel: CardChannel,
+    )
+}

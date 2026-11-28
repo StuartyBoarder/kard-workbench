@@ -1,0 +1,341 @@
+package io.github.stuartyboarder.kardworkbench.iso7816.internal
+
+import io.github.stuartyboarder.kardworkbench.api.types.StatusWord
+import io.github.stuartyboarder.kardworkbench.internal.KardReaderLogFake
+import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadBinaryResult
+import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadRecordResult
+import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadRecordsResult
+import io.github.stuartyboarder.kardworkbench.iso7816.api.SelectResult
+import io.github.stuartyboarder.kardworkbench.reader.internal.APDU
+import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManagerFake
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeTypeOf
+import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Nested
+import org.junit.jupiter.api.Test
+
+class Iso7816OperationsTest {
+    @Test
+    fun `sends a command with a blank le as a case 3 apdu`() {
+        // given
+        val readerManager = ReaderManagerFake()
+        val operations = Iso7816OperationsAdapter(KardReaderLogFake(), readerManager)
+
+        // when
+        operations.sendApdu("00", "82", "02", "81", "1122334455667788", "")
+
+        // then
+        readerManager.sentCommands shouldContainExactly listOf("00820281081122334455667788")
+    }
+
+    @Test
+    fun `exposes the raw status in a select failure`() {
+        // given
+        val status = StatusWord.fromInt(0x1234)
+        val readerManager =
+            ReaderManagerFake(
+                commands = mapOf(ReaderManagerFake.select("3F00") to ReaderManagerFake.error(status)),
+            )
+        val operations = Iso7816OperationsAdapter(KardReaderLogFake(), readerManager)
+
+        // when
+        val result = operations.selectFile("3F00")
+
+        // then
+        result.shouldBeTypeOf<SelectResult.Failure>().status.sw shouldBe 0x1234
+    }
+
+    @Nested
+    @DisplayName("read all records by file id")
+    inner class ReadAllRecordsFID {
+        @Test
+        fun `returns the record data`() {
+            // given
+            val readerManager = readerManagerReadingRecordFile("2F00", listOf("0101", "0202"))
+            val operations = Iso7816OperationsAdapter(KardReaderLogFake(), readerManager)
+
+            // when
+            val result = operations.readAllRecords("2F00")
+
+            // then
+            result.shouldBeTypeOf<ReadRecordsResult.Success>()
+            result.records shouldContainExactly listOf("0101", "0202")
+        }
+
+        @Test
+        fun `logs the record data`() {
+            // given
+            val readerManager = readerManagerReadingRecordFile("2F00", listOf("0101", "0202"))
+            val log = KardReaderLogFake()
+            val operations = Iso7816OperationsAdapter(log, readerManager)
+
+            // when
+            operations.readAllRecords("2F00")
+
+            // then
+            log.lines shouldBe listOf("FID: 2F00", "0101", "0202")
+        }
+
+        @Test
+        fun `sends the expected commands`() {
+            // given
+            val readerManager = readerManagerReadingRecordFile("2F00", listOf("0101", "0202"))
+            val operations = Iso7816OperationsAdapter(KardReaderLogFake(), readerManager)
+
+            // when
+            operations.readAllRecords("2F00")
+
+            // then
+            readerManager.sentCommands shouldContainExactly
+                listOf(
+                    commandHex(APDU.buildSelectCommand("2F00")),
+                    commandHex(APDU.buildReadRecordCommand(1, 0)),
+                    commandHex(APDU.buildReadRecordCommand(2, 0)),
+                    commandHex(APDU.buildReadRecordCommand(3, 0)),
+                )
+        }
+
+        @Test
+        fun `reports a missing selected file`() {
+            // given
+            val readerManager = readerManagerWithMissingFile("2F00")
+            val operations = Iso7816OperationsAdapter(KardReaderLogFake(), readerManager)
+
+            // when
+            val result = operations.readAllRecords("2F00")
+
+            // then
+            result shouldBe ReadRecordsResult.FileNotFound
+        }
+
+        @Test
+        fun `does not log a missing file`() {
+            // given
+            val readerManager = readerManagerWithMissingFile("2F00")
+            val log = KardReaderLogFake()
+            val operations = Iso7816OperationsAdapter(log, readerManager)
+
+            // when
+            operations.readAllRecords("2F00")
+
+            // then
+            log.lines.shouldBeEmpty()
+        }
+
+        private fun readerManagerReadingRecordFile(
+            fid: String,
+            records: List<String>,
+        ) = ReaderManagerFake(
+            commands =
+                buildMap {
+                    put(commandHex(APDU.buildSelectCommand(fid)), ReaderManagerFake.success())
+                    records.forEachIndexed { index, record ->
+                        put(commandHex(APDU.buildReadRecordCommand(index + 1, 0)), ReaderManagerFake.success(record))
+                    }
+                    put(
+                        commandHex(APDU.buildReadRecordCommand(records.size + 1, 0)),
+                        ReaderManagerFake.error(StatusWord.RecordNotFound),
+                    )
+                },
+        )
+    }
+
+    @Nested
+    @DisplayName("read binary file")
+    inner class ReadBinaryFile {
+        @Test
+        fun `returns the file data`() {
+            // given
+            val readerManager = readerManagerReadingBinaryFile("2F01", listOf("AABB", "CCDD"))
+            val operations = Iso7816OperationsAdapter(KardReaderLogFake(), readerManager)
+
+            // when
+            val result = operations.readBinaryFile("2F01")
+
+            // then
+            result.shouldBeTypeOf<ReadBinaryResult.Success>()
+            result.data shouldBe "AABBCCDD"
+        }
+
+        @Test
+        fun `logs the file data`() {
+            // given
+            val readerManager = readerManagerReadingBinaryFile("2F01", listOf("AABB", "CCDD"))
+            val log = KardReaderLogFake()
+            val operations = Iso7816OperationsAdapter(log, readerManager)
+
+            // when
+            operations.readBinaryFile("2F01")
+
+            // then
+            log.lines shouldBe listOf("FID: 2F01", "AABBCCDD")
+        }
+
+        @Test
+        fun `sends the expected commands`() {
+            // given
+            val readerManager = readerManagerReadingBinaryFile("2F01", listOf("AABB", "CCDD"))
+            val operations = Iso7816OperationsAdapter(KardReaderLogFake(), readerManager)
+
+            // when
+            operations.readBinaryFile("2F01")
+
+            // then
+            readerManager.sentCommands shouldContainExactly
+                listOf(
+                    commandHex(APDU.buildSelectCommand("2F01")),
+                    commandHex(APDU.buildReadBinaryCommand(0, 0)),
+                    commandHex(APDU.buildReadBinaryCommand(0x0100, 0)),
+                    commandHex(APDU.buildReadBinaryCommand(0x0200, 0)),
+                )
+        }
+
+        @Test
+        fun `reports a missing selected file`() {
+            // given
+            val readerManager = readerManagerWithMissingFile("2F01")
+            val operations = Iso7816OperationsAdapter(KardReaderLogFake(), readerManager)
+
+            // when
+            val result = operations.readBinaryFile("2F01")
+
+            // then
+            result shouldBe ReadBinaryResult.FileNotFound
+        }
+
+        @Test
+        fun `does not log a missing file`() {
+            // given
+            val readerManager = readerManagerWithMissingFile("2F01")
+            val log = KardReaderLogFake()
+            val operations = Iso7816OperationsAdapter(log, readerManager)
+
+            // when
+            operations.readBinaryFile("2F01")
+
+            // then
+            log.lines.shouldBeEmpty()
+        }
+
+        private fun readerManagerReadingBinaryFile(
+            fid: String,
+            chunks: List<String>,
+        ) = ReaderManagerFake(
+            commands =
+                buildMap {
+                    put(commandHex(APDU.buildSelectCommand(fid)), ReaderManagerFake.success())
+                    chunks.forEachIndexed { index, chunk ->
+                        put(
+                            commandHex(APDU.buildReadBinaryCommand(index * 0x0100, 0)),
+                            ReaderManagerFake.success(chunk),
+                        )
+                    }
+                    put(
+                        commandHex(APDU.buildReadBinaryCommand(chunks.size * 0x0100, 0)),
+                        ReaderManagerFake.error(StatusWord.FileNotFound),
+                    )
+                },
+        )
+    }
+
+    @Nested
+    @DisplayName("read all records by short file id")
+    inner class ReadAllRecordsSFI {
+        @Test
+        fun `returns the record data`() {
+            // given
+            val readerManager = readerManagerReadingSfiRecords(31, listOf("0101", "0202"))
+            val operations = Iso7816OperationsAdapter(KardReaderLogFake(), readerManager)
+
+            // when
+            val result = operations.readAllRecords(31)
+
+            // then
+            result.shouldBeTypeOf<ReadRecordsResult.Success>()
+            result.records shouldContainExactly listOf("0101", "0202")
+        }
+
+        @Test
+        fun `logs the record data`() {
+            // given
+            val readerManager = readerManagerReadingSfiRecords(31, listOf("0101", "0202"))
+            val log = KardReaderLogFake()
+            val operations = Iso7816OperationsAdapter(log, readerManager)
+
+            // when
+            operations.readAllRecords(31)
+
+            // then
+            log.lines shouldBe listOf("SFI: 31", "0101", "0202")
+        }
+
+        @Test
+        fun `sends the expected commands`() {
+            // given
+            val readerManager = readerManagerReadingSfiRecords(31, listOf("0101", "0202"))
+            val operations = Iso7816OperationsAdapter(KardReaderLogFake(), readerManager)
+
+            // when
+            operations.readAllRecords(31)
+
+            // then
+            readerManager.sentCommands shouldContainExactly
+                listOf(
+                    commandHex(APDU.buildReadRecordCommand(1, 31)),
+                    commandHex(APDU.buildReadRecordCommand(2, 31)),
+                    commandHex(APDU.buildReadRecordCommand(3, 31)),
+                )
+        }
+
+        @Test
+        fun `reports a missing record file`() {
+            // given
+            val readerManager = readerManagerWithMissingRecordFile(31)
+            val operations = Iso7816OperationsAdapter(KardReaderLogFake(), readerManager)
+
+            // when
+            val result = operations.readAllRecords(31)
+
+            // then
+            result shouldBe ReadRecordsResult.FileNotFound
+        }
+
+        private fun readerManagerReadingSfiRecords(
+            sfi: Int,
+            records: List<String>,
+        ) = ReaderManagerFake(
+            commands =
+                buildMap {
+                    records.forEachIndexed { index, record ->
+                        put(commandHex(APDU.buildReadRecordCommand(index + 1, sfi)), ReaderManagerFake.success(record))
+                    }
+                    put(
+                        commandHex(APDU.buildReadRecordCommand(records.size + 1, sfi)),
+                        ReaderManagerFake.error(StatusWord.RecordNotFound),
+                    )
+                },
+        )
+
+        private fun readerManagerWithMissingRecordFile(sfi: Int) =
+            ReaderManagerFake(
+                commands =
+                    mapOf(
+                        commandHex(APDU.buildReadRecordCommand(1, sfi)) to
+                            ReaderManagerFake.error(StatusWord.FileNotFound),
+                    ),
+            )
+    }
+
+    private fun commandHex(apdu: APDU): String = apdu.toHexString("")
+
+    private fun readerManagerWithMissingFile(fid: String) =
+        ReaderManagerFake(
+            commands =
+                mapOf(
+                    commandHex(APDU.buildSelectCommand(fid)) to
+                        ReaderManagerFake.error(StatusWord.FileNotFound),
+                ),
+        )
+}

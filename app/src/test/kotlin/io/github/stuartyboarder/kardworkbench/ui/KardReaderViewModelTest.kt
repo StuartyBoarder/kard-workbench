@@ -1,0 +1,317 @@
+package io.github.stuartyboarder.kardworkbench.ui
+
+import io.github.stuartyboarder.kardworkbench.api.CardLog
+import io.github.stuartyboarder.kardworkbench.api.LogItem
+import io.github.stuartyboarder.kardworkbench.api.ReaderMode
+import io.github.stuartyboarder.kardworkbench.api.ReaderOperations
+import io.github.stuartyboarder.kardworkbench.emv.api.EmvOperations
+import io.github.stuartyboarder.kardworkbench.iso7816.api.Iso7816Operations
+import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadBinaryResult
+import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadRecordResult
+import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadRecordsResult
+import io.github.stuartyboarder.kardworkbench.iso7816.api.SelectResult
+import io.github.stuartyboarder.kardworkbench.itso.api.ItsoOperations
+import io.github.stuartyboarder.kardworkbench.script.api.ScriptOperations
+import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.Dispatchers
+import org.junit.jupiter.api.Test
+import java.io.File
+
+class KardReaderViewModelTest {
+    private val storedApdus =
+        listOf(
+            StoredApdu(
+                name = "SELECT MF",
+                cla = "00",
+                ins = "A4",
+                p1 = "00",
+                p2 = "00",
+                data = "3F00",
+                le = "00",
+            ),
+        )
+
+    private fun viewModel(
+        log: CardLog = CardLog(),
+        mode: ReaderMode = ReaderMode.SIMULATED,
+        readerOperations: ReaderOperations = ReaderOperations(log, mode),
+        iso7816Operations: Iso7816OperationsFake = Iso7816OperationsFake(),
+        emvOperations: EmvOperations = EmvOperations(log, mode),
+        itsoOperations: ItsoOperations = ItsoOperations(log, mode),
+    ): KardReaderViewModel =
+        KardReaderViewModel(
+            log = log,
+            mode = mode,
+            readerOperations = readerOperations,
+            iso7816Operations = iso7816Operations,
+            itsoOperations = itsoOperations,
+            emvOperations = emvOperations,
+            storedApduList = storedApdus,
+            scriptOperations = ScriptOperations(iso7816Operations, log),
+            dispatcher = Dispatchers.Unconfined,
+        )
+
+    @Test
+    fun `initial state exposes defaults and stored apdu names`() {
+        val state = viewModel().uiState.value
+
+        state.storedApduNames shouldBe listOf("SELECT MF")
+        state.readerMode shouldBe ReaderMode.SIMULATED
+        state.selectedReaderName shouldBe ""
+        state.readers shouldBe emptyList()
+        state.logMessages shouldBe emptyList()
+        state.fidSelect shouldBe "0006"
+        state.record shouldBe "1"
+        state.isBusy shouldBe false
+        state.errorMessage shouldBe null
+    }
+
+    @Test
+    fun `apdu field intents update state`() {
+        val model = viewModel()
+
+        model.onIntent(KardReaderIntent.SetApduField(ApduField.CLA, "00"))
+        model.onIntent(KardReaderIntent.SetApduField(ApduField.INS, "A4"))
+        model.onIntent(KardReaderIntent.SetApduField(ApduField.P1, "00"))
+        model.onIntent(KardReaderIntent.SetApduField(ApduField.P2, "00"))
+        model.onIntent(KardReaderIntent.SetApduField(ApduField.DATA, "3F00"))
+        model.onIntent(KardReaderIntent.SetApduField(ApduField.LE, "00"))
+
+        val state = model.uiState.value
+        state.cla shouldBe "00"
+        state.ins shouldBe "A4"
+        state.p1 shouldBe "00"
+        state.p2 shouldBe "00"
+        state.data shouldBe "3F00"
+        state.le shouldBe "00"
+    }
+
+    @Test
+    fun `quick field intents update state`() {
+        val model = viewModel()
+
+        model.onIntent(KardReaderIntent.SetQuickField(QuickFieldId.FID_SELECT, "2F00"))
+        model.onIntent(KardReaderIntent.SetQuickField(QuickFieldId.P1P2, "0102"))
+        model.onIntent(KardReaderIntent.SetQuickField(QuickFieldId.QUICK_LE, "04"))
+        model.onIntent(KardReaderIntent.SetQuickField(QuickFieldId.RECORD, "2"))
+        model.onIntent(KardReaderIntent.SetQuickField(QuickFieldId.SFI, "1"))
+        model.onIntent(KardReaderIntent.SetQuickField(QuickFieldId.BINARY_FILE_ID, "2F01"))
+        model.onIntent(KardReaderIntent.SetQuickField(QuickFieldId.RECORD_FILE_ID, "2F02"))
+        model.onIntent(KardReaderIntent.SetQuickField(QuickFieldId.RECORD_FILE_SFI, "3"))
+
+        val state = model.uiState.value
+        state.fidSelect shouldBe "2F00"
+        state.p1p2 shouldBe "0102"
+        state.quickLe shouldBe "04"
+        state.record shouldBe "2"
+        state.sfi shouldBe "1"
+        state.binaryFileId shouldBe "2F01"
+        state.recordFileId shouldBe "2F02"
+        state.recordFileSfi shouldBe "3"
+    }
+
+    @Test
+    fun `apply stored apdu intent fills the command fields`() {
+        val model = viewModel()
+
+        model.onIntent(KardReaderIntent.ApplyStoredApdu("SELECT MF"))
+
+        val state = model.uiState.value
+        state.selectedStoredApdu shouldBe "SELECT MF"
+        state.cla shouldBe "00"
+        state.ins shouldBe "A4"
+        state.p1 shouldBe "00"
+        state.p2 shouldBe "00"
+        state.data shouldBe "3F00"
+        state.le shouldBe "00"
+    }
+
+    @Test
+    fun `select reader intent changes the selected reader`() {
+        val model = viewModel()
+
+        model.onIntent(KardReaderIntent.SelectReader("Reader B"))
+
+        model.uiState.value.selectedReaderName shouldBe "Reader B"
+    }
+
+    @Test
+    fun `refresh readers intent loads readers from the model`() {
+        val model = viewModel()
+
+        model.onIntent(KardReaderIntent.RefreshReaders)
+
+        model.uiState.value.readers shouldBe listOf("Virtual Reader 1", "Virtual Reader 2")
+        model.uiState.value.selectedReaderName shouldBe "Virtual Reader 1"
+    }
+
+    @Test
+    fun `initial state reflects the requested reader mode`() {
+        val model = viewModel(mode = ReaderMode.REAL)
+
+        model.uiState.value.readerMode shouldBe ReaderMode.REAL
+    }
+
+    @Test
+    fun `model log output is reflected in the view state`() {
+        val log = CardLog()
+        val model = viewModel(log = log)
+
+        log.log { line("model says hello") }
+
+        model.uiState.value.logMessages shouldBe listOf("model says hello", "")
+    }
+
+    @Test
+    fun `send apdu intent sends the apdu built from the current state`() {
+        val operations = Iso7816OperationsFake()
+        val model = viewModel(iso7816Operations = operations)
+        listOf(
+            ApduField.CLA to "00",
+            ApduField.INS to "A4",
+            ApduField.P1 to "00",
+            ApduField.P2 to "00",
+            ApduField.DATA to "3F00",
+            ApduField.LE to "00",
+        ).forEach { (field, value) -> model.onIntent(KardReaderIntent.SetApduField(field, value)) }
+
+        model.onIntent(KardReaderIntent.SendApdu)
+
+        operations.sentApdus.single() shouldBe
+            SentApdu(
+                cla = "00",
+                ins = "A4",
+                p1 = "00",
+                p2 = "00",
+                data = "3F00",
+                le = "00",
+            )
+        model.uiState.value.isBusy shouldBe false
+    }
+
+    @Test
+    fun `load script intent records the path and current line`() {
+        val file = scriptFile()
+        val model = viewModel()
+        try {
+            model.onIntent(KardReaderIntent.LoadScript(file.absolutePath))
+
+            model.uiState.value.scriptFile shouldBe file.absolutePath
+            model.uiState.value.scriptLine shouldBe "1: 00 A4 00 00 3F00 00"
+            model.uiState.value.isBusy shouldBe false
+        } finally {
+            file.delete()
+        }
+    }
+
+    @Test
+    fun `log setting intent updates state and the log`() {
+        val log = CardLog()
+        val model = viewModel(log = log)
+
+        model.onIntent(KardReaderIntent.SetLogSetting(LogItem.ATR, false))
+
+        model.uiState.value.logSettings[LogItem.ATR] shouldBe false
+        log.logIfNoBlank(LogItem.ATR) { line("hidden") }
+        model.uiState.value.logMessages shouldBe emptyList()
+    }
+
+    @Test
+    fun `clear log intent clears the messages through the reducer`() {
+        val log = CardLog()
+        val model = viewModel(log = log)
+        log.log { line("first") }
+
+        model.onIntent(KardReaderIntent.ClearLog)
+
+        model.uiState.value.logMessages shouldBe emptyList()
+    }
+
+    @Test
+    fun `select file intent resets the record number through the reducer`() {
+        val model = viewModel()
+        model.onIntent(KardReaderIntent.SetQuickField(QuickFieldId.RECORD, "8"))
+
+        model.onIntent(KardReaderIntent.SelectFile)
+
+        model.uiState.value.record shouldBe "1"
+    }
+
+    @Test
+    fun `read record intent increments the record number through the reducer`() {
+        val model = viewModel()
+        model.onIntent(KardReaderIntent.SetQuickField(QuickFieldId.RECORD, "2"))
+
+        model.onIntent(KardReaderIntent.ReadRecord)
+
+        model.uiState.value.record shouldBe "3"
+    }
+
+    @Test
+    fun `step script intent updates the script line through the reducer`() {
+        val file = scriptFile()
+        val model = viewModel()
+        try {
+            model.onIntent(KardReaderIntent.LoadScript(file.absolutePath))
+            model.onIntent(KardReaderIntent.StepScript)
+
+            model.uiState.value.scriptLine shouldBe "2: 00 B0 00 00 null 00"
+        } finally {
+            file.delete()
+        }
+    }
+
+    private fun scriptFile() =
+        File.createTempFile("kardreader-test", ".json").apply {
+            writeText(
+                """
+                [
+                  {"type":"apdu","cla":"00","ins":"A4","p1":"00","p2":"00","data":"3F00","le":"00"},
+                  {"type":"apdu","cla":"00","ins":"B0","p1":"00","p2":"00","le":"00"}
+                ]
+                """.trimIndent(),
+            )
+        }
+
+    private data class SentApdu(
+        val cla: String,
+        val ins: String,
+        val p1: String,
+        val p2: String,
+        val data: String?,
+        val le: String?,
+    )
+
+    private class Iso7816OperationsFake : Iso7816Operations {
+        val sentApdus = mutableListOf<SentApdu>()
+
+        override fun sendApdu(
+            cla: String,
+            ins: String,
+            p1: String,
+            p2: String,
+            data: String?,
+            le: String?,
+        ) {
+            sentApdus += SentApdu(cla, ins, p1, p2, data, le)
+        }
+
+        override fun selectFile(fid: String): SelectResult = SelectResult.Success
+
+        override fun readBinary(
+            offset: Int,
+            length: Int,
+        ): ReadBinaryResult = ReadBinaryResult.Success("")
+
+        override fun readBinaryFile(fid: String): ReadBinaryResult = ReadBinaryResult.Success("")
+
+        override fun readRecord(
+            record: Int,
+            sfi: Int,
+        ): ReadRecordResult = ReadRecordResult.Success("")
+
+        override fun readAllRecords(fid: String): ReadRecordsResult = ReadRecordsResult.Success(emptyList())
+
+        override fun readAllRecords(sfi: Int): ReadRecordsResult = ReadRecordsResult.Success(emptyList())
+    }
+}

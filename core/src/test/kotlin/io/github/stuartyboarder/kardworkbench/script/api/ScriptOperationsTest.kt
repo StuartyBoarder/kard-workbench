@@ -1,0 +1,199 @@
+package io.github.stuartyboarder.kardworkbench.script.api
+
+import io.github.stuartyboarder.kardworkbench.api.CardLog
+import io.github.stuartyboarder.kardworkbench.api.LogItem
+import io.github.stuartyboarder.kardworkbench.internal.CardLogAdapter
+import io.github.stuartyboarder.kardworkbench.iso7816.internal.Iso7816OperationsAdapter
+import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManagerFake
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.shouldBe
+import org.junit.jupiter.api.Test
+import java.nio.charset.StandardCharsets
+import java.nio.file.Files
+
+class ScriptOperationsTest {
+    @Test
+    fun `exposes the next step after loading a script`() {
+        withScript(twoSteps) { path ->
+            val operations = operations()
+            operations.loadScript(path)
+
+            // when
+            val line = operations.currentLine
+
+            // then
+            line shouldBe "1: FIRST"
+        }
+    }
+
+    @Test
+    fun `exposes the next step after stepping`() {
+        withScript(twoSteps) { path ->
+            val operations = operations()
+            operations.loadScript(path)
+
+            // when
+            operations.stepScript()
+
+            // then
+            operations.currentLine shouldBe "2: SECOND"
+        }
+    }
+
+    @Test
+    fun `returns to the first step after running all steps`() {
+        withScript(twoSteps) { path ->
+            val operations = operations()
+            operations.loadScript(path)
+
+            // when
+            operations.executeScript()
+
+            // then
+            operations.currentLine shouldBe "1: FIRST"
+        }
+    }
+
+    @Test
+    fun `wraps to the first step after stepping past the last step`() {
+        withScript(twoSteps) { path ->
+            val operations = operations()
+            operations.loadScript(path)
+
+            // when
+            operations.stepScript()
+            operations.stepScript()
+
+            // then
+            operations.currentLine shouldBe "1: FIRST"
+        }
+    }
+
+    @Test
+    fun `loads an apdu step and logs its label`() {
+        withScript(
+            """
+            [
+              {
+                "type": "apdu",
+                "label": "SELECT MF",
+                "cla": "00",
+                "ins": "A4",
+                "p1": "00",
+                "p2": "00",
+                "data": "3F00",
+                "le": "00"
+              }
+            ]
+            """.trimIndent(),
+        ) { path ->
+            val fake =
+                ReaderManagerFake(
+                    commands = mapOf(ReaderManagerFake.select("3F00") to ReaderManagerFake.success()),
+                )
+            val log = CardLogAdapter()
+            val received = mutableListOf<String>()
+            log.setSink { received.add(it) }
+            log.setEnabled(LogItem.COMMENTS, true)
+            val operations = operations(fake, log)
+
+            operations.loadScript(path)
+            operations.executeScript()
+
+            fake.sentCommands.single() shouldBe "00A40000023F0000"
+            received shouldBe listOf("// SELECT MF")
+        }
+    }
+
+    @Test
+    fun `executes reset and read records steps`() {
+        withScript(
+            """
+            [
+              { "type": "reset", "label": "END" },
+              { "type": "readRecords", "fid": "2F00", "label": "Directory" },
+              { "type": "readRecords", "sfi": 1 }
+            ]
+            """.trimIndent(),
+        ) { path ->
+            val fake =
+                ReaderManagerFake(
+                    commands = mapOf(ReaderManagerFake.select("2F00") to ReaderManagerFake.success()),
+                )
+            val operations = operations(fake)
+
+            operations.loadScript(path)
+            operations.executeScript()
+
+            fake.sentCommands.first() shouldBe "00A40000022F0000"
+            fake.sentCommands.last() shouldBe "00B2010C00"
+        }
+    }
+
+    @Test
+    fun `reports the current step with its label`() {
+        withScript(
+            """
+            [
+              {
+                "type": "apdu",
+                "label": "SELECT MF",
+                "cla": "00",
+                "ins": "A4",
+                "p1": "00",
+                "p2": "00",
+                "data": "3F00",
+                "le": "00"
+              }
+            ]
+            """.trimIndent(),
+        ) { path ->
+            val operations = operations(ReaderManagerFake())
+
+            // when
+            operations.loadScript(path)
+
+            // then
+            operations.currentLine shouldBe "1: SELECT MF"
+        }
+    }
+
+    @Test
+    fun `rejects a read records step without fid or sfi`() {
+        val file = Files.createTempFile("kardreader-script", ".json")
+        try {
+            Files.write(file, "[{\"type\":\"readRecords\"}]".toByteArray(StandardCharsets.UTF_8))
+            val operations = operations(ReaderManagerFake())
+
+            shouldThrow<IllegalArgumentException> { operations.loadScript(file.toString()) }
+        } finally {
+            Files.deleteIfExists(file)
+        }
+    }
+
+    private val twoSteps =
+        """
+        [
+          {"type":"apdu","label":"FIRST","cla":"00","ins":"A4","p1":"00","p2":"00","le":"00"},
+          {"type":"apdu","label":"SECOND","cla":"00","ins":"B0","p1":"00","p2":"00","le":"00"}
+        ]
+        """.trimIndent()
+
+    private fun operations(
+        fake: ReaderManagerFake = ReaderManagerFake(),
+        log: CardLog = CardLogAdapter(),
+    ): ScriptOperations = ScriptOperations(Iso7816OperationsAdapter(log, fake), log)
+
+    private fun withScript(
+        json: String,
+        block: (String) -> Unit,
+    ) {
+        val file = Files.createTempFile("kardreader-operations", ".json")
+        try {
+            Files.write(file, json.toByteArray())
+            block(file.toString())
+        } finally {
+            Files.deleteIfExists(file)
+        }
+    }
+}

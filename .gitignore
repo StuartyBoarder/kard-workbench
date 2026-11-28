@@ -1,0 +1,13 @@
+### Gradle ###
+.gradle
+build/
+
+### IntelliJ IDEA ###
+.idea/
+*.iml
+
+### Kotlin
+.kotlin/
+
+### Mac OS ###
+.DS_Store

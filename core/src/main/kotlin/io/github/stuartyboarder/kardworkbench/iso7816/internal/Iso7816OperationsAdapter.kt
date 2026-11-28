@@ -1,0 +1,125 @@
+package io.github.stuartyboarder.kardworkbench.iso7816.internal
+
+import io.github.stuartyboarder.kardworkbench.api.CardLog
+import io.github.stuartyboarder.kardworkbench.api.types.StatusWord
+import io.github.stuartyboarder.kardworkbench.iso7816.api.Iso7816Operations
+import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadBinaryResult
+import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadRecordResult
+import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadRecordsResult
+import io.github.stuartyboarder.kardworkbench.iso7816.api.SelectResult
+import io.github.stuartyboarder.kardworkbench.reader.internal.APDU
+import io.github.stuartyboarder.kardworkbench.reader.internal.APDU.Companion.buildReadBinaryCommand
+import io.github.stuartyboarder.kardworkbench.reader.internal.APDU.Companion.buildReadRecordCommand
+import io.github.stuartyboarder.kardworkbench.reader.internal.APDU.Companion.buildSelectCommand
+import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManager
+import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManagerFactory
+import io.github.stuartyboarder.kardworkbench.util.toHex
+import kotlinx.io.bytestring.append
+import kotlinx.io.bytestring.buildByteString
+
+internal class Iso7816OperationsAdapter(
+    private val log: CardLog,
+    private val readerManager: ReaderManager = ReaderManagerFactory.readerManager(log),
+) : Iso7816Operations {
+    override fun sendApdu(
+        cla: String,
+        ins: String,
+        p1: String,
+        p2: String,
+        data: String?,
+        le: String?,
+    ) {
+        readerManager.sendCommand(APDU.fromHex(cla, ins, p1, p2, data, le))
+    }
+
+    override fun selectFile(fid: String): SelectResult =
+        readerManager.sendCommand(buildSelectCommand(fid)).run {
+            when {
+                isSuccess -> SelectResult.Success
+                status == StatusWord.FileNotFound -> SelectResult.FileNotFound
+                else -> SelectResult.Failure(status)
+            }
+        }
+
+    override fun readBinary(
+        offset: Int,
+        length: Int,
+    ): ReadBinaryResult =
+        readerManager.sendCommand(buildReadBinaryCommand(offset, length)).run {
+            when {
+                isSuccess -> ReadBinaryResult.Success(data.toHex())
+                else -> ReadBinaryResult.Failure(status)
+            }
+        }
+
+    override fun readBinaryFile(fid: String): ReadBinaryResult {
+        if (selectFile(fid) == SelectResult.FileNotFound) {
+            return ReadBinaryResult.FileNotFound
+        }
+
+        val data =
+            buildByteString {
+                var offset = 0
+                do {
+                    val response = readerManager.sendCommand(buildReadBinaryCommand(offset, 0))
+                    append(response.data)
+                    offset += 0x0100
+                } while (response.isSuccess)
+            }
+
+        log.log {
+            line("FID: $fid")
+            line(data.toHex())
+        }
+        return ReadBinaryResult.Success(data.toHex())
+    }
+
+    override fun readRecord(
+        record: Int,
+        sfi: Int,
+    ): ReadRecordResult =
+        readerManager.sendCommand(buildReadRecordCommand(record, sfi)).run {
+            when {
+                isSuccess -> ReadRecordResult.Success(data.toHex())
+                else -> ReadRecordResult.Failure(status)
+            }
+        }
+
+    override fun readAllRecords(fid: String): ReadRecordsResult {
+        if (selectFile(fid) == SelectResult.FileNotFound) {
+            return ReadRecordsResult.FileNotFound
+        }
+        return readAllRecordsInternal().also { result ->
+            if (result is ReadRecordsResult.Success) {
+                log.log {
+                    line("FID: $fid")
+                    addAll(result.records)
+                }
+            }
+        }
+    }
+
+    override fun readAllRecords(sfi: Int) =
+        readAllRecordsInternal(sfi).also { result ->
+            if (result is ReadRecordsResult.Success) {
+                log.log {
+                    line("SFI: $sfi")
+                    addAll(result.records)
+                }
+            }
+        }
+
+    private fun readAllRecordsInternal(sfi: Int = 0): ReadRecordsResult {
+        val records = mutableListOf<String>()
+        for (i in 1..255) {
+            val response = readerManager.sendCommand(buildReadRecordCommand(i, sfi))
+            when (response.status) {
+                StatusWord.FileNotFound -> return ReadRecordsResult.FileNotFound
+                StatusWord.RecordNotFound -> break
+                StatusWord.SecurityStatusNotSatisfied -> records.add("x".repeat(16))
+                else -> records.add(response.data.toHex())
+            }
+        }
+        return ReadRecordsResult.Success(records)
+    }
+}

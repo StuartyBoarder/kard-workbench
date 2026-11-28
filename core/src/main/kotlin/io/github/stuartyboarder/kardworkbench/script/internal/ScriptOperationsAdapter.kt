@@ -1,0 +1,84 @@
+package io.github.stuartyboarder.kardworkbench.script.internal
+
+import io.github.stuartyboarder.kardworkbench.api.CardLog
+import io.github.stuartyboarder.kardworkbench.api.LogItem
+import io.github.stuartyboarder.kardworkbench.iso7816.api.Iso7816Operations
+import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManager
+import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManagerFactory
+import io.github.stuartyboarder.kardworkbench.script.api.ScriptOperations
+import kotlinx.serialization.json.Json
+import java.io.File
+
+internal class ScriptOperationsAdapter(
+    private val iso7816Operations: Iso7816Operations,
+    private val log: CardLog,
+    private val readerManager: ReaderManager = ReaderManagerFactory.readerManager(log),
+) : ScriptOperations {
+    private var currentIndex = 0
+    private var lines = listOf<ScriptStep>()
+
+    override val currentLine: String
+        get() = "${currentIndex + 1}: ${lines[currentIndex].displayString}"
+
+    val ScriptStep.displayString: String
+        get() =
+            label ?: when (this) {
+                is ScriptStep.Apdu -> "$cla $ins $p1 $p2 $data $le"
+                else -> this.javaClass.simpleName
+            }
+
+    override fun loadScript(path: String) {
+        lines = Json.decodeFromString<List<ScriptStep>>(File(path).readText())
+        validate(lines)
+        currentIndex = 0
+    }
+
+    private fun validate(steps: List<ScriptStep>) {
+        steps.filterIsInstance<ScriptStep.ReadRecords>().forEach {
+            require((it.fid == null) != (it.sfi == null)) {
+                "A readRecords step must specify exactly one of fid or sfi"
+            }
+        }
+    }
+
+    override fun executeScript() {
+        lines.forEach { step ->
+            step.execute()
+        }
+        currentIndex = 0
+    }
+
+    override fun stepScript() {
+        if (lines.isEmpty()) return
+        lines[currentIndex].execute()
+        currentIndex = (currentIndex + 1) % lines.size
+    }
+
+    private fun ScriptStep.execute() {
+        this.label?.let {
+            log.logIfNoBlank(LogItem.COMMENTS) { line("// $it") }
+        }
+        when (this) {
+            is ScriptStep.Reset -> {
+                readerManager.reset()
+            }
+            is ScriptStep.Apdu -> {
+                iso7816Operations.sendApdu(
+                    cla = cla.trim(),
+                    ins = this.ins.trim(),
+                    p1 = this.p1.trim(),
+                    p2 = this.p2.trim(),
+                    data = this.data?.trim(),
+                    le = this.le?.trim(),
+                )
+            }
+            is ScriptStep.ReadRecords -> {
+                fid?.let { iso7816Operations.readAllRecords(fid) }
+                    ?: iso7816Operations.readAllRecords(checkNotNull(sfi))
+            }
+            is ScriptStep.ReadBinary -> {
+                iso7816Operations.readBinaryFile(fid)
+            }
+        }
+    }
+}

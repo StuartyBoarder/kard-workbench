@@ -1,0 +1,44 @@
+[versions]
+junit = "6.1.3"
+kotest = "6.2.7"
+kotlin = "2.4.21"
+konsist = "0.18.1"
+kotlin-logging = "8.0.7"
+kotlinx-serialization = "1.13.0"
+kotlinx-io-bytestring = "0.9.3"
+logback = "1.6.8"
+mockk = "1.14.12"
+spotless = "8.12.0"
+composeMultiplatform = "1.12.2"
+commons-lang3 = "3.22.0"
+emvnfccard = "3.2.0"
+
+[libraries]
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit" }
+junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher", version.ref = "junit" }
+kotest-assertions-core = { module = "io.kotest:kotest-assertions-core", version.ref = "kotest" }
+konsist = { module = "com.lemonappdev:konsist", version.ref = "konsist" }
+kotlin-logging-jvm = { module = "io.github.oshai:kotlin-logging-jvm", version.ref = "kotlin-logging" }
+kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
+kotlinx-io-bytestring = { module = "org.jetbrains.kotlinx:kotlinx-io-bytestring", version.ref = "kotlinx-io-bytestring"}
+logback-classic = { module = "ch.qos.logback:logback-classic", version.ref = "logback" }
+mockk = { module = "io.mockk:mockk-jvm", version.ref = "mockk" }
+
+compose-material = { module = "org.jetbrains.compose.material:material", version.ref = "composeMultiplatform" }
+compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "composeMultiplatform" }
+compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "composeMultiplatform" }
+
+commons-lang3 = { module = "org.apache.commons:commons-lang3", version.ref = "commons-lang3" }
+emvnfccard = { module = "com.github.devnied.emvnfccard:library", version.ref = "emvnfccard" }
+
+[bundles]
+compose = ["compose-material", "compose-foundation", "compose-runtime"]
+logging = ["kotlin-logging-jvm", "logback-classic"]
+testing = ["junit-jupiter", "kotest-assertions-core"]
+
+[plugins]
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }

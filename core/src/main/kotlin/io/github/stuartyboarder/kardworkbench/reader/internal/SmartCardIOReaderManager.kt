@@ -1,0 +1,91 @@
+package io.github.stuartyboarder.kardworkbench.reader.internal
+
+import io.github.oshai.kotlinlogging.KotlinLogging
+import io.github.stuartyboarder.kardworkbench.api.types.CardConnectionResult
+import io.github.stuartyboarder.kardworkbench.api.types.StatusWord
+import io.github.stuartyboarder.kardworkbench.util.toHex
+import kotlinx.io.bytestring.ByteString
+import javax.smartcardio.CardChannel
+import javax.smartcardio.CardTerminal
+import javax.smartcardio.CardTerminals
+import javax.smartcardio.CommandAPDU
+import javax.smartcardio.ResponseAPDU
+import javax.smartcardio.TerminalFactory
+
+internal class SmartCardIOReaderManager(
+    private val terminalFactory: TerminalFactory = TerminalFactory.getDefault(),
+) : ReaderManager {
+    private lateinit var service: CardChannel
+    private lateinit var connectedReader: String
+
+    override fun getReaderList(): List<String> =
+        terminalFactory
+            .terminals()
+            .list()
+            .map { it.name }
+
+    override fun getReaderWithCard(): String? =
+        terminalFactory
+            .terminals()
+            .list(CardTerminals.State.CARD_PRESENT)
+            .firstOrNull()
+            ?.name
+
+    override fun connect(reader: String): CardConnectionResult {
+        val terminal = getCardTerminal(reader)
+        if (!terminal.isCardPresent) {
+            return CardConnectionResult.NoCardPresent(reader)
+        }
+        return connect(terminal)
+    }
+
+    override fun waitForCardInsert(
+        reader: String,
+        timeout: Long,
+    ): CardConnectionResult {
+        val terminal = getCardTerminal(reader)
+        logger.info { "Waiting for card to be inserted" }
+        if (!terminal.waitForCardPresent(timeout)) {
+            return CardConnectionResult.NoCardPresent(reader)
+        }
+        return connect(terminal)
+    }
+
+    private fun getCardTerminal(reader: String): CardTerminal =
+        requireNotNull(
+            terminalFactory
+                .terminals()
+                .getTerminal(reader),
+        ) { "Card terminal '$reader' not found" }
+
+    override fun sendCommand(apdu: APDU) = service.transmit(CommandAPDU(apdu.bytes.toByteArray())).asAPDUResponse()
+
+    private fun ResponseAPDU.asAPDUResponse() =
+        APDUResponse(
+            this.sw.toHexString(),
+            StatusWord.fromInt(this.sw),
+            ByteString(this.data),
+        )
+
+    override fun sendRawCommand(command: ByteString): ByteString =
+        ByteString(service.transmit(CommandAPDU(command.toByteArray())).bytes)
+
+    override fun reset(): CardConnectionResult {
+        service.card.disconnect(true)
+        return connect(connectedReader)
+    }
+
+    private fun connect(terminal: CardTerminal): CardConnectionResult {
+        val card = terminal.connect("*")
+        service = card.basicChannel
+        val atr = CardConnectionResult.Connected(card.atr.bytes.toHex())
+        connectedReader = terminal.name
+        logger.info { "Connected to reader $connectedReader" }
+        logger.info { "ATR: $atr" }
+        return atr
+    }
+
+    companion object {
+        private val logger = KotlinLogging.logger {}
+    }
+}

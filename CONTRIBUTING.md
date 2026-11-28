@@ -8,7 +8,8 @@ fixes, tests and features.
 
 - **Bug reports** — open an issue with steps to reproduce, expected vs actual
   behaviour, your OS/JDK, and (for reader-related bugs) your PC/SC reader and
-  card type. Never paste real card secrets/keys.
+  card type. Never paste real card secrets/keys. For security vulnerabilities,
+  use GitHub's private vulnerability reporting instead of a public issue.
 - **Fixes and features** — open a pull request (see below).
 - **Docs** — improvements to `README.md` or this guide are welcome too.
 

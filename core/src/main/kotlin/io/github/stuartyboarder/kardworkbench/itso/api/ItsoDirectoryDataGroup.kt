@@ -9,15 +9,16 @@ sealed interface ItsoDirectoryEntry {
         val subType: Int,
         val valueGroupPresent: Boolean,
         val iinInIpeDataset: Boolean,
-        val expiryDate: String,
+        val expiryDate: ItsoDate,
     ) : ItsoDirectoryEntry
 
     data class Log(
         val pointerFlag: Boolean,
         val pointer: Int,
         val entryExitIndicator: Int,
-        val dateTimeStamp: String,
+        val dateTimeStamp: ItsoDateTime,
         val recordOffset: Int,
+        // PTLBM: six-bit passback time in minutes (TS 1000-2 Table 16, TS 1000-5), not a DATE/DTS.
         val passbackTime: Int,
     ) : ItsoDirectoryEntry
 

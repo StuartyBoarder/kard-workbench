@@ -5,6 +5,7 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.io.bytestring.hexToByteString
 import org.junit.jupiter.api.Test
+import java.time.LocalDate
 
 class ItsoShellEnvironmentDataGroupTest {
     @Test
@@ -20,13 +21,23 @@ class ItsoShellEnvironmentDataGroupTest {
                 fvc = "02",
                 ksc = "0A",
                 kvc = "03",
-                expiryDate = "1F3A",
+                expiryDate = ItsoDate.Valid(date = LocalDate.of(2018, 11, 21), rawBits = 0x1F3A),
                 sectorSize = 16,
                 sectorCount = 3,
                 directoryEntryCount = 8,
                 sectorChainTableSize = 4,
                 seCrc = "1234",
             )
+    }
+
+    @Test
+    fun `parses a zero shell expiry date as invalid`() {
+        // when
+        val dataGroup =
+            parseItsoShellEnvironmentDataGroup(FULL_SHELL_HEX.replace("1F3A", "0000").hexToByteString())
+
+        // then
+        dataGroup?.expiryDate shouldBe ItsoDate.Invalid(rawBits = 0)
     }
 
     @Test

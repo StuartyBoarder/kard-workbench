@@ -2,6 +2,7 @@ package io.github.stuartyboarder.kardworkbench.reader.internal
 
 import io.github.stuartyboarder.kardworkbench.api.types.CardConnectionResult
 import io.github.stuartyboarder.kardworkbench.api.types.StatusWord
+import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDate
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.internal.parseItsoDirectoryDataGroup
 import io.github.stuartyboarder.kardworkbench.itso.internal.parseItsoShellEnvironmentDataGroup
@@ -15,6 +16,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
+import java.time.LocalDate
 import java.util.stream.Stream
 
 internal class SimulatedReaderManagerTest {
@@ -308,7 +310,8 @@ internal class SimulatedReaderManagerTest {
                     subType = 5,
                     valueGroupPresent = true,
                     iinInIpeDataset = false,
-                    expiryDate = "1F3A",
+                    expiryDate =
+                        ItsoDate.Valid(date = LocalDate.of(2018, 11, 21), rawBits = 0x1F3A),
                 ),
                 ItsoDirectoryEntry.Ipe(
                     oidExtensionFlag = false,
@@ -317,7 +320,8 @@ internal class SimulatedReaderManagerTest {
                     subType = 7,
                     valueGroupPresent = true,
                     iinInIpeDataset = false,
-                    expiryDate = "2B4C",
+                    expiryDate =
+                        ItsoDate.Valid(date = LocalDate.of(2027, 5, 8), rawBits = 0x2B4C),
                 ),
                 ItsoDirectoryEntry.Ipe(
                     oidExtensionFlag = false,
@@ -326,7 +330,8 @@ internal class SimulatedReaderManagerTest {
                     subType = 8,
                     valueGroupPresent = true,
                     iinInIpeDataset = false,
-                    expiryDate = "3C5D",
+                    expiryDate =
+                        ItsoDate.Valid(date = LocalDate.of(2039, 4, 24), rawBits = 0x3C5D),
                 ),
             )
 

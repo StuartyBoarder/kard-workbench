@@ -9,7 +9,7 @@ data class ItsoShellEnvironmentDataGroup(
     val fvc: String,
     val ksc: String,
     val kvc: String,
-    val expiryDate: String,
+    val expiryDate: ItsoDate,
     val sectorSize: Int,
     val sectorCount: Int,
     val directoryEntryCount: Int,

@@ -7,8 +7,10 @@ import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
+import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDate
 import io.kotest.matchers.booleans.shouldBeTrue
 import org.junit.jupiter.api.Test
+import java.time.LocalDate
 
 class CardDetailsUiTest {
     @OptIn(ExperimentalTestApi::class)
@@ -21,7 +23,7 @@ class CardDetailsUiTest {
 
             onNodeWithText(ISRN).assertIsDisplayed()
             onNodeWithText("Generic micro-processor").assertIsDisplayed()
-            onNodeWithText("1F3A").assertIsDisplayed()
+            onNodeWithText("2018-11-21 (1F3A)").assertIsDisplayed()
         }
 
     @OptIn(ExperimentalTestApi::class)
@@ -49,8 +51,18 @@ class CardDetailsUiTest {
                         successfulItsoRead(
                             entries =
                                 listOf(
-                                    ipe(0x123, 2, 5, "1F3A"),
-                                    ipe(0x456, 3, 7, "2B4C"),
+                                    ipe(
+                                        0x123,
+                                        2,
+                                        5,
+                                        ItsoDate.Valid(date = LocalDate.of(2018, 11, 21), rawBits = 0x1F3A),
+                                    ),
+                                    ipe(
+                                        0x456,
+                                        3,
+                                        7,
+                                        ItsoDate.Valid(date = LocalDate.of(2027, 5, 8), rawBits = 0x2B4C),
+                                    ),
                                 ),
                         ),
                 )
@@ -58,9 +70,11 @@ class CardDetailsUiTest {
             setContent { MaterialTheme { cardDetailsCard(state) } }
 
             onNodeWithText("IPE 1").assertIsDisplayed()
-            onNodeWithText("OID 291 · Travel rights · PTYP 5 · EXP 1F3A").assertIsDisplayed()
+            onNodeWithText("OID 291 · Travel rights · PTYP 5 · EXP 2018-11-21 (1F3A)")
+                .assertIsDisplayed()
             onNodeWithText("IPE 2").assertIsDisplayed()
-            onNodeWithText("OID 1110 · Loyalty 1 · PTYP 7 · EXP 2B4C").assertIsDisplayed()
+            onNodeWithText("OID 1110 · Loyalty 1 · PTYP 7 · EXP 2027-05-08 (2B4C)")
+                .assertIsDisplayed()
 
             val firstTop = onNodeWithText("IPE 1").getBoundsInRoot().top.value
             val secondTop = onNodeWithText("IPE 2").getBoundsInRoot().top.value

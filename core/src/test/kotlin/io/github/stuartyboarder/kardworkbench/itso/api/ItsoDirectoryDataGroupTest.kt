@@ -5,6 +5,8 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.io.bytestring.hexToByteString
 import org.junit.jupiter.api.Test
+import java.time.LocalDate
+import java.time.LocalDateTime
 
 class ItsoDirectoryDataGroupTest {
     @Test
@@ -26,14 +28,19 @@ class ItsoDirectoryDataGroupTest {
                             subType = 5,
                             valueGroupPresent = true,
                             iinInIpeDataset = false,
-                            expiryDate = "1F3A",
+                            expiryDate =
+                                ItsoDate.Valid(date = LocalDate.of(2018, 11, 21), rawBits = 0x1F3A),
                         ),
                         ItsoDirectoryEntry.Empty,
                         ItsoDirectoryEntry.Log(
                             pointerFlag = true,
                             pointer = 3,
                             entryExitIndicator = 0,
-                            dateTimeStamp = "112233",
+                            dateTimeStamp =
+                                ItsoDateTime.Valid(
+                                    value = LocalDateTime.of(2031, 1, 13, 14, 43),
+                                    rawBits = 0x112233,
+                                ),
                             recordOffset = 1,
                             passbackTime = 10,
                         ),
@@ -85,7 +92,7 @@ class ItsoDirectoryDataGroupTest {
             fvc = "02",
             ksc = "0A",
             kvc = "03",
-            expiryDate = "1F3A",
+            expiryDate = ItsoDate.Valid(date = LocalDate.of(2018, 11, 21), rawBits = 0x1F3A),
             sectorSize = 16,
             sectorCount = 8,
             directoryEntryCount = 3,

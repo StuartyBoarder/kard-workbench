@@ -648,7 +648,11 @@ internal fun cardDetailsCard(
             )
             detailRow(
                 label = "Shell EXP",
-                value = state.itsoShellResult?.shellEnvironment?.expiryDate ?: "—",
+                value =
+                    state.itsoShellResult
+                        ?.shellEnvironment
+                        ?.expiryDate
+                        ?.toString() ?: "—",
                 valueColor = if (state.itsoShellResult == null) Palette.Faint else Palette.Text,
                 labelColor = Palette.Primary,
             )

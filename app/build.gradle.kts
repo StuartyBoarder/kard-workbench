@@ -1,4 +1,5 @@
 plugins {
+    alias(libs.plugins.about.libraries)
     id("org.jetbrains.kotlin.jvm")
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.compose")
@@ -15,6 +16,8 @@ repositories {
 
 dependencies {
     implementation(project(":core"))
+    implementation(libs.aboutlibraries.compose)
+    implementation(libs.aboutlibraries.core)
     implementation(libs.kotlinx.serialization.json)
 
     // Note: compose.desktop.currentOs comes directly from the JetBrains Compose plugin
@@ -37,6 +40,33 @@ compose.desktop {
             "-Dapple.awt.application.appearance=NSAppearanceNameDarkAqua",
         )
     }
+}
+
+val generatedAboutResources = layout.buildDirectory.dir("generated/about-resources")
+
+val copyAppLicense =
+    tasks.register<Copy>("copyAppLicense") {
+        from(rootProject.file("LICENSE"))
+        into(generatedAboutResources)
+        rename("LICENSE", "kard-workbench-license.txt")
+    }
+
+aboutLibraries {
+    export {
+        outputFile = generatedAboutResources.map { it.file("aboutlibraries.json") }
+        prettyPrint = true
+    }
+    library {
+        duplicationMode = com.mikepenz.aboutlibraries.plugin.DuplicateMode.MERGE
+    }
+}
+
+sourceSets.main {
+    resources.srcDir(generatedAboutResources)
+}
+
+tasks.named("processResources") {
+    dependsOn("exportLibraryDefinitions", copyAppLicense)
 }
 
 tasks.test {

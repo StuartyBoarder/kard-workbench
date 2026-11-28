@@ -116,8 +116,8 @@ syntactically valid script may still return no data with it.
 Stored APDUs are a JSON array loaded once at startup from `data/apdu.json` in
 the app's working directory (`app/data/apdu.json` when launched with
 `./gradlew :app:run`). Pick one from the **STORED** dropdown to fill the APDU
-builder. `app/data/apdu.json` ships in this repo; if the file is missing the
-list is simply empty.
+builder. `app/data/apdu.json` ships in this repo; if the file is missing,
+empty, or contains invalid JSON, the list is simply empty.
 
 | Field | Type | Notes |
 | --- | --- | --- |

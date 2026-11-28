@@ -55,6 +55,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -65,6 +66,7 @@ import androidx.compose.ui.window.DialogWindow
 import androidx.compose.ui.window.FrameWindowScope
 import io.github.stuartyboarder.kardworkbench.api.LogItem
 import io.github.stuartyboarder.kardworkbench.api.ReaderMode
+import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
 import java.awt.FileDialog
 import java.awt.Frame
 import java.io.File
@@ -372,16 +374,19 @@ private fun workspace(
                 Modifier.weight(1f).fillMaxHeight(),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                readerCard(state, send, onReaderModeChange, Modifier.weight(1f))
-                apduCard(state, send, Modifier.weight(1.2f))
-                scriptCard(state, send, loadScript, Modifier.weight(0.9f))
+                readerCard(state, send, onReaderModeChange, Modifier.weight(0.8f))
+                apduCard(state, send, Modifier.weight(1.1f))
+                scriptCard(state, send, loadScript, Modifier.weight(0.8f))
             }
             Column(
-                Modifier.weight(1.05f).fillMaxHeight(),
+                Modifier.weight(1f).fillMaxHeight(),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                quickApduCard(state, send, Modifier.weight(1.2f))
-                logCard(state, Modifier.weight(1f))
+                quickApduCard(state, send, Modifier.weight(1.4f))
+                cardDetailsCard(state, Modifier.weight(1.3f))
+            }
+            Column(Modifier.weight(1f).fillMaxHeight()) {
+                logCard(state, Modifier.fillMaxHeight())
             }
         }
     }
@@ -609,6 +614,84 @@ private fun scriptCard(
 }
 
 @Composable
+internal fun cardDetailsCard(
+    state: KardReaderUiState,
+    modifier: Modifier = Modifier,
+) {
+    sectionCard(
+        title = "Card Details",
+        subtitle = "ITSO shell",
+        badge = "D",
+        accent = Palette.Primary,
+        modifier = modifier,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            detailRow(
+                label = "ISRN",
+                value =
+                    state.itsoShellResult
+                        ?.shellEnvironment
+                        ?.isrn
+                        ?.value ?: "No ITSO card read yet",
+                valueColor = if (state.itsoShellResult == null) Palette.Faint else Palette.Text,
+                labelColor = Palette.Primary,
+            )
+            detailRow(
+                label = "FVC",
+                value =
+                    state.itsoShellResult
+                        ?.shellEnvironment
+                        ?.fvc
+                        ?.itsoFvcLabel() ?: "—",
+                valueColor = if (state.itsoShellResult == null) Palette.Faint else Palette.Text,
+                labelColor = Palette.Primary,
+            )
+            detailRow(
+                label = "Shell EXP",
+                value = state.itsoShellResult?.shellEnvironment?.expiryDate ?: "—",
+                valueColor = if (state.itsoShellResult == null) Palette.Faint else Palette.Text,
+                labelColor = Palette.Primary,
+            )
+            val ipeEntries =
+                state.itsoShellResult
+                    ?.directory
+                    ?.entries
+                    ?.filterIsInstance<ItsoDirectoryEntry.Ipe>()
+                    .orEmpty()
+            if (ipeEntries.isEmpty()) {
+                detailRow(
+                    label = "IPE",
+                    value = "No IPE entries",
+                    valueColor = Palette.Faint,
+                    labelColor = Palette.Primary,
+                )
+            } else {
+                ipeEntries.forEachIndexed { index, entry ->
+                    detailRow(
+                        label = "IPE ${index + 1}",
+                        value = ipeLabel(entry),
+                        valueColor = Palette.Text,
+                        labelColor = Palette.Primary,
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun ipeLabel(entry: ItsoDirectoryEntry.Ipe) =
+    buildString {
+        append("OID ")
+        append(entry.oid)
+        append(" · ")
+        append(entry.type.itsoTypeLabel())
+        append(" · PTYP ")
+        append(entry.subType)
+        append(" · EXP ")
+        append(entry.expiryDate)
+    }
+
+@Composable
 private fun detailRow(
     label: String,
     value: String,
@@ -618,6 +701,7 @@ private fun detailRow(
     Row(
         Modifier
             .fillMaxWidth()
+            .testTag("detail-row-$label")
             .clip(RoundedCornerShape(10.dp))
             .background(Palette.Sunken)
             .padding(10.dp),

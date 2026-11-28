@@ -10,7 +10,9 @@ import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadBinaryResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadRecordResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadRecordsResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.SelectResult
+import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoOperations
+import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
 import io.github.stuartyboarder.kardworkbench.script.api.ScriptOperations
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
@@ -261,6 +263,72 @@ class KardReaderViewModelTest {
         }
     }
 
+    @Test
+    fun `read cmd2 stores the core ITSO result`() {
+        val read = successfulItsoRead()
+        val model = viewModel(itsoOperations = ItsoOperationsFake(read))
+
+        model.onIntent(KardReaderIntent.ReadShellCmd2)
+
+        model.uiState.value.itsoShellResult shouldBe read
+    }
+
+    @Test
+    fun `read cmd7 stores the core ITSO result`() {
+        val read = successfulItsoRead()
+        val model = viewModel(itsoOperations = ItsoOperationsFake(read))
+
+        model.onIntent(KardReaderIntent.ReadShellCmd7)
+
+        model.uiState.value.itsoShellResult shouldBe read
+    }
+
+    @Test
+    fun `simulated itso read exposes three ipe entries in ui state`() {
+        val log = CardLog()
+        val model = viewModel(log = log, itsoOperations = ItsoOperations(log, ReaderMode.SIMULATED))
+
+        model.onIntent(KardReaderIntent.ReadShellCmd2)
+
+        model.uiState.value.itsoShellResult
+            ?.directory
+            ?.entries
+            ?.filterIsInstance<ItsoDirectoryEntry.Ipe>() shouldBe
+            listOf(
+                ipe(0x123, 2, 5, "1F3A"),
+                ipe(0x234, 3, 7, "2B4C"),
+                ipe(0x345, 4, 8, "3C5D"),
+            )
+    }
+
+    @Test
+    fun `unsuccessful itso read clears the stored result`() {
+        val operations = ItsoOperationsFake(successfulItsoRead())
+        val model = viewModel(itsoOperations = operations)
+        model.onIntent(KardReaderIntent.ReadShellCmd2)
+        operations.result = ReadItsoShellResult.NoItsoApplication
+
+        model.onIntent(KardReaderIntent.ReadShellCmd7)
+
+        model.uiState.value.itsoShellResult shouldBe null
+    }
+
+    @Test
+    fun `clears the stored result before another itso read`() {
+        val seenAtReadTime = mutableListOf<ReadItsoShellResult.Success?>()
+        lateinit var model: KardReaderViewModel
+        val operations =
+            ItsoOperationsFake(successfulItsoRead()) {
+                seenAtReadTime += model.uiState.value.itsoShellResult
+            }
+        model = viewModel(itsoOperations = operations)
+
+        model.onIntent(KardReaderIntent.ReadShellCmd2)
+        model.onIntent(KardReaderIntent.ReadShellCmd7)
+
+        seenAtReadTime shouldBe listOf(null, null)
+    }
+
     private fun scriptFile() =
         File.createTempFile("kardreader-test", ".json").apply {
             writeText(
@@ -313,5 +381,14 @@ class KardReaderViewModelTest {
         override fun readAllRecords(fid: String): ReadRecordsResult = ReadRecordsResult.Success(emptyList())
 
         override fun readAllRecords(sfi: Int): ReadRecordsResult = ReadRecordsResult.Success(emptyList())
+    }
+
+    private class ItsoOperationsFake(
+        var result: ReadItsoShellResult = ReadItsoShellResult.Failure,
+        private val onRead: () -> Unit = {},
+    ) : ItsoOperations {
+        override fun readShellCmd2(): ReadItsoShellResult = result.also { onRead() }
+
+        override fun readShellCmd7(): ReadItsoShellResult = result.also { onRead() }
     }
 }

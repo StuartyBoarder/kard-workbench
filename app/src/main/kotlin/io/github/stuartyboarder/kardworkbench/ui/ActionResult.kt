@@ -1,5 +1,7 @@
 package io.github.stuartyboarder.kardworkbench.ui
 
+import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
+
 sealed interface ActionResult {
     data object None : ActionResult
 
@@ -16,5 +18,9 @@ sealed interface ActionResult {
 
     data class ScriptLineChanged(
         val line: String,
+    ) : ActionResult
+
+    data class ItsoShellResultLoaded(
+        val result: ReadItsoShellResult.Success,
     ) : ActionResult
 }

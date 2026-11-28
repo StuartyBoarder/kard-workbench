@@ -26,20 +26,20 @@ internal class SimulatedReaderManager : ReaderManager {
             SELECT_CMD2 to success(),
             // ITSO CMD7
             SELECT_CMD7 to success(),
-            readCmd7Sector(0) to success(SHELL_ENVIRONMENT),
+            readCmd7Sector(0) to success(shellHeader(7)),
             readCmd7Sector(1) to success("02".repeat(16)),
             readCmd7Sector(2) to success("02".repeat(16)),
-            readCmd7Sector(3) to success(DIRECTORY_B),
+            readCmd7Sector(3) to success(directoryB),
         )
 
     private var selectedCmd2Path: String? = null
 
     private val cmd2SelectToSectorData =
         mapOf(
-            selectPath("0100") to SHELL_ENVIRONMENT,
+            selectPath("0100") to shellHeader(2),
             selectPath("0101") to "02".repeat(16),
-            selectPath("0102") to DIRECTORY_A,
-            selectPath("0103") to DIRECTORY_B,
+            selectPath("0102") to directoryA,
+            selectPath("0103") to directoryB,
         )
 
     val rawCommands: Map<String, String> =
@@ -109,11 +109,31 @@ internal class SimulatedReaderManager : ReaderManager {
             return "90BD000007${sectorNumber}00000000000000"
         }
 
-        private const val SHELL_ENVIRONMENT = "1811633597000100000014020A031F3A2004010100001234"
+        private fun shellHeader(fvc: Int) =
+            buildString {
+                append("1811")
+                append("633597000100000014")
+                append(fvc.toPaddedHex(2))
+                append("0A031F3A2004030100001234")
+            }
 
-        private const val DIRECTORY_A = "0001048C459F3A802953010203040011223344556677"
+        private val directoryA =
+            buildString {
+                append("0001")
+                append("048C459F3A")
+                append("08D067AB4C")
+                append("0D1488BC5D")
+                append("002953010203040011223344556677")
+            }
 
-        private const val DIRECTORY_B = "0001048C459F3A802A53010203040011223344556677"
+        private val directoryB =
+            buildString {
+                append("0001")
+                append("048C459F3A")
+                append("08D067AB4C")
+                append("0D1488BC5D")
+                append("002A53010203040011223344556677")
+            }
 
         private fun success(dataHex: String = "") =
             APDUResponse(

@@ -2,6 +2,7 @@ package io.github.stuartyboarder.kardworkbench.reader.internal
 
 import io.github.stuartyboarder.kardworkbench.api.types.CardConnectionResult
 import io.github.stuartyboarder.kardworkbench.api.types.StatusWord
+import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.internal.parseItsoDirectoryDataGroup
 import io.github.stuartyboarder.kardworkbench.itso.internal.parseItsoShellEnvironmentDataGroup
 import io.github.stuartyboarder.kardworkbench.util.toHex
@@ -89,6 +90,30 @@ internal class SimulatedReaderManagerTest {
 
         val directory = readerManager.sendCommand(readCmd7Sector(3)).data
         parseItsoDirectoryDataGroup(directory, shellEnvironment).shouldNotBeNull().sequenceNumber shouldBe 42
+    }
+
+    @Test
+    fun `simulated cmd2 directory contains three ipe entries`() {
+        val readerManager = SimulatedReaderManager()
+        readerManager.sendCommand(selectCmd2Path("0102"))
+        val directoryData = readerManager.sendCommand(readBinary8100()).data
+
+        parseItsoDirectoryDataGroup(directoryData, simulatedShellEnvironment())
+            .shouldNotBeNull()
+            .entries
+            .filterIsInstance<ItsoDirectoryEntry.Ipe>() shouldBe EXPECTED_IPE_ENTRIES
+    }
+
+    @Test
+    fun `simulated cmd7 directory contains three ipe entries`() {
+        val readerManager = SimulatedReaderManager()
+        readerManager.sendCommand(selectCmd7())
+        val directoryData = readerManager.sendCommand(readCmd7Sector(3)).data
+
+        parseItsoDirectoryDataGroup(directoryData, simulatedShellEnvironment())
+            .shouldNotBeNull()
+            .entries
+            .filterIsInstance<ItsoDirectoryEntry.Ipe>() shouldBe EXPECTED_IPE_ENTRIES
     }
 
     @Test
@@ -268,19 +293,54 @@ internal class SimulatedReaderManagerTest {
         @JvmStatic
         fun cmd7Sectors(): Stream<Arguments> =
             Stream.of(
-                Arguments.of(0, SHELL_ENVIRONMENT),
+                Arguments.of(0, CMD7_SHELL_ENVIRONMENT),
                 Arguments.of(1, sectorData("02")),
                 Arguments.of(2, sectorData("02")),
                 Arguments.of(3, DIRECTORY_B),
             )
 
-        private val SHELL_ENVIRONMENT = "1811633597000100000014020A031F3A2004010100001234".hexToByteString()
-        private val DIRECTORY_A = "0001048C459F3A802953010203040011223344556677".hexToByteString()
-        private val DIRECTORY_B = "0001048C459F3A802A53010203040011223344556677".hexToByteString()
+        private val EXPECTED_IPE_ENTRIES =
+            listOf(
+                ItsoDirectoryEntry.Ipe(
+                    oidExtensionFlag = false,
+                    oid = 0x123,
+                    type = 2,
+                    subType = 5,
+                    valueGroupPresent = true,
+                    iinInIpeDataset = false,
+                    expiryDate = "1F3A",
+                ),
+                ItsoDirectoryEntry.Ipe(
+                    oidExtensionFlag = false,
+                    oid = 0x234,
+                    type = 3,
+                    subType = 7,
+                    valueGroupPresent = true,
+                    iinInIpeDataset = false,
+                    expiryDate = "2B4C",
+                ),
+                ItsoDirectoryEntry.Ipe(
+                    oidExtensionFlag = false,
+                    oid = 0x345,
+                    type = 4,
+                    subType = 8,
+                    valueGroupPresent = true,
+                    iinInIpeDataset = false,
+                    expiryDate = "3C5D",
+                ),
+            )
+
+        private val CMD2_SHELL_ENVIRONMENT = "1811633597000100000014020A031F3A2004030100001234".hexToByteString()
+        private val CMD7_SHELL_ENVIRONMENT = "1811633597000100000014070A031F3A2004030100001234".hexToByteString()
+        private val DIRECTORY_A = "0001048C459F3A08D067AB4C0D1488BC5D002953010203040011223344556677".hexToByteString()
+        private val DIRECTORY_B = "0001048C459F3A08D067AB4C0D1488BC5D002A53010203040011223344556677".hexToByteString()
+
+        private fun simulatedShellEnvironment() =
+            parseItsoShellEnvironmentDataGroup(CMD2_SHELL_ENVIRONMENT).shouldNotBeNull()
 
         private fun sectorData(byte: String) =
             when (byte) {
-                "01" -> SHELL_ENVIRONMENT
+                "01" -> CMD2_SHELL_ENVIRONMENT
                 "02" -> ByteString(ByteArray(16) { 0x02 })
                 "03" -> DIRECTORY_A
                 "04" -> DIRECTORY_B

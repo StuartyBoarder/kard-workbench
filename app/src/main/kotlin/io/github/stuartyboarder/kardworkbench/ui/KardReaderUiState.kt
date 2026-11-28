@@ -3,6 +3,7 @@ package io.github.stuartyboarder.kardworkbench.ui
 import io.github.stuartyboarder.kardworkbench.api.CardLog
 import io.github.stuartyboarder.kardworkbench.api.LogItem
 import io.github.stuartyboarder.kardworkbench.api.ReaderMode
+import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
 
 enum class ApduField { CLA, INS, P1, P2, DATA, LE }
 
@@ -40,6 +41,7 @@ data class KardReaderUiState(
     val recordFileSfi: String = "0",
     val scriptFile: String = "",
     val scriptLine: String = "",
+    val itsoShellResult: ReadItsoShellResult.Success? = null,
     val logMessages: List<String> = emptyList(),
     val logSettings: Map<LogItem, Boolean> = CardLog.DEFAULT_LOG_SETTINGS,
     val errorMessage: String? = null,

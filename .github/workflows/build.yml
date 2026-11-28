@@ -33,7 +33,7 @@ jobs:
         run: ./gradlew build -x test
 
       - name: Test
-        run: ./gradlew test jacocoTestReport
+        run: xvfb-run -a ./gradlew test jacocoTestReport
 
       - name: Publish test results
         if: always() && hashFiles('**/build/test-results/test/TEST-*.xml') != ''

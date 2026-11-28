@@ -2,7 +2,6 @@ package io.github.stuartyboarder.kardworkbench.itso.internal
 
 import io.github.stuartyboarder.kardworkbench.itso.api.Isrn
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoShellEnvironmentDataGroup
-import io.github.stuartyboarder.kardworkbench.util.toPaddedHex
 import kotlinx.io.bytestring.ByteString
 
 private const val BLOCK_SIZE = 4
@@ -32,7 +31,7 @@ internal fun parseItsoShellEnvironmentDataGroup(bytes: ByteString): ItsoShellEnv
         val ksc = reader.readHexByte()
         val kvc = reader.readHexByte()
         reader.readBits(2)
-        val expiryDate = reader.readBits(14).toPaddedHex(4)
+        val expiryDate = ItsoDateDecoder.decodeDate(reader.readBits(14))
         val sectorSize = reader.readBits(8)
         val sectorCount = reader.readBits(8)
         val directoryEntryCount = reader.readBits(8)

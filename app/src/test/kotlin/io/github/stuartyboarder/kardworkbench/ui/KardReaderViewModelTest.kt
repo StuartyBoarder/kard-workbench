@@ -10,6 +10,7 @@ import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadBinaryResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadRecordResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadRecordsResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.SelectResult
+import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDate
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoOperations
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
@@ -18,6 +19,7 @@ import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import org.junit.jupiter.api.Test
 import java.io.File
+import java.time.LocalDate
 
 class KardReaderViewModelTest {
     private val storedApdus =
@@ -308,9 +310,24 @@ class KardReaderViewModelTest {
             ?.entries
             ?.filterIsInstance<ItsoDirectoryEntry.Ipe>() shouldBe
             listOf(
-                ipe(0x123, 2, 5, "1F3A"),
-                ipe(0x234, 3, 7, "2B4C"),
-                ipe(0x345, 4, 8, "3C5D"),
+                ipe(
+                    0x123,
+                    2,
+                    5,
+                    ItsoDate.Valid(date = LocalDate.of(2018, 11, 21), rawBits = 0x1F3A),
+                ),
+                ipe(
+                    0x234,
+                    3,
+                    7,
+                    ItsoDate.Valid(date = LocalDate.of(2027, 5, 8), rawBits = 0x2B4C),
+                ),
+                ipe(
+                    0x345,
+                    4,
+                    8,
+                    ItsoDate.Valid(date = LocalDate.of(2039, 4, 24), rawBits = 0x3C5D),
+                ),
             )
     }
 

@@ -98,7 +98,7 @@ private fun parseDirectoryEntry(
             pointerFlag = reader.readBits(1) == 1,
             pointer = reader.readBits(5),
             entryExitIndicator = reader.readBits(2),
-            dateTimeStamp = reader.readBits(24).toPaddedHex(6),
+            dateTimeStamp = ItsoDateDecoder.decodeDateTime(reader.readBits(24)),
             recordOffset = reader.readBits(2),
             passbackTime = reader.readBits(6),
         )
@@ -110,7 +110,7 @@ private fun parseDirectoryEntry(
             subType = reader.readBits(5),
             valueGroupPresent = reader.readBits(1) == 1,
             iinInIpeDataset = reader.readBits(1) == 1,
-            expiryDate = reader.readBits(14).toPaddedHex(4),
+            expiryDate = ItsoDateDecoder.decodeDate(reader.readBits(14)),
         )
     }
 }

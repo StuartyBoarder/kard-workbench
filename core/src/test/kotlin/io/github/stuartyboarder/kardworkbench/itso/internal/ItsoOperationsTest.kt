@@ -4,6 +4,7 @@ import io.github.stuartyboarder.kardworkbench.api.CardLog
 import io.github.stuartyboarder.kardworkbench.api.types.StatusWord
 import io.github.stuartyboarder.kardworkbench.internal.KardReaderLogFake
 import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryInstanceId
+import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDate
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryDataGroup
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoOperations
@@ -18,6 +19,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeTypeOf
 import kotlinx.io.bytestring.ByteString
 import org.junit.jupiter.api.Test
+import java.time.LocalDate
 
 class ItsoOperationsTest {
     @Test
@@ -499,7 +501,11 @@ class ItsoOperationsTest {
         ) = listOf(firstSector, "AABB", copyA, copyB)
 
         private fun expectedLogLines() =
-            listOf("ISRN: 633597000100000014", expectedDirectory().entries.single().toString())
+            listOf(
+                "ISRN: 633597000100000014",
+                "Shell EXP: 2018-11-21 (1F3A)",
+                expectedDirectory().entries.single().toString(),
+            )
 
         private fun expectedDirectory() =
             ItsoDirectoryDataGroup(
@@ -516,7 +522,8 @@ class ItsoOperationsTest {
                             subType = 5,
                             valueGroupPresent = true,
                             iinInIpeDataset = false,
-                            expiryDate = "1F3A",
+                            expiryDate =
+                                ItsoDate.Valid(date = LocalDate.of(2018, 11, 21), rawBits = 0x1F3A),
                         ),
                     ),
                 sectorChainTable = listOf(2),

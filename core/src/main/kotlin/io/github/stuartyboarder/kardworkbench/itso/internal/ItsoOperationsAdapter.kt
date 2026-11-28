@@ -23,6 +23,7 @@ internal class ItsoOperationsAdapter(
         if (result is ReadItsoShellResult.Success) {
             log.log {
                 line("ISRN: ${result.shellEnvironment.isrn.value}")
+                line("Shell EXP: ${result.shellEnvironment.expiryDate}")
                 addAll(result.directory.entries)
             }
         }

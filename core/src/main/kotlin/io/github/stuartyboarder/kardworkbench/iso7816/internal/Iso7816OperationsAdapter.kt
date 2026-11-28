@@ -85,19 +85,25 @@ internal class Iso7816OperationsAdapter(
             }
         }
 
-    override fun readAllRecords(fid: String): ReadRecordsResult {
-        if (selectFile(fid) == SelectResult.FileNotFound) {
-            return ReadRecordsResult.FileNotFound
-        }
-        return readAllRecordsInternal().also { result ->
-            if (result is ReadRecordsResult.Success) {
-                log.log {
-                    line("FID: $fid")
-                    addAll(result.records)
+    override fun readAllRecords(fid: String): ReadRecordsResult =
+        when (val selectResult = selectFile(fid)) {
+            SelectResult.Success -> {
+                readAllRecordsInternal().also { result ->
+                    if (result is ReadRecordsResult.Success) {
+                        log.log {
+                            line("FID: $fid")
+                            addAll(result.records)
+                        }
+                    }
                 }
             }
+            SelectResult.FileNotFound -> {
+                ReadRecordsResult.FileNotFound
+            }
+            is SelectResult.Failure -> {
+                ReadRecordsResult.Failure(selectResult.status)
+            }
         }
-    }
 
     override fun readAllRecords(sfi: Int) =
         readAllRecordsInternal(sfi).also { result ->
@@ -113,11 +119,12 @@ internal class Iso7816OperationsAdapter(
         val records = mutableListOf<String>()
         for (i in 1..255) {
             val response = readerManager.sendCommand(buildReadRecordCommand(i, sfi))
-            when (response.status) {
-                StatusWord.FileNotFound -> return ReadRecordsResult.FileNotFound
-                StatusWord.RecordNotFound -> break
-                StatusWord.SecurityStatusNotSatisfied -> records.add("x".repeat(16))
-                else -> records.add(response.data.toHex())
+            when {
+                response.isSuccess -> records.add(response.data.toHex())
+                response.status == StatusWord.FileNotFound -> return ReadRecordsResult.FileNotFound
+                response.status == StatusWord.RecordNotFound -> break
+                response.status == StatusWord.SecurityStatusNotSatisfied -> records.add("x".repeat(16))
+                else -> return ReadRecordsResult.Failure(response.status)
             }
         }
         return ReadRecordsResult.Success(records)

@@ -3,11 +3,11 @@ package io.github.stuartyboarder.kardworkbench.iso7816.internal
 import io.github.stuartyboarder.kardworkbench.api.types.StatusWord
 import io.github.stuartyboarder.kardworkbench.internal.KardReaderLogFake
 import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadBinaryResult
-import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadRecordResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadRecordsResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.SelectResult
 import io.github.stuartyboarder.kardworkbench.reader.internal.APDU
 import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManagerFake
+import io.kotest.assertions.assertSoftly
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
@@ -44,7 +44,10 @@ class Iso7816OperationsTest {
         val result = operations.selectFile("3F00")
 
         // then
-        result.shouldBeTypeOf<SelectResult.Failure>().status.sw shouldBe 0x1234
+        assertSoftly {
+            result.shouldBeTypeOf<SelectResult.Failure>()
+            result.status.sw shouldBe 0x1234
+        }
     }
 
     @Nested
@@ -60,8 +63,10 @@ class Iso7816OperationsTest {
             val result = operations.readAllRecords("2F00")
 
             // then
-            result.shouldBeTypeOf<ReadRecordsResult.Success>()
-            result.records shouldContainExactly listOf("0101", "0202")
+            assertSoftly {
+                result.shouldBeTypeOf<ReadRecordsResult.Success>()
+                result.records shouldContainExactly listOf("0101", "0202")
+            }
         }
 
         @Test
@@ -111,6 +116,58 @@ class Iso7816OperationsTest {
         }
 
         @Test
+        fun `returns a failure when selecting the file fails`() {
+            // given
+            val status = StatusWord.fromInt(0x6986)
+            val readerManager =
+                ReaderManagerFake(
+                    commands =
+                        mapOf(
+                            commandHex(APDU.buildSelectCommand("2F00")) to
+                                ReaderManagerFake.error(status),
+                        ),
+                )
+            val operations = Iso7816OperationsAdapter(KardReaderLogFake(), readerManager)
+
+            // when
+            val result = operations.readAllRecords("2F00")
+
+            // then
+            assertSoftly {
+                result.shouldBeTypeOf<ReadRecordsResult.Failure>()
+                result.status shouldBe status
+            }
+        }
+
+        @Test
+        fun `returns a failure on an unexpected status word mid read`() {
+            // given
+            val status = StatusWord.fromInt(0x6283)
+            val readerManager =
+                ReaderManagerFake(
+                    commands =
+                        mapOf(
+                            commandHex(APDU.buildSelectCommand("2F00")) to
+                                ReaderManagerFake.success(),
+                            commandHex(APDU.buildReadRecordCommand(1, 0)) to
+                                ReaderManagerFake.success("0101"),
+                            commandHex(APDU.buildReadRecordCommand(2, 0)) to
+                                ReaderManagerFake.error(status),
+                        ),
+                )
+            val operations = Iso7816OperationsAdapter(KardReaderLogFake(), readerManager)
+
+            // when
+            val result = operations.readAllRecords("2F00")
+
+            // then
+            assertSoftly {
+                result.shouldBeTypeOf<ReadRecordsResult.Failure>()
+                result.status shouldBe status
+            }
+        }
+
+        @Test
         fun `does not log a missing file`() {
             // given
             val readerManager = readerManagerWithMissingFile("2F00")
@@ -155,8 +212,10 @@ class Iso7816OperationsTest {
             val result = operations.readBinaryFile("2F01")
 
             // then
-            result.shouldBeTypeOf<ReadBinaryResult.Success>()
-            result.data shouldBe "AABBCCDD"
+            assertSoftly {
+                result.shouldBeTypeOf<ReadBinaryResult.Success>()
+                result.data shouldBe "AABBCCDD"
+            }
         }
 
         @Test
@@ -253,8 +312,10 @@ class Iso7816OperationsTest {
             val result = operations.readAllRecords(31)
 
             // then
-            result.shouldBeTypeOf<ReadRecordsResult.Success>()
-            result.records shouldContainExactly listOf("0101", "0202")
+            assertSoftly {
+                result.shouldBeTypeOf<ReadRecordsResult.Success>()
+                result.records shouldContainExactly listOf("0101", "0202")
+            }
         }
 
         @Test
@@ -300,6 +361,32 @@ class Iso7816OperationsTest {
 
             // then
             result shouldBe ReadRecordsResult.FileNotFound
+        }
+
+        @Test
+        fun `returns a failure on an unexpected status word mid read`() {
+            // given
+            val status = StatusWord.fromInt(0x6283)
+            val readerManager =
+                ReaderManagerFake(
+                    commands =
+                        mapOf(
+                            commandHex(APDU.buildReadRecordCommand(1, 31)) to
+                                ReaderManagerFake.success("0101"),
+                            commandHex(APDU.buildReadRecordCommand(2, 31)) to
+                                ReaderManagerFake.error(status),
+                        ),
+                )
+            val operations = Iso7816OperationsAdapter(KardReaderLogFake(), readerManager)
+
+            // when
+            val result = operations.readAllRecords(31)
+
+            // then
+            assertSoftly {
+                result.shouldBeTypeOf<ReadRecordsResult.Failure>()
+                result.status shouldBe status
+            }
         }
 
         private fun readerManagerReadingSfiRecords(

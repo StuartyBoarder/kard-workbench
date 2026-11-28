@@ -40,4 +40,8 @@ sealed interface ReadRecordsResult {
     ) : ReadRecordsResult
 
     data object FileNotFound : ReadRecordsResult
+
+    data class Failure(
+        val status: StatusWord,
+    ) : ReadRecordsResult
 }

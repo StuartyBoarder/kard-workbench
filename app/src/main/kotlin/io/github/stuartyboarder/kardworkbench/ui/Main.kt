@@ -14,7 +14,7 @@ fun main() {
     System.setProperty("apple.awt.application.appearance", "NSAppearanceNameDarkAqua")
 
     application {
-        val windowState = rememberWindowState(size = DpSize(1200.dp, 800.dp))
+        val windowState = rememberWindowState(size = DpSize(1400.dp, 900.dp))
         Window(
             onCloseRequest = ::exitApplication,
             state = windowState,

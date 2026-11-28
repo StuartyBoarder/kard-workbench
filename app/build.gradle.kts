@@ -22,6 +22,7 @@ dependencies {
     implementation(libs.bundles.compose)
 
     testImplementation(libs.bundles.testing)
+    testImplementation(libs.compose.ui.test)
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 
@@ -41,4 +42,5 @@ compose.desktop {
 
 tasks.test {
     useJUnitPlatform()
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
 }

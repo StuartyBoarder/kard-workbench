@@ -22,9 +22,10 @@ cards, and watch every exchange in a live log.
 - **EMV** — read an EMV payment card in one action; card details (PAN, type,
   read time) appear in the log.
 - **ITSO** — read ITSO transit card shell environment and directory data
-  (CMD2/CMD7).
+  (CMD2/CMD7); the ISRN, FVC (as the supported media name), shell expiry and IPE
+  directory entries, with short ITSO type names, appear in the Card Details panel.
 - **Live log** — every APDU, response, ATR, EMV line and comment in a
-  searchable log; per-category log toggles.
+  searchable third-column log; per-category log toggles.
 
 ## Reader support
 
@@ -32,9 +33,10 @@ Use the **SIM** / **REAL** buttons in the Reader panel header to switch
 between a simulated reader (canned card responses, no hardware required) and
 a real PC/SC reader. The app starts in simulated mode. Switching restarts the
 workbench session, so the log, loaded script and entered values are cleared;
-the available reader list is reloaded. Connect to a card with
-**CONNECT READER** before sending APDUs or running scripts against real
-hardware.
+the available reader list is reloaded. The simulated ITSO card includes three
+IPE directory entries, so the Card Details rows can be explored without
+hardware. Connect to a card with **CONNECT READER** before sending APDUs or
+running scripts against real hardware.
 
 ## Building and running
 

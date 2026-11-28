@@ -9,6 +9,7 @@ import io.github.stuartyboarder.kardworkbench.iso7816.api.Iso7816Operations
 import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadRecordResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.SelectResult
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoOperations
+import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
 import io.github.stuartyboarder.kardworkbench.script.api.ScriptOperations
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -136,16 +137,10 @@ class KardReaderViewModel(
                 }
             }
             KardReaderIntent.ReadShellCmd2 -> {
-                perform("ReadShellCmd2") {
-                    itsoOperations.readShellCmd2()
-                    ActionResult.None
-                }
+                readItsoShell("ReadShellCmd2", itsoOperations::readShellCmd2)
             }
             KardReaderIntent.ReadShellCmd7 -> {
-                perform("ReadShellCmd7") {
-                    itsoOperations.readShellCmd7()
-                    ActionResult.None
-                }
+                readItsoShell("ReadShellCmd7", itsoOperations::readShellCmd7)
             }
             KardReaderIntent.ReadEmvCard -> {
                 perform("ReadEmvCard") {
@@ -185,6 +180,19 @@ class KardReaderViewModel(
     ) {
         runWithBusyState("Action failed: $label") {
             reduce(block(_uiState.value))
+        }
+    }
+
+    private fun readItsoShell(
+        label: String,
+        read: () -> ReadItsoShellResult,
+    ) {
+        _uiState.update { it.copy(itsoShellResult = null) }
+        perform(label) {
+            when (val result = read()) {
+                is ReadItsoShellResult.Success -> ActionResult.ItsoShellResultLoaded(result)
+                else -> ActionResult.None
+            }
         }
     }
 
@@ -281,6 +289,9 @@ class KardReaderViewModel(
             }
             is ActionResult.ScriptLineChanged -> {
                 _uiState.update { it.copy(scriptLine = result.line.take(MAX_SCRIPT_LINE_LENGTH)) }
+            }
+            is ActionResult.ItsoShellResultLoaded -> {
+                _uiState.update { it.copy(itsoShellResult = result.result) }
             }
         }
     }

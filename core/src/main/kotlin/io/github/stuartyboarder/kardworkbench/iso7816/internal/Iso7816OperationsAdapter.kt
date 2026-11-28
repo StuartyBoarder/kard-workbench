@@ -97,8 +97,12 @@ internal class Iso7816OperationsAdapter(
                     }
                 }
             }
-            SelectResult.FileNotFound -> ReadRecordsResult.FileNotFound
-            is SelectResult.Failure -> ReadRecordsResult.Failure(selectResult.status)
+            SelectResult.FileNotFound -> {
+                ReadRecordsResult.FileNotFound
+            }
+            is SelectResult.Failure -> {
+                ReadRecordsResult.Failure(selectResult.status)
+            }
         }
 
     override fun readAllRecords(sfi: Int) =

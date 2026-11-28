@@ -44,7 +44,10 @@ class Iso7816OperationsTest {
         val result = operations.selectFile("3F00")
 
         // then
-        result.shouldBeTypeOf<SelectResult.Failure>().status.sw shouldBe 0x1234
+        assertSoftly {
+            result.shouldBeTypeOf<SelectResult.Failure>()
+            result.status.sw shouldBe 0x1234
+        }
     }
 
     @Nested
@@ -60,8 +63,10 @@ class Iso7816OperationsTest {
             val result = operations.readAllRecords("2F00")
 
             // then
-            result.shouldBeTypeOf<ReadRecordsResult.Success>()
-            result.records shouldContainExactly listOf("0101", "0202")
+            assertSoftly {
+                result.shouldBeTypeOf<ReadRecordsResult.Success>()
+                result.records shouldContainExactly listOf("0101", "0202")
+            }
         }
 
         @Test
@@ -207,8 +212,10 @@ class Iso7816OperationsTest {
             val result = operations.readBinaryFile("2F01")
 
             // then
-            result.shouldBeTypeOf<ReadBinaryResult.Success>()
-            result.data shouldBe "AABBCCDD"
+            assertSoftly {
+                result.shouldBeTypeOf<ReadBinaryResult.Success>()
+                result.data shouldBe "AABBCCDD"
+            }
         }
 
         @Test
@@ -305,8 +312,10 @@ class Iso7816OperationsTest {
             val result = operations.readAllRecords(31)
 
             // then
-            result.shouldBeTypeOf<ReadRecordsResult.Success>()
-            result.records shouldContainExactly listOf("0101", "0202")
+            assertSoftly {
+                result.shouldBeTypeOf<ReadRecordsResult.Success>()
+                result.records shouldContainExactly listOf("0101", "0202")
+            }
         }
 
         @Test

@@ -21,11 +21,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.text.selection.TextSelectionColors
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Button
 import androidx.compose.material.ButtonDefaults
 import androidx.compose.material.Card
@@ -638,7 +640,10 @@ internal fun cardDetailsCard(
         accent = Palette.Primary,
         modifier = modifier,
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             detailRow(
                 label = "ISRN",
                 value =
@@ -668,6 +673,7 @@ internal fun cardDetailsCard(
                         ?.toString() ?: "—",
                 valueColor = if (state.itsoShellResult == null) Palette.Faint else Palette.Text,
                 labelColor = Palette.Primary,
+                wrapValue = true,
             )
             val ipeEntries =
                 state.itsoShellResult
@@ -689,6 +695,7 @@ internal fun cardDetailsCard(
                         value = ipeLabel(entry),
                         valueColor = Palette.Text,
                         labelColor = Palette.Primary,
+                        wrapValue = true,
                     )
                 }
             }
@@ -714,6 +721,7 @@ private fun detailRow(
     value: String,
     valueColor: Color,
     labelColor: Color = Palette.Faint,
+    wrapValue: Boolean = false,
 ) {
     Row(
         Modifier
@@ -722,15 +730,16 @@ private fun detailRow(
             .clip(RoundedCornerShape(10.dp))
             .background(Palette.Sunken)
             .padding(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = if (wrapValue) Alignment.Top else Alignment.CenterVertically,
     ) {
         Text(label, style = MaterialTheme.typography.overline, color = labelColor)
         Spacer(Modifier.width(8.dp))
         Text(
             value,
+            modifier = if (wrapValue) Modifier.weight(1f) else Modifier,
             style = monoStyle(11, valueColor),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            maxLines = if (wrapValue) Int.MAX_VALUE else 1,
+            overflow = if (wrapValue) TextOverflow.Clip else TextOverflow.Ellipsis,
         )
     }
 }

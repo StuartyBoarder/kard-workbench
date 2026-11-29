@@ -70,6 +70,10 @@ release. The first release is pinned to `1.0.0` by `initial-version` in
 Do not create release tags manually; let release-please do it so the tag,
 `gradle.properties`, package metadata and UI version stay in sync.
 
+If asset upload fails after the GitHub Release has already been created, run the
+`Release` workflow manually with the existing `vX.Y.Z` tag. That rebuilds and
+attaches the packages without creating another release.
+
 ### Signing and notarization
 
 The first release packages are unsigned. Windows users may see SmartScreen, and

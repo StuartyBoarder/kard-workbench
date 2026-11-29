@@ -1,12 +1,18 @@
 package io.github.stuartyboarder.kardworkbench.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.MaterialTheme
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDate
 import io.kotest.matchers.booleans.shouldBeTrue
 import org.junit.jupiter.api.Test
@@ -79,6 +85,67 @@ class CardDetailsUiTest {
             val firstTop = onNodeWithText("IPE 1").getBoundsInRoot().top.value
             val secondTop = onNodeWithText("IPE 2").getBoundsInRoot().top.value
             (firstTop < secondTop).shouldBeTrue()
+        }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun `wraps a long ipe label instead of clipping it at a narrow width`() =
+        runComposeUiTest {
+            val longLabel = "OID 291 · Travel rights · PTYP 5 · EXP 2018-11-21 (1F3A)"
+            val state =
+                KardReaderUiState(
+                    itsoShellResult =
+                        successfulItsoRead(
+                            entries =
+                                listOf(
+                                    ipe(
+                                        0x123,
+                                        2,
+                                        5,
+                                        ItsoDate.Valid(date = LocalDate.of(2018, 11, 21), rawBits = 0x1F3A),
+                                    ),
+                                ),
+                        ),
+                )
+
+            setContent { MaterialTheme { Box(Modifier.width(240.dp)) { cardDetailsCard(state) } } }
+
+            val longValue = onNodeWithText(longLabel)
+            val shortValue = onNodeWithText("2018-11-21 (1F3A)")
+            val rowBounds = onNodeWithTag("detail-row-IPE 1").getBoundsInRoot()
+            val longBounds = longValue.getBoundsInRoot()
+            val shortBounds = shortValue.getBoundsInRoot()
+            (
+                (longBounds.bottom.value - longBounds.top.value) >
+                    (shortBounds.bottom.value - shortBounds.top.value) * 1.5f
+            ).shouldBeTrue()
+            (longValue.getBoundsInRoot().right.value <= rowBounds.right.value).shouldBeTrue()
+            longValue.assertIsDisplayed()
+        }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun `wraps the shell expiry at a narrow width without dropping raw bits`() =
+        runComposeUiTest {
+            val state = KardReaderUiState(itsoShellResult = successfulItsoRead())
+
+            setContent {
+                MaterialTheme {
+                    Row {
+                        Box(Modifier.width(180.dp)) { cardDetailsCard(state) }
+                        Box(Modifier.width(400.dp)) { cardDetailsCard(state) }
+                    }
+                }
+            }
+
+            val values = onAllNodesWithText("2018-11-21 (1F3A)")
+            val narrow = values[0].getBoundsInRoot()
+            val wide = values[1].getBoundsInRoot()
+            (
+                (narrow.bottom.value - narrow.top.value) >
+                    (wide.bottom.value - wide.top.value) * 1.5f
+            ).shouldBeTrue()
+            values[0].assertIsDisplayed()
         }
 
     @OptIn(ExperimentalTestApi::class)

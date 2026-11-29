@@ -1,6 +1,7 @@
 package io.github.stuartyboarder.kardworkbench.itso.internal
 
 import io.github.stuartyboarder.kardworkbench.api.CardLog
+import io.github.stuartyboarder.kardworkbench.api.ReaderMode
 import io.github.stuartyboarder.kardworkbench.api.types.StatusWord
 import io.github.stuartyboarder.kardworkbench.internal.KardReaderLogFake
 import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryInstanceId
@@ -471,6 +472,32 @@ class ItsoOperationsTest {
     }
 
     @Test
+    fun `simulated cmd2 read assembles three ipe payloads`() {
+        // given
+        val operations = ItsoOperations(CardLog(), ReaderMode.SIMULATED)
+
+        // when
+        val result = operations.readShellCmd2()
+
+        // then
+        result.shouldBeTypeOf<ReadItsoShellResult.Success>()
+        result.ipes shouldContainExactly simulatedIpes()
+    }
+
+    @Test
+    fun `simulated cmd7 read assembles three ipe payloads`() {
+        // given
+        val operations = ItsoOperations(CardLog(), ReaderMode.SIMULATED)
+
+        // when
+        val result = operations.readShellCmd7()
+
+        // then
+        result.shouldBeTypeOf<ReadItsoShellResult.Success>()
+        result.ipes shouldContainExactly simulatedIpes()
+    }
+
+    @Test
     fun `exposes the assembled ipe payload from a cmd2 read`() {
         // given
         val responses =
@@ -554,6 +581,55 @@ class ItsoOperationsTest {
                 6, 7 -> IPE_DIRECTORY_HEX
                 else -> "00".repeat(8)
             }
+
+        private fun simulatedIpes() =
+            listOf(
+                ItsoIpeData.Success(
+                    entryIndex = 0,
+                    entry = expectedIpeEntry(),
+                    payload =
+                        (
+                            "404102030405060708090A0B0C0D0E0F101112131415161718191A1B1C1D1E1F20212223" +
+                                "204122232425262728292A2B2C2D2E2F303132333435363738393A3B3C3D3E3F40414243"
+                        ).hexToByteString(),
+                ),
+                ItsoIpeData.Success(
+                    entryIndex = 1,
+                    entry =
+                        ItsoDirectoryEntry.Ipe(
+                            oidExtensionFlag = false,
+                            oid = 0x234,
+                            type = 3,
+                            subType = 7,
+                            valueGroupPresent = true,
+                            iinInIpeDataset = false,
+                            expiryDate =
+                                ItsoDate.Valid(date = LocalDate.of(2027, 5, 8), rawBits = 0x2B4C),
+                        ),
+                    payload =
+                        (
+                            "404142434445464748494A4B4C4D4E4F505152535455565758595A5B5C5D5E5F60616263" +
+                                "604162636465666768696A6B6C6D6E6F707172737475767778797A7B7C7D7E7F80818283"
+                        ).hexToByteString(),
+                ),
+                ItsoIpeData.Success(
+                    entryIndex = 2,
+                    entry =
+                        ItsoDirectoryEntry.Ipe(
+                            oidExtensionFlag = false,
+                            oid = 0x345,
+                            type = 4,
+                            subType = 8,
+                            valueGroupPresent = true,
+                            iinInIpeDataset = false,
+                            expiryDate =
+                                ItsoDate.Valid(date = LocalDate.of(2039, 4, 24), rawBits = 0x3C5D),
+                        ),
+                    payload =
+                        "204182838485868788898A8B8C8D8E8F909192939495969798999A9B9C9D9E9FA0A1A2A3"
+                            .hexToByteString(),
+                ),
+            )
 
         private fun expectedIpe() =
             ItsoIpeData.Success(

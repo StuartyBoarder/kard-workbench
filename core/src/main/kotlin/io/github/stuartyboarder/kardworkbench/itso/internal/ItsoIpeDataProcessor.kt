@@ -3,8 +3,7 @@ package io.github.stuartyboarder.kardworkbench.itso.internal
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryDataGroup
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoIpeData
-import io.github.stuartyboarder.kardworkbench.itso.api.ItsoIpeWarning
-import io.github.stuartyboarder.kardworkbench.itso.api.ItsoIpeWarningReason
+import io.github.stuartyboarder.kardworkbench.itso.api.ItsoIpeFailureReason
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoShellEnvironmentDataGroup
 import kotlinx.io.bytestring.ByteString
 
@@ -17,77 +16,49 @@ private const val SHELL_SECTOR = 0
 private const val DIRECTORY_COPY_A_OFFSET = 2
 private const val DIRECTORY_COPY_B_OFFSET = 1
 
-internal data class ItsoIpeAssembly(
-    val ipes: List<ItsoIpeData>,
-    val warnings: List<ItsoIpeWarning>,
-)
-
 internal fun assembleIpeData(
     shellEnvironment: ItsoShellEnvironmentDataGroup,
     directory: ItsoDirectoryDataGroup,
     sectors: List<ByteString>,
     logWarning: (String) -> Unit = {},
-): ItsoIpeAssembly {
-    val warnings = mutableListOf<ItsoIpeWarning>()
+): List<ItsoIpeData> {
+    val ipes = mutableListOf<ItsoIpeData>()
 
-    fun warn(
+    fun failure(
         entryIndex: Int,
-        reason: ItsoIpeWarningReason,
+        entry: ItsoDirectoryEntry.Ipe,
+        reason: ItsoIpeFailureReason,
         detail: String,
-    ) {
-        warnings.add(ItsoIpeWarning(entryIndex, reason, detail))
+    ): ItsoIpeData.Failure {
         logWarning("ITSO IPE entry $entryIndex: $detail")
+        return ItsoIpeData.Failure(entryIndex, entry, reason, detail)
     }
 
     val dataSectorCount = shellEnvironment.sectorCount - RESERVED_SECTORS
+    require(shellEnvironment.sectorCount > RESERVED_SECTORS) { "no data sectors" }
+    require(shellEnvironment.sectorSize > 0) { "invalid sector size" }
+    require(sectors.size == shellEnvironment.sectorCount) {
+        "shell has ${sectors.size} sectors"
+    }
     val expectedTableBytes =
-        if (shellEnvironment.sectorCount > RESERVED_SECTORS) {
-            (dataSectorCount * sectorBitsRequired(shellEnvironment.sectorCount) + 7) / 8
-        } else {
-            -1
-        }
-    when {
-        shellEnvironment.sectorCount <= RESERVED_SECTORS -> {
-            warn(-1, ItsoIpeWarningReason.InvalidTableSize, "no data sectors")
-            return ItsoIpeAssembly(emptyList(), warnings)
-        }
-        shellEnvironment.sectorSize <= 0 -> {
-            warn(-1, ItsoIpeWarningReason.LengthMismatch, "invalid sector size")
-            return ItsoIpeAssembly(emptyList(), warnings)
-        }
-        sectors.size != shellEnvironment.sectorCount -> {
-            warn(-1, ItsoIpeWarningReason.LengthMismatch, "shell has ${sectors.size} sectors")
-            return ItsoIpeAssembly(emptyList(), warnings)
-        }
-        shellEnvironment.sectorChainTableSize != expectedTableBytes -> {
-            warn(
-                -1,
-                ItsoIpeWarningReason.InvalidTableSize,
-                "table size ${shellEnvironment.sectorChainTableSize}, expected $expectedTableBytes",
-            )
-            return ItsoIpeAssembly(emptyList(), warnings)
-        }
-        directory.sectorChainTable.size != dataSectorCount -> {
-            warn(
-                -1,
-                ItsoIpeWarningReason.InvalidTableSize,
-                "table has ${directory.sectorChainTable.size} entries, expected $dataSectorCount",
-            )
-            return ItsoIpeAssembly(emptyList(), warnings)
-        }
+        (dataSectorCount * sectorBitsRequired(shellEnvironment.sectorCount) + 7) / 8
+    require(shellEnvironment.sectorChainTableSize == expectedTableBytes) {
+        "table size ${shellEnvironment.sectorChainTableSize}, expected $expectedTableBytes"
+    }
+    require(directory.sectorChainTable.size == dataSectorCount) {
+        "table has ${directory.sectorChainTable.size} entries, expected $dataSectorCount"
     }
 
     val directoryCopyA = shellEnvironment.sectorCount - DIRECTORY_COPY_A_OFFSET
     val directoryCopyB = shellEnvironment.sectorCount - DIRECTORY_COPY_B_OFFSET
     val claimedSectors = mutableSetOf<Int>()
-    val ipes = mutableListOf<ItsoIpeData>()
 
-    fun sectorFailure(sectorNumber: Int): ItsoIpeWarningReason? =
+    fun sectorFailure(sectorNumber: Int): ItsoIpeFailureReason? =
         when {
             sectorNumber == SHELL_SECTOR ||
                 sectorNumber == directoryCopyA ||
-                sectorNumber == directoryCopyB -> ItsoIpeWarningReason.ReservedSector
-            sectorNumber !in 1..dataSectorCount -> ItsoIpeWarningReason.OutOfRangeSector
+                sectorNumber == directoryCopyB -> ItsoIpeFailureReason.ReservedSector
+            sectorNumber !in 1..dataSectorCount -> ItsoIpeFailureReason.OutOfRangeSector
             else -> null
         }
 
@@ -96,7 +67,14 @@ internal fun assembleIpeData(
 
         val startSector = entryIndex + 1
         if (startSector > dataSectorCount || startSector > directory.sectorChainTable.size) {
-            warn(entryIndex, ItsoIpeWarningReason.MissingTableEntry, "no SCT entry for sector $startSector")
+            ipes.add(
+                failure(
+                    entryIndex,
+                    entry,
+                    ItsoIpeFailureReason.MissingTableEntry,
+                    "no SCT entry for sector $startSector",
+                ),
+            )
             return@forEachIndexed
         }
 
@@ -107,24 +85,36 @@ internal fun assembleIpeData(
         var chainEnded = false
 
         while (!chainEnded) {
-            val failure = sectorFailure(sectorNumber)
-            if (failure != null) {
-                warn(entryIndex, failure, "invalid sector $sectorNumber")
+            val reason = sectorFailure(sectorNumber)
+            if (reason != null) {
+                ipes.add(failure(entryIndex, entry, reason, "invalid sector $sectorNumber"))
                 return@forEachIndexed
             }
             if (sectorNumber in visited) {
-                warn(entryIndex, ItsoIpeWarningReason.Cycle, "sector $sectorNumber revisited")
+                ipes.add(
+                    failure(entryIndex, entry, ItsoIpeFailureReason.Cycle, "sector $sectorNumber revisited"),
+                )
                 return@forEachIndexed
             }
             if (sectorNumber in claimedSectors) {
-                warn(entryIndex, ItsoIpeWarningReason.DuplicateSector, "sector $sectorNumber reused")
+                ipes.add(
+                    failure(
+                        entryIndex,
+                        entry,
+                        ItsoIpeFailureReason.DuplicateSector,
+                        "sector $sectorNumber reused",
+                    ),
+                )
                 return@forEachIndexed
             }
             if (chainSectors.size >= dataSectorCount) {
-                warn(
-                    entryIndex,
-                    ItsoIpeWarningReason.LengthMismatch,
-                    "chain exceeds $dataSectorCount sectors",
+                ipes.add(
+                    failure(
+                        entryIndex,
+                        entry,
+                        ItsoIpeFailureReason.LengthMismatch,
+                        "chain exceeds $dataSectorCount sectors",
+                    ),
                 )
                 return@forEachIndexed
             }
@@ -133,15 +123,25 @@ internal fun assembleIpeData(
             chainSectors.add(sectorNumber)
             val content = sectors[sectorNumber]
             if (content.size != shellEnvironment.sectorSize) {
-                warn(
-                    entryIndex,
-                    ItsoIpeWarningReason.TruncatedSector,
-                    "sector $sectorNumber has ${content.size} bytes",
+                ipes.add(
+                    failure(
+                        entryIndex,
+                        entry,
+                        ItsoIpeFailureReason.TruncatedSector,
+                        "sector $sectorNumber has ${content.size} bytes",
+                    ),
                 )
                 return@forEachIndexed
             }
             if ((0 until content.size).all { content[it] == 0xFF.toByte() }) {
-                warn(entryIndex, ItsoIpeWarningReason.ErasedSector, "sector $sectorNumber is erased")
+                ipes.add(
+                    failure(
+                        entryIndex,
+                        entry,
+                        ItsoIpeFailureReason.ErasedSector,
+                        "sector $sectorNumber is erased",
+                    ),
+                )
                 return@forEachIndexed
             }
             payload.addAll((0 until content.size).map { content[it] })
@@ -154,19 +154,42 @@ internal fun assembleIpeData(
                     chainEnded = true
                 }
                 link == SHELL_SECTOR -> {
-                    warn(entryIndex, ItsoIpeWarningReason.ReservedSector, "SCT($sectorNumber) = 0")
+                    ipes.add(
+                        failure(
+                            entryIndex,
+                            entry,
+                            ItsoIpeFailureReason.ReservedSector,
+                            "SCT($sectorNumber) = 0",
+                        ),
+                    )
                     return@forEachIndexed
                 }
                 link !in 1..dataSectorCount -> {
-                    warn(entryIndex, ItsoIpeWarningReason.OutOfRangeSector, "invalid sector $link")
+                    ipes.add(
+                        failure(
+                            entryIndex,
+                            entry,
+                            ItsoIpeFailureReason.OutOfRangeSector,
+                            "invalid sector $link",
+                        ),
+                    )
                     return@forEachIndexed
                 }
                 link in visited -> {
-                    warn(entryIndex, ItsoIpeWarningReason.Cycle, "sector $link revisited")
+                    ipes.add(
+                        failure(entryIndex, entry, ItsoIpeFailureReason.Cycle, "sector $link revisited"),
+                    )
                     return@forEachIndexed
                 }
                 link in claimedSectors -> {
-                    warn(entryIndex, ItsoIpeWarningReason.DuplicateSector, "sector $link reused")
+                    ipes.add(
+                        failure(
+                            entryIndex,
+                            entry,
+                            ItsoIpeFailureReason.DuplicateSector,
+                            "sector $link reused",
+                        ),
+                    )
                     return@forEachIndexed
                 }
                 else -> {
@@ -177,7 +200,7 @@ internal fun assembleIpeData(
 
         claimedSectors.addAll(chainSectors)
         ipes.add(
-            ItsoIpeData(
+            ItsoIpeData.Success(
                 entryIndex = entryIndex,
                 entry = entry,
                 payload = ByteString(payload.toByteArray()),
@@ -185,5 +208,5 @@ internal fun assembleIpeData(
         )
     }
 
-    return ItsoIpeAssembly(ipes, warnings)
+    return ipes
 }

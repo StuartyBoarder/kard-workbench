@@ -7,12 +7,10 @@ import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDateTime
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryDataGroup
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoIpeData
-import io.github.stuartyboarder.kardworkbench.itso.api.ItsoIpeWarning
-import io.github.stuartyboarder.kardworkbench.itso.api.ItsoIpeWarningReason
+import io.github.stuartyboarder.kardworkbench.itso.api.ItsoIpeFailureReason
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoShellEnvironmentDataGroup
-import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldContainExactly
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import kotlinx.io.bytestring.ByteString
 import kotlinx.io.bytestring.hexToByteString
@@ -31,9 +29,8 @@ class ItsoIpeDataProcessorTest {
         val result = assembleIpeData(shell, directory, sectors)
 
         // then
-        result.ipes shouldContainExactly
-            listOf(ItsoIpeData(0, ipe(0x123), "AABBCCDDEEFF0000".hexToByteString()))
-        result.warnings.shouldBeEmpty()
+        result shouldContainExactly
+            listOf(ItsoIpeData.Success(0, ipe(0x123), "AABBCCDDEEFF0000".hexToByteString()))
     }
 
     @Test
@@ -52,15 +49,14 @@ class ItsoIpeDataProcessorTest {
         val result = assembleIpeData(shell, directory, sectors)
 
         // then
-        result.ipes shouldContainExactly
+        result shouldContainExactly
             listOf(
-                ItsoIpeData(
+                ItsoIpeData.Success(
                     entryIndex = 0,
                     entry = ipe(0x123),
                     payload = "11223344556677008899AABBCCDDEE00".hexToByteString(),
                 ),
             )
-        result.warnings.shouldBeEmpty()
     }
 
     @Test
@@ -74,9 +70,8 @@ class ItsoIpeDataProcessorTest {
         val result = assembleIpeData(shell, directory, sectors)
 
         // then
-        result.ipes shouldContainExactly
-            listOf(ItsoIpeData(0, ipe(0x123), "AABBCCDDEEFF0000".hexToByteString()))
-        result.warnings.shouldBeEmpty()
+        result shouldContainExactly
+            listOf(ItsoIpeData.Success(0, ipe(0x123), "AABBCCDDEEFF0000".hexToByteString()))
     }
 
     @Test
@@ -103,12 +98,11 @@ class ItsoIpeDataProcessorTest {
         val result = assembleIpeData(shell, directory, sectors)
 
         // then
-        result.ipes shouldContainExactly
+        result shouldContainExactly
             listOf(
-                ItsoIpeData(0, ipe(0x111), "AABBCCDDEEFF0000".hexToByteString()),
-                ItsoIpeData(3, ipe(0x222), "0011223344556600".hexToByteString()),
+                ItsoIpeData.Success(0, ipe(0x111), "AABBCCDDEEFF0000".hexToByteString()),
+                ItsoIpeData.Success(3, ipe(0x222), "0011223344556600".hexToByteString()),
             )
-        result.warnings.shouldBeEmpty()
     }
 
     @Test
@@ -123,9 +117,15 @@ class ItsoIpeDataProcessorTest {
         val result = assembleIpeData(shell, directory, sectors) { logged.add(it) }
 
         // then
-        result.ipes.shouldBeEmpty()
-        result.warnings shouldContainExactly
-            listOf(ItsoIpeWarning(0, ItsoIpeWarningReason.OutOfRangeSector, "invalid sector 9"))
+        result shouldContainExactly
+            listOf(
+                ItsoIpeData.Failure(
+                    0,
+                    ipe(0x123),
+                    ItsoIpeFailureReason.OutOfRangeSector,
+                    "invalid sector 9",
+                ),
+            )
         logged.single() shouldContain "sector 9"
     }
 
@@ -140,9 +140,15 @@ class ItsoIpeDataProcessorTest {
         val result = assembleIpeData(shell, directory, sectors)
 
         // then
-        result.ipes.shouldBeEmpty()
-        result.warnings.map { it.reason } shouldContainExactly
-            listOf(ItsoIpeWarningReason.ReservedSector)
+        result shouldContainExactly
+            listOf(
+                ItsoIpeData.Failure(
+                    0,
+                    ipe(0x123),
+                    ItsoIpeFailureReason.ReservedSector,
+                    "SCT(1) = 0",
+                ),
+            )
     }
 
     @Test
@@ -156,9 +162,15 @@ class ItsoIpeDataProcessorTest {
         val result = assembleIpeData(shell, directory, sectors)
 
         // then
-        result.ipes.shouldBeEmpty()
-        result.warnings.map { it.reason } shouldContainExactly
-            listOf(ItsoIpeWarningReason.ErasedSector)
+        result shouldContainExactly
+            listOf(
+                ItsoIpeData.Failure(
+                    0,
+                    ipe(0x123),
+                    ItsoIpeFailureReason.ErasedSector,
+                    "sector 1 is erased",
+                ),
+            )
     }
 
     @Test
@@ -172,9 +184,15 @@ class ItsoIpeDataProcessorTest {
         val result = assembleIpeData(shell, directory, sectors)
 
         // then
-        result.ipes.shouldBeEmpty()
-        result.warnings.map { it.reason } shouldContainExactly
-            listOf(ItsoIpeWarningReason.TruncatedSector)
+        result shouldContainExactly
+            listOf(
+                ItsoIpeData.Failure(
+                    0,
+                    ipe(0x123),
+                    ItsoIpeFailureReason.TruncatedSector,
+                    "sector 1 has 3 bytes",
+                ),
+            )
     }
 
     @Test
@@ -193,9 +211,15 @@ class ItsoIpeDataProcessorTest {
         val result = assembleIpeData(shell, directory, sectors)
 
         // then
-        result.ipes.shouldBeEmpty()
-        result.warnings.map { it.reason } shouldContainExactly
-            listOf(ItsoIpeWarningReason.Cycle)
+        result shouldContainExactly
+            listOf(
+                ItsoIpeData.Failure(
+                    0,
+                    ipe(0x123),
+                    ItsoIpeFailureReason.Cycle,
+                    "sector 1 revisited",
+                ),
+            )
     }
 
     @Test
@@ -214,9 +238,20 @@ class ItsoIpeDataProcessorTest {
         val result = assembleIpeData(shell, directory, sectors)
 
         // then
-        result.ipes.map { it.entryIndex } shouldContainExactly listOf(0)
-        result.warnings.map { it.reason } shouldContainExactly
-            listOf(ItsoIpeWarningReason.DuplicateSector)
+        result shouldContainExactly
+            listOf(
+                ItsoIpeData.Success(
+                    0,
+                    ipe(0x111),
+                    "AABBCCDDEEFF00000011223344556600".hexToByteString(),
+                ),
+                ItsoIpeData.Failure(
+                    1,
+                    ipe(0x222),
+                    ItsoIpeFailureReason.DuplicateSector,
+                    "sector 3 reused",
+                ),
+            )
     }
 
     @Test
@@ -231,57 +266,85 @@ class ItsoIpeDataProcessorTest {
         val result = assembleIpeData(shell, directory, sectors)
 
         // then
-        result.ipes.map { it.entryIndex } shouldContainExactly listOf(0, 1, 2)
-        result.warnings.map { it.reason } shouldContainExactly
-            listOf(ItsoIpeWarningReason.MissingTableEntry)
+        result.filterIsInstance<ItsoIpeData.Success>().map { it.entryIndex } shouldContainExactly
+            listOf(0, 1, 2)
+        result.filterIsInstance<ItsoIpeData.Failure>().map { it.reason } shouldContainExactly
+            listOf(ItsoIpeFailureReason.MissingTableEntry)
     }
 
     @Test
-    fun `reports a chain table size inconsistent with the shell`() {
+    fun `rejects a chain table size inconsistent with the shell`() {
         // given
         val shell = shellEnvironment(sectorChainTableSize = 3)
         val directory = directory(listOf(ipe(0x123)), listOf(1, 2, 3))
         val sectors = sectors(shell)
 
-        // when
-        val result = assembleIpeData(shell, directory, sectors)
-
-        // then
-        result.ipes.shouldBeEmpty()
-        result.warnings.map { it.reason } shouldContainExactly
-            listOf(ItsoIpeWarningReason.InvalidTableSize)
+        // when/then
+        val exception =
+            shouldThrow<IllegalArgumentException> {
+                assembleIpeData(shell, directory, sectors)
+            }
+        exception.message shouldContain "table size 3, expected 2"
     }
 
     @Test
-    fun `reports a shell with no data sectors`() {
+    fun `rejects a shell with no data sectors`() {
         // given
         val shell = shellEnvironment(sectorCount = 3, sectorChainTableSize = 0)
         val directory = directory(listOf(ipe(0x123)), emptyList())
         val sectors = sectors(shell)
 
-        // when
-        val result = assembleIpeData(shell, directory, sectors)
-
-        // then
-        result.ipes.shouldBeEmpty()
-        result.warnings.map { it.reason } shouldContainExactly
-            listOf(ItsoIpeWarningReason.InvalidTableSize)
+        // when/then
+        val exception =
+            shouldThrow<IllegalArgumentException> {
+                assembleIpeData(shell, directory, sectors)
+            }
+        exception.message shouldContain "no data sectors"
     }
 
     @Test
-    fun `reports an incomplete chain table`() {
+    fun `rejects an invalid sector size`() {
+        // given
+        val shell = shellEnvironment().copy(sectorSize = 0)
+        val directory = directory(listOf(ipe(0x123)), listOf(1, 2, 3))
+        val sectors = sectors(shell)
+
+        // when/then
+        val exception =
+            shouldThrow<IllegalArgumentException> {
+                assembleIpeData(shell, directory, sectors)
+            }
+        exception.message shouldContain "invalid sector size"
+    }
+
+    @Test
+    fun `rejects a sector count mismatch`() {
+        // given
+        val shell = shellEnvironment()
+        val directory = directory(listOf(ipe(0x123)), listOf(1, 2, 3))
+        val sectors = sectors(shell).dropLast(1)
+
+        // when/then
+        val exception =
+            shouldThrow<IllegalArgumentException> {
+                assembleIpeData(shell, directory, sectors)
+            }
+        exception.message shouldContain "shell has 5 sectors"
+    }
+
+    @Test
+    fun `rejects an incomplete chain table`() {
         // given
         val shell = shellEnvironment()
         val directory = directory(listOf(ipe(0x123)), listOf(1, 2))
         val sectors = sectors(shell)
 
-        // when
-        val result = assembleIpeData(shell, directory, sectors)
-
-        // then
-        result.ipes.shouldBeEmpty()
-        result.warnings.map { it.reason } shouldContainExactly
-            listOf(ItsoIpeWarningReason.InvalidTableSize)
+        // when/then
+        val exception =
+            shouldThrow<IllegalArgumentException> {
+                assembleIpeData(shell, directory, sectors)
+            }
+        exception.message shouldContain "table has 2 entries, expected 3"
     }
 
     private fun shellEnvironment(

@@ -8,7 +8,7 @@ import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDate
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryDataGroup
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoIpeData
-import io.github.stuartyboarder.kardworkbench.itso.api.ItsoIpeWarningReason
+import io.github.stuartyboarder.kardworkbench.itso.api.ItsoIpeFailureReason
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoOperations
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
 import io.github.stuartyboarder.kardworkbench.reader.internal.APDU
@@ -491,7 +491,6 @@ class ItsoOperationsTest {
 
         // then
         result.shouldBeTypeOf<ReadItsoShellResult.Success>()
-        result.ipeWarnings.shouldBeEmpty()
         result.ipes shouldContainExactly listOf(expectedIpe())
     }
 
@@ -513,11 +512,10 @@ class ItsoOperationsTest {
         // then
         result.shouldBeTypeOf<ReadItsoShellResult.Success>()
         result.ipes shouldContainExactly listOf(expectedIpe())
-        result.ipeWarnings.shouldBeEmpty()
     }
 
     @Test
-    fun `exposes a malformed chain warning from a cmd2 read`() {
+    fun `exposes a malformed chain result from a cmd2 read`() {
         // given
         val responses =
             buildList {
@@ -536,13 +534,11 @@ class ItsoOperationsTest {
 
         // then
         result.shouldBeTypeOf<ReadItsoShellResult.Success>()
-        result.ipes.shouldBeEmpty()
-        result.ipeWarnings.map { it.reason } shouldContainExactly
-            listOf(ItsoIpeWarningReason.ErasedSector)
+        result.ipes shouldContainExactly listOf(expectedIpeFailure())
     }
 
     @Test
-    fun `exposes a malformed chain warning from a cmd7 read`() {
+    fun `exposes a malformed chain result from a cmd7 read`() {
         // given
         val responses =
             buildList {
@@ -561,9 +557,7 @@ class ItsoOperationsTest {
 
         // then
         result.shouldBeTypeOf<ReadItsoShellResult.Success>()
-        result.ipes.shouldBeEmpty()
-        result.ipeWarnings.map { it.reason } shouldContainExactly
-            listOf(ItsoIpeWarningReason.ErasedSector)
+        result.ipes shouldContainExactly listOf(expectedIpeFailure())
     }
 
     companion object {
@@ -617,23 +611,33 @@ class ItsoOperationsTest {
             }
 
         private fun expectedIpe() =
-            ItsoIpeData(
+            ItsoIpeData.Success(
                 entryIndex = 0,
-                entry =
-                    ItsoDirectoryEntry.Ipe(
-                        oidExtensionFlag = false,
-                        oid = 0x123,
-                        type = 2,
-                        subType = 5,
-                        valueGroupPresent = true,
-                        iinInIpeDataset = false,
-                        expiryDate =
-                            ItsoDate.Valid(
-                                date = LocalDate.of(2018, 11, 21),
-                                rawBits = 0x1F3A,
-                            ),
-                    ),
+                entry = expectedIpeEntry(),
                 payload = "AABBCCDDEEFF0000".hexToByteString(),
+            )
+
+        private fun expectedIpeFailure() =
+            ItsoIpeData.Failure(
+                entryIndex = 0,
+                entry = expectedIpeEntry(),
+                reason = ItsoIpeFailureReason.ErasedSector,
+                detail = "sector 1 is erased",
+            )
+
+        private fun expectedIpeEntry() =
+            ItsoDirectoryEntry.Ipe(
+                oidExtensionFlag = false,
+                oid = 0x123,
+                type = 2,
+                subType = 5,
+                valueGroupPresent = true,
+                iinInIpeDataset = false,
+                expiryDate =
+                    ItsoDate.Valid(
+                        date = LocalDate.of(2018, 11, 21),
+                        rawBits = 0x1F3A,
+                    ),
             )
 
         private fun shellSectors(

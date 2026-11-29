@@ -158,9 +158,24 @@ Conventional Commits. Each release includes:
 - macOS: an unsigned Apple Silicon `.dmg`
 
 These first packages are unsigned and macOS is not notarized. Windows may show
-a SmartScreen warning; on macOS, right-click the DMG and choose **Open**, or
-remove the quarantine attribute with `xattr -d com.apple.quarantine <file>`.
-See [CONTRIBUTING.md](CONTRIBUTING.md#versioning-and-releases) for the release
+a SmartScreen warning. On macOS, right-click the DMG and choose **Open**, or
+remove its quarantine attribute:
+
+```sh
+xattr -d com.apple.quarantine ~/Downloads/KardWorkbench-1.0.0.dmg
+```
+
+The copied app can also be quarantined after you move it to `/Applications`.
+If macOS still blocks it, remove the app's quarantine attribute:
+
+```sh
+xattr -d com.apple.quarantine /Applications/KardWorkbench.app
+open /Applications/KardWorkbench.app
+```
+
+Only bypass Gatekeeper for trusted release artifacts; verify `SHA256SUMS` from
+the release first. See
+[CONTRIBUTING.md](CONTRIBUTING.md#versioning-and-releases) for the release
 checklist and signing notes.
 
 ## Contributing

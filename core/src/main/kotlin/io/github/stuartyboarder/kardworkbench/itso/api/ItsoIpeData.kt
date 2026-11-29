@@ -28,7 +28,6 @@ enum class ItsoIpeFailureReason {
     ReservedSector,
     ErasedSector,
     TruncatedSector,
-    DuplicateSector,
     Cycle,
     LengthMismatch,
 }

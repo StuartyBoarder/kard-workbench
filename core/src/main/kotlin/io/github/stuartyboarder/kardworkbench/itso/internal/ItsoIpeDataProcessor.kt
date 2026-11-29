@@ -51,7 +51,6 @@ internal fun assembleIpeData(
 
     val directoryCopyA = shellEnvironment.sectorCount - DIRECTORY_COPY_A_OFFSET
     val directoryCopyB = shellEnvironment.sectorCount - DIRECTORY_COPY_B_OFFSET
-    val claimedSectors = mutableSetOf<Int>()
 
     fun sectorFailure(sectorNumber: Int): ItsoIpeFailureReason? =
         when {
@@ -80,7 +79,6 @@ internal fun assembleIpeData(
 
         var sectorNumber = startSector
         val visited = mutableSetOf<Int>()
-        val chainSectors = mutableSetOf<Int>()
         val payload = mutableListOf<Byte>()
         var chainEnded = false
 
@@ -96,18 +94,7 @@ internal fun assembleIpeData(
                 )
                 return@forEachIndexed
             }
-            if (sectorNumber in claimedSectors) {
-                ipes.add(
-                    failure(
-                        entryIndex,
-                        entry,
-                        ItsoIpeFailureReason.DuplicateSector,
-                        "sector $sectorNumber reused",
-                    ),
-                )
-                return@forEachIndexed
-            }
-            if (chainSectors.size >= dataSectorCount) {
+            if (visited.size >= dataSectorCount) {
                 ipes.add(
                     failure(
                         entryIndex,
@@ -120,7 +107,6 @@ internal fun assembleIpeData(
             }
 
             visited.add(sectorNumber)
-            chainSectors.add(sectorNumber)
             val content = sectors[sectorNumber]
             if (content.size != shellEnvironment.sectorSize) {
                 ipes.add(
@@ -181,24 +167,12 @@ internal fun assembleIpeData(
                     )
                     return@forEachIndexed
                 }
-                link in claimedSectors -> {
-                    ipes.add(
-                        failure(
-                            entryIndex,
-                            entry,
-                            ItsoIpeFailureReason.DuplicateSector,
-                            "sector $link reused",
-                        ),
-                    )
-                    return@forEachIndexed
-                }
                 else -> {
                     sectorNumber = link
                 }
             }
         }
 
-        claimedSectors.addAll(chainSectors)
         ipes.add(
             ItsoIpeData.Success(
                 entryIndex = entryIndex,

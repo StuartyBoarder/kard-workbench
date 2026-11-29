@@ -223,38 +223,6 @@ class ItsoIpeDataProcessorTest {
     }
 
     @Test
-    fun `reports a sector reused by two ipes`() {
-        // given
-        val shell = shellEnvironment()
-        val directory = directory(listOf(ipe(0x111), ipe(0x222)), listOf(3, 3, 5))
-        val sectors =
-            sectors(
-                shell,
-                1 to "AABBCCDDEEFF0000",
-                3 to "0011223344556600",
-            )
-
-        // when
-        val result = assembleIpeData(shell, directory, sectors)
-
-        // then
-        result shouldContainExactly
-            listOf(
-                ItsoIpeData.Success(
-                    0,
-                    ipe(0x111),
-                    "AABBCCDDEEFF00000011223344556600".hexToByteString(),
-                ),
-                ItsoIpeData.Failure(
-                    1,
-                    ipe(0x222),
-                    ItsoIpeFailureReason.DuplicateSector,
-                    "sector 3 reused",
-                ),
-            )
-    }
-
-    @Test
     fun `reports an entry without a sector chain table start sector`() {
         // given
         val shell = shellEnvironment()

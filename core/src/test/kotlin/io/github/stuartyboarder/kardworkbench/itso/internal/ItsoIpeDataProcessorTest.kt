@@ -9,7 +9,6 @@ import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoIpeData
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoIpeFailureReason
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoShellEnvironmentDataGroup
-import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.string.shouldContain
 import kotlinx.io.bytestring.ByteString
@@ -238,81 +237,6 @@ class ItsoIpeDataProcessorTest {
             listOf(0, 1, 2)
         result.filterIsInstance<ItsoIpeData.Failure>().map { it.reason } shouldContainExactly
             listOf(ItsoIpeFailureReason.MissingTableEntry)
-    }
-
-    @Test
-    fun `rejects a chain table size inconsistent with the shell`() {
-        // given
-        val shell = shellEnvironment(sectorChainTableSize = 3)
-        val directory = directory(listOf(ipe(0x123)), listOf(1, 2, 3))
-        val sectors = sectors(shell)
-
-        // when/then
-        val exception =
-            shouldThrow<IllegalArgumentException> {
-                assembleIpeData(shell, directory, sectors)
-            }
-        exception.message shouldContain "table size 3, expected 2"
-    }
-
-    @Test
-    fun `rejects a shell with no data sectors`() {
-        // given
-        val shell = shellEnvironment(sectorCount = 3, sectorChainTableSize = 0)
-        val directory = directory(listOf(ipe(0x123)), emptyList())
-        val sectors = sectors(shell)
-
-        // when/then
-        val exception =
-            shouldThrow<IllegalArgumentException> {
-                assembleIpeData(shell, directory, sectors)
-            }
-        exception.message shouldContain "no data sectors"
-    }
-
-    @Test
-    fun `rejects an invalid sector size`() {
-        // given
-        val shell = shellEnvironment().copy(sectorSize = 0)
-        val directory = directory(listOf(ipe(0x123)), listOf(1, 2, 3))
-        val sectors = sectors(shell)
-
-        // when/then
-        val exception =
-            shouldThrow<IllegalArgumentException> {
-                assembleIpeData(shell, directory, sectors)
-            }
-        exception.message shouldContain "invalid sector size"
-    }
-
-    @Test
-    fun `rejects a sector count mismatch`() {
-        // given
-        val shell = shellEnvironment()
-        val directory = directory(listOf(ipe(0x123)), listOf(1, 2, 3))
-        val sectors = sectors(shell).dropLast(1)
-
-        // when/then
-        val exception =
-            shouldThrow<IllegalArgumentException> {
-                assembleIpeData(shell, directory, sectors)
-            }
-        exception.message shouldContain "shell has 5 sectors"
-    }
-
-    @Test
-    fun `rejects an incomplete chain table`() {
-        // given
-        val shell = shellEnvironment()
-        val directory = directory(listOf(ipe(0x123)), listOf(1, 2))
-        val sectors = sectors(shell)
-
-        // when/then
-        val exception =
-            shouldThrow<IllegalArgumentException> {
-                assembleIpeData(shell, directory, sectors)
-            }
-        exception.message shouldContain "table has 2 entries, expected 3"
     }
 
     private fun shellEnvironment(

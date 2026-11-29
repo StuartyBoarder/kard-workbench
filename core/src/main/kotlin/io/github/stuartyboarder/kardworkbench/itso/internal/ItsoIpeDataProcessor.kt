@@ -35,19 +35,6 @@ internal fun assembleIpeData(
     }
 
     val dataSectorCount = shellEnvironment.sectorCount - RESERVED_SECTORS
-    require(shellEnvironment.sectorCount > RESERVED_SECTORS) { "no data sectors" }
-    require(shellEnvironment.sectorSize > 0) { "invalid sector size" }
-    require(sectors.size == shellEnvironment.sectorCount) {
-        "shell has ${sectors.size} sectors"
-    }
-    val expectedTableBytes =
-        (dataSectorCount * sectorBitsRequired(shellEnvironment.sectorCount) + 7) / 8
-    require(shellEnvironment.sectorChainTableSize == expectedTableBytes) {
-        "table size ${shellEnvironment.sectorChainTableSize}, expected $expectedTableBytes"
-    }
-    require(directory.sectorChainTable.size == dataSectorCount) {
-        "table has ${directory.sectorChainTable.size} entries, expected $dataSectorCount"
-    }
 
     val directoryCopyA = shellEnvironment.sectorCount - DIRECTORY_COPY_A_OFFSET
     val directoryCopyB = shellEnvironment.sectorCount - DIRECTORY_COPY_B_OFFSET

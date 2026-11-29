@@ -1,5 +1,6 @@
 package io.github.stuartyboarder.kardworkbench.ui
 
+import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import org.junit.jupiter.api.Test
@@ -51,41 +52,30 @@ class StoredApduResourceLocationTest {
     }
 
     @Test
-    fun `uses the source tree resource directory when present`() {
-        val root = Files.createTempDirectory("kard-workbench-resolution")
+    fun `uses a user override when no bundled resource directory is configured`() {
+        val home = Files.createTempDirectory("kard-workbench-home")
         try {
-            val workingDir = root.resolve("work")
-            writeStoredApdus(workingDir.resolve("appResources/common/data"), "SOURCE APDU")
+            writeStoredApdus(home.resolve(".kardworkbench"), "USER APDU")
 
             val resolved =
-                resolveStoredApduFile(
-                    userHome = root.resolve("home").toFile(),
-                    composeResourcesDir = null,
-                    workingDir = workingDir.toFile(),
-                )
+                resolveStoredApduFile(userHome = home.toFile(), composeResourcesDir = null)
 
-            resolved shouldBe workingDir.resolve("appResources/common/data/apdu.json").toFile()
+            resolved shouldBe home.resolve(".kardworkbench/apdu.json").toFile()
         } finally {
-            root.toFile().deleteRecursively()
+            home.toFile().deleteRecursively()
         }
     }
 
     @Test
-    fun `falls back to the working directory when no resource directory is configured`() {
-        val root = Files.createTempDirectory("kard-workbench-resolution")
+    fun `returns no file when neither an override nor bundled resources exist`() {
+        val home = Files.createTempDirectory("kard-workbench-home")
         try {
-            val workingDir = root.resolve("work")
-
             val resolved =
-                resolveStoredApduFile(
-                    userHome = root.resolve("home").toFile(),
-                    composeResourcesDir = null,
-                    workingDir = workingDir.toFile(),
-                )
+                resolveStoredApduFile(userHome = home.toFile(), composeResourcesDir = null)
 
-            resolved shouldBe workingDir.resolve("data/apdu.json").toFile()
+            resolved.shouldBeNull()
         } finally {
-            root.toFile().deleteRecursively()
+            home.toFile().deleteRecursively()
         }
     }
 

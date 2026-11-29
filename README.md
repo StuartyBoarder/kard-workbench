@@ -71,6 +71,10 @@ APDUs) from its application resources. In the repo, both
 `app/appResources/common/data/script.json` are shipped this way. An optional
 override at `~/.kardworkbench/apdu.json` takes precedence when present.
 
+Launching `MainKt` directly from an IDE does not set Compose's resources-dir
+property, so prefer `./gradlew :app:run`; otherwise pass
+`-Dcompose.application.resources.dir=<repo>/app/appResources/common`.
+
 ### Tests and checks
 
 ```sh

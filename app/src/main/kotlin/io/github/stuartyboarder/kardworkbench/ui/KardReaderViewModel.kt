@@ -37,10 +37,12 @@ class KardReaderViewModel(
     private val emvOperations: EmvOperations = EmvOperations(log, mode),
     private val scriptOperations: ScriptOperations = ScriptOperations(iso7816Operations, log, mode),
     private val storedApduList: List<StoredApdu> =
-        when (val result = resolveStoredApduFile().readStoredApduList()) {
-            is ReadStoredApduListResult.Success -> result.apdus
-            is ReadStoredApduListResult.Failure -> emptyList()
-        },
+        resolveStoredApduFile()?.let { file ->
+            when (val result = file.readStoredApduList()) {
+                is ReadStoredApduListResult.Success -> result.apdus
+                is ReadStoredApduListResult.Failure -> emptyList()
+            }
+        } ?: emptyList(),
     dispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : LogSink {
     private val _uiState =

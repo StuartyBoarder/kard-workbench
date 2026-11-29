@@ -27,9 +27,14 @@ internal class SimulatedReaderManager : ReaderManager {
             // ITSO CMD7
             SELECT_CMD7 to success(),
             readCmd7Sector(0) to success(shellHeader(7)),
-            readCmd7Sector(1) to success("02".repeat(16)),
-            readCmd7Sector(2) to success("02".repeat(16)),
-            readCmd7Sector(3) to success(directoryB),
+            readCmd7Sector(1) to success(ipeSector(0x00, lengthBlocks = 16)),
+            readCmd7Sector(2) to success(ipeSector(0x40, lengthBlocks = 16)),
+            readCmd7Sector(3) to success(ipeSector(0x80, lengthBlocks = 8)),
+            readCmd7Sector(4) to success(ipeSector(0x20)),
+            readCmd7Sector(5) to success(ipeSector(0x60)),
+            // Hardware anti-tear uses only copy B, so S-2 holds no directory copy.
+            readCmd7Sector(6) to success("00".repeat(ITSO_SECTOR_SIZE)),
+            readCmd7Sector(7) to success(directoryB),
         )
 
     private var selectedCmd2Path: String? = null
@@ -37,9 +42,13 @@ internal class SimulatedReaderManager : ReaderManager {
     private val cmd2SelectToSectorData =
         mapOf(
             selectPath("0100") to shellHeader(2),
-            selectPath("0101") to "02".repeat(16),
-            selectPath("0102") to directoryA,
-            selectPath("0103") to directoryB,
+            selectPath("0101") to ipeSector(0x00, lengthBlocks = 16),
+            selectPath("0102") to ipeSector(0x40, lengthBlocks = 16),
+            selectPath("0103") to ipeSector(0x80, lengthBlocks = 8),
+            selectPath("0104") to ipeSector(0x20),
+            selectPath("0105") to ipeSector(0x60),
+            selectPath("0106") to directoryA,
+            selectPath("0107") to directoryB,
         )
 
     val rawCommands: Map<String, String> =
@@ -72,7 +81,7 @@ internal class SimulatedReaderManager : ReaderManager {
             readBinary("8100") -> {
                 selectedCmd2Path
                     ?.let(cmd2SelectToSectorData::get)
-                    ?.let(::success)
+                    ?.let { success(it) }
                     ?: error()
             }
             else -> {
@@ -92,6 +101,11 @@ internal class SimulatedReaderManager : ReaderManager {
         }
 
     companion object {
+        private const val ITSO_SECTOR_SIZE = 36
+
+        // Packed 3-bit SCT entries for sectors 1..5: [4, 5, 3, 6, 7].
+        private const val SECTOR_CHAIN_TABLE_HEX = "95EE000000"
+
         private fun select(fid: String) = "00A4000002${fid}00"
 
         private const val SELECT_CMD2 = "00A404000BA0000002164954534F2D3100"
@@ -114,8 +128,22 @@ internal class SimulatedReaderManager : ReaderManager {
                 append("1811")
                 append("633597000100000014")
                 append(fvc.toPaddedHex(2))
-                append("0A031F3A2004030100001234")
-            }
+                append("0A031F3A2408030500001234")
+            }.hexToByteString()
+
+        // Table 10-style IPE Dataset headers: IPELength in blocks, IPEBitMap 0x04 and revision 1.
+        private fun ipeSector(
+            startByte: Int,
+            lengthBlocks: Int? = null,
+        ) = ByteString(
+            ByteArray(ITSO_SECTOR_SIZE) { index ->
+                when (index) {
+                    0 -> lengthBlocks?.let { (it shl 2).toByte() } ?: startByte.toByte()
+                    1 -> 0x41.toByte()
+                    else -> (startByte + index).toByte()
+                }
+            },
+        )
 
         private val directoryA =
             buildString {
@@ -123,8 +151,9 @@ internal class SimulatedReaderManager : ReaderManager {
                 append("048C459F3A")
                 append("08D067AB4C")
                 append("0D1488BC5D")
-                append("002953010203040011223344556677")
-            }
+                append(SECTOR_CHAIN_TABLE_HEX)
+                append("2953010203040011223344556677")
+            }.hexToByteString()
 
         private val directoryB =
             buildString {
@@ -132,14 +161,22 @@ internal class SimulatedReaderManager : ReaderManager {
                 append("048C459F3A")
                 append("08D067AB4C")
                 append("0D1488BC5D")
-                append("002A53010203040011223344556677")
-            }
+                append(SECTOR_CHAIN_TABLE_HEX)
+                append("2A53010203040011223344556677")
+            }.hexToByteString()
 
         private fun success(dataHex: String = "") =
             APDUResponse(
                 "9000",
                 StatusWord.Success,
                 dataHex.hexToByteString(),
+            )
+
+        private fun success(data: ByteString) =
+            APDUResponse(
+                "9000",
+                StatusWord.Success,
+                data,
             )
 
         private fun error(status: StatusWord = StatusWord.FileNotFound) =

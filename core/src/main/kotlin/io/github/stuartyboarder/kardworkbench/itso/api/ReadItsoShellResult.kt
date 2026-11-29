@@ -7,6 +7,7 @@ sealed interface ReadItsoShellResult {
     data class Success(
         val shellEnvironment: ItsoShellEnvironmentDataGroup,
         val directory: ItsoDirectoryDataGroup,
+        val ipes: List<ItsoIpeData> = emptyList(),
     ) : ReadItsoShellResult
 
     data object NoItsoApplication : ReadItsoShellResult

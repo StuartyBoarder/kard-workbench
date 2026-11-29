@@ -42,18 +42,19 @@ internal class SimulatedReaderManagerTest {
         val firstData = readerManager.sendCommand(readBinary8100()).data
 
         val shellEnvironment = parseItsoShellEnvironmentDataGroup(firstData).shouldNotBeNull()
-        shellEnvironment.sectorCount shouldBe 4
+        shellEnvironment.sectorSize shouldBe 36
+        shellEnvironment.sectorCount shouldBe 8
 
         readerManager.sendCommand(selectCmd2Path("0101"))
         val ordinarySector = readerManager.sendCommand(readBinary8100()).data
         parseItsoShellEnvironmentDataGroup(ordinarySector).shouldBeNull()
         parseItsoDirectoryDataGroup(ordinarySector, shellEnvironment).shouldBeNull()
 
-        readerManager.sendCommand(selectCmd2Path("0102"))
+        readerManager.sendCommand(selectCmd2Path("0106"))
         val copyA = readerManager.sendCommand(readBinary8100()).data
         parseItsoDirectoryDataGroup(copyA, shellEnvironment).shouldNotBeNull().sequenceNumber shouldBe 41
 
-        readerManager.sendCommand(selectCmd2Path("0103"))
+        readerManager.sendCommand(selectCmd2Path("0107"))
         val copyB = readerManager.sendCommand(readBinary8100()).data
         parseItsoDirectoryDataGroup(copyB, shellEnvironment).shouldNotBeNull().sequenceNumber shouldBe 42
     }
@@ -80,24 +81,25 @@ internal class SimulatedReaderManagerTest {
         val firstData = readerManager.sendCommand(readCmd7Sector(0)).data
 
         val shellEnvironment = parseItsoShellEnvironmentDataGroup(firstData).shouldNotBeNull()
-        shellEnvironment.sectorCount shouldBe 4
+        shellEnvironment.sectorSize shouldBe 36
+        shellEnvironment.sectorCount shouldBe 8
 
         val ordinarySector = readerManager.sendCommand(readCmd7Sector(1)).data
         parseItsoShellEnvironmentDataGroup(ordinarySector).shouldBeNull()
         parseItsoDirectoryDataGroup(ordinarySector, shellEnvironment).shouldBeNull()
 
-        val penultimateSector = readerManager.sendCommand(readCmd7Sector(2)).data
+        val penultimateSector = readerManager.sendCommand(readCmd7Sector(6)).data
         parseItsoShellEnvironmentDataGroup(penultimateSector).shouldBeNull()
         parseItsoDirectoryDataGroup(penultimateSector, shellEnvironment).shouldBeNull()
 
-        val directory = readerManager.sendCommand(readCmd7Sector(3)).data
+        val directory = readerManager.sendCommand(readCmd7Sector(7)).data
         parseItsoDirectoryDataGroup(directory, shellEnvironment).shouldNotBeNull().sequenceNumber shouldBe 42
     }
 
     @Test
     fun `simulated cmd2 directory contains three ipe entries`() {
         val readerManager = SimulatedReaderManager()
-        readerManager.sendCommand(selectCmd2Path("0102"))
+        readerManager.sendCommand(selectCmd2Path("0106"))
         val directoryData = readerManager.sendCommand(readBinary8100()).data
 
         parseItsoDirectoryDataGroup(directoryData, simulatedShellEnvironment())
@@ -110,7 +112,7 @@ internal class SimulatedReaderManagerTest {
     fun `simulated cmd7 directory contains three ipe entries`() {
         val readerManager = SimulatedReaderManager()
         readerManager.sendCommand(selectCmd7())
-        val directoryData = readerManager.sendCommand(readCmd7Sector(3)).data
+        val directoryData = readerManager.sendCommand(readCmd7Sector(7)).data
 
         parseItsoDirectoryDataGroup(directoryData, simulatedShellEnvironment())
             .shouldNotBeNull()
@@ -290,6 +292,10 @@ internal class SimulatedReaderManagerTest {
                 Arguments.of("0101", sectorData("02")),
                 Arguments.of("0102", sectorData("03")),
                 Arguments.of("0103", sectorData("04")),
+                Arguments.of("0104", sectorData("05")),
+                Arguments.of("0105", sectorData("06")),
+                Arguments.of("0106", sectorData("07")),
+                Arguments.of("0107", sectorData("08")),
             )
 
         @JvmStatic
@@ -297,8 +303,12 @@ internal class SimulatedReaderManagerTest {
             Stream.of(
                 Arguments.of(0, CMD7_SHELL_ENVIRONMENT),
                 Arguments.of(1, sectorData("02")),
-                Arguments.of(2, sectorData("02")),
-                Arguments.of(3, DIRECTORY_B),
+                Arguments.of(2, sectorData("03")),
+                Arguments.of(3, sectorData("04")),
+                Arguments.of(4, sectorData("05")),
+                Arguments.of(5, sectorData("06")),
+                Arguments.of(6, EMPTY_ITSO_SECTOR),
+                Arguments.of(7, DIRECTORY_B),
             )
 
         private val EXPECTED_IPE_ENTRIES =
@@ -335,20 +345,44 @@ internal class SimulatedReaderManagerTest {
                 ),
             )
 
-        private val CMD2_SHELL_ENVIRONMENT = "1811633597000100000014020A031F3A2004030100001234".hexToByteString()
-        private val CMD7_SHELL_ENVIRONMENT = "1811633597000100000014070A031F3A2004030100001234".hexToByteString()
-        private val DIRECTORY_A = "0001048C459F3A08D067AB4C0D1488BC5D002953010203040011223344556677".hexToByteString()
-        private val DIRECTORY_B = "0001048C459F3A08D067AB4C0D1488BC5D002A53010203040011223344556677".hexToByteString()
+        private val CMD2_SHELL_ENVIRONMENT =
+            "1811633597000100000014020A031F3A2408030500001234".hexToByteString()
+        private val CMD7_SHELL_ENVIRONMENT =
+            "1811633597000100000014070A031F3A2408030500001234".hexToByteString()
+        private val DIRECTORY_A =
+            "0001048C459F3A08D067AB4C0D1488BC5D95EE0000002953010203040011223344556677"
+                .hexToByteString()
+        private val DIRECTORY_B =
+            "0001048C459F3A08D067AB4C0D1488BC5D95EE0000002A53010203040011223344556677"
+                .hexToByteString()
+        private val EMPTY_ITSO_SECTOR = "00".repeat(36).hexToByteString()
 
         private fun simulatedShellEnvironment() =
             parseItsoShellEnvironmentDataGroup(CMD2_SHELL_ENVIRONMENT).shouldNotBeNull()
 
+        private fun ipeSector(
+            startByte: Int,
+            lengthBlocks: Int? = null,
+        ) = ByteString(
+            ByteArray(36) { index ->
+                when (index) {
+                    0 -> lengthBlocks?.let { (it shl 2).toByte() } ?: startByte.toByte()
+                    1 -> 0x41.toByte()
+                    else -> (startByte + index).toByte()
+                }
+            },
+        )
+
         private fun sectorData(byte: String) =
             when (byte) {
                 "01" -> CMD2_SHELL_ENVIRONMENT
-                "02" -> ByteString(ByteArray(16) { 0x02 })
-                "03" -> DIRECTORY_A
-                "04" -> DIRECTORY_B
+                "02" -> ipeSector(0x00, lengthBlocks = 16)
+                "03" -> ipeSector(0x40, lengthBlocks = 16)
+                "04" -> ipeSector(0x80, lengthBlocks = 8)
+                "05" -> ipeSector(0x20)
+                "06" -> ipeSector(0x60)
+                "07" -> DIRECTORY_A
+                "08" -> DIRECTORY_B
                 else -> error("Unknown CMD2 sector: $byte")
             }
 

@@ -121,8 +121,17 @@ internal class ItsoOperationsAdapter(
                     }
                 }
 
-                directory?.let { ReadItsoShellResult.Success(shellEnvironment, it) }
-                    ?: ReadItsoShellResult.Failure
+                directory?.let { selectedDirectory ->
+                    val ipes =
+                        assembleIpeData(shellEnvironment, selectedDirectory, sectors) { message ->
+                            logger.warn { message }
+                        }
+                    ReadItsoShellResult.Success(
+                        shellEnvironment = shellEnvironment,
+                        directory = selectedDirectory,
+                        ipes = ipes,
+                    )
+                } ?: ReadItsoShellResult.Failure
             }
             ReadSectorResult.Error -> {
                 ReadItsoShellResult.Failure

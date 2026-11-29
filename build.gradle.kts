@@ -7,6 +7,11 @@ plugins {
     alias(libs.plugins.spotless)
 }
 
+allprojects {
+    group = "io.github.stuartyboarder.kardworkbench"
+    version = rootProject.version
+}
+
 repositories {
     mavenCentral()
 }

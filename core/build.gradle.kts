@@ -4,9 +4,6 @@ plugins {
     kotlin("plugin.serialization")
 }
 
-group = "io.github.stuartyboarder.kardworkbench"
-version = "1.0"
-
 repositories {
     google()
     mavenCentral()

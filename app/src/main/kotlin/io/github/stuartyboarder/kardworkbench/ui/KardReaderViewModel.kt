@@ -21,7 +21,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.io.File
 
 private const val MAX_SCRIPT_LINE_LENGTH = 40
 
@@ -38,7 +37,7 @@ class KardReaderViewModel(
     private val emvOperations: EmvOperations = EmvOperations(log, mode),
     private val scriptOperations: ScriptOperations = ScriptOperations(iso7816Operations, log, mode),
     private val storedApduList: List<StoredApdu> =
-        when (val result = File("./data/apdu.json").readStoredApduList()) {
+        when (val result = resolveStoredApduFile().readStoredApduList()) {
             is ReadStoredApduListResult.Success -> result.apdus
             is ReadStoredApduListResult.Failure -> emptyList()
         },

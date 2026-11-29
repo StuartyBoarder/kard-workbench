@@ -38,6 +38,12 @@ to `KardReaderViewModel`, which drives the card operations and exposes a single
 immutable `KardReaderUiState` for rendering. Smart-card behaviour itself is
 kept out of the UI. Keep changes focused and match surrounding style.
 
+## Versioning
+
+The version is defined once in `gradle.properties` as `version`. Gradle generates
+a classpath resource from it for the UI, so do not hardcode a version in source.
+Release tags use the form `vX.Y.Z`.
+
 ## Tests
 
 **Write a failing test first**, then make it pass. Run the whole suite before

@@ -6,6 +6,8 @@ import io.github.stuartyboarder.kardworkbench.itso.api.ItsoIpeData
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoIpeFailureReason
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoShellEnvironmentDataGroup
 import kotlinx.io.bytestring.ByteString
+import kotlinx.io.bytestring.ByteStringBuilder
+import kotlinx.io.bytestring.append
 
 // ITSO TS 1000-2:2025-03, Tables 5 and 7 and clauses 5.1.5 to 5.1.5.3: the Sector Chain
 // Table (SCT) in the Directory Dataset has Ψ-bit entries; SCT(i) links sector i to the next
@@ -61,7 +63,7 @@ internal fun assembleIpeData(
 
         var sectorNumber = startSector
         val visited = mutableSetOf<Int>()
-        val payload = mutableListOf<Byte>()
+        val payload = ByteStringBuilder()
         var chainEnded = false
 
         while (!chainEnded) {
@@ -84,7 +86,7 @@ internal fun assembleIpeData(
             }
             visited.add(sectorNumber)
             val content = sectors[sectorNumber]
-            payload.addAll((0 until content.size).map { content[it] })
+            payload.append(content)
 
             when (val link = directory.sectorChainTable[sectorNumber - 1]) {
                 sectorNumber, FREE_SECTOR_MARKER, blockedEndMarker, usedEndMarker -> {
@@ -117,7 +119,7 @@ internal fun assembleIpeData(
             ItsoIpeData.Success(
                 entryIndex = entryIndex,
                 entry = entry,
-                payload = ByteString(payload.toByteArray()),
+                payload = payload.toByteString(),
             ),
         )
     }

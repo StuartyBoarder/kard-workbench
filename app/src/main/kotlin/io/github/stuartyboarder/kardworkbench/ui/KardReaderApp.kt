@@ -169,7 +169,14 @@ fun FrameWindowScope.kardReaderApp() {
     val state by viewModel.uiState.collectAsState()
 
     DisposableEffect(viewModel) {
-        onDispose { viewModel.close() }
+        val systemAbout =
+            installSystemAboutHandler(AwtAboutHandlerHost) {
+                viewModel.onIntent(KardReaderIntent.OpenAbout)
+            }
+        onDispose {
+            systemAbout?.close()
+            viewModel.close()
+        }
     }
 
     LaunchedEffect(viewModel) { viewModel.onIntent(KardReaderIntent.RefreshReaders) }

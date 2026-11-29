@@ -1,0 +1,167 @@
+name: Release
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release_please:
+    name: Release Please
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - name: Create or update release PR
+        id: release
+        uses: googleapis/release-please-action@v4
+
+  verify:
+    name: Verify
+    needs: release_please
+    if: needs.release_please.outputs.release_created == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.release_please.outputs.tag_name }}
+
+      - name: Set up JDK
+        uses: actions/setup-java@v6
+        with:
+          distribution: corretto
+          java-version: '25'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Check tag matches project version
+        env:
+          TAG: ${{ needs.release_please.outputs.tag_name }}
+        shell: bash
+        run: |
+          version="$(grep '^version=' gradle.properties | cut -d= -f2)"
+          expected="v${version}"
+          if [[ "$TAG" != "$expected" ]]; then
+            echo "Tag '$TAG' does not match gradle.properties version '$version' (expected '$expected')."
+            exit 1
+          fi
+
+      - name: Check formatting
+        run: ./gradlew spotlessCheck
+
+      - name: Build
+        run: ./gradlew build -x test
+
+      - name: Test
+        run: xvfb-run -a ./gradlew test jacocoTestReport
+
+      - name: Smoke-test distributable resources
+        shell: bash
+        run: |
+          ./gradlew :app:createDistributable >/dev/null
+          find app/build/compose/binaries/main -path '*/resources/data/apdu.json' -print -quit | grep -q .
+          find app/build/compose/binaries/main -path '*/resources/data/script.json' -print -quit | grep -q .
+
+  windows:
+    name: Package Windows
+    needs: [release_please, verify]
+    if: needs.release_please.outputs.release_created == 'true'
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.release_please.outputs.tag_name }}
+
+      - name: Set up JDK
+        uses: actions/setup-java@v6
+        with:
+          distribution: corretto
+          java-version: '25'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Package
+        shell: pwsh
+        run: .\gradlew.bat :app:packageExe
+
+      - name: Upload package
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: app/build/compose/binaries/main/exe/*.exe
+          if-no-files-found: error
+
+  macos:
+    name: Package macOS
+    needs: [release_please, verify]
+    if: needs.release_please.outputs.release_created == 'true'
+    runs-on: macos-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.release_please.outputs.tag_name }}
+
+      - name: Set up JDK
+        uses: actions/setup-java@v6
+        with:
+          distribution: corretto
+          java-version: '25'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Package
+        run: ./gradlew :app:packageDmg
+
+      - name: Upload package
+        uses: actions/upload-artifact@v7
+        with:
+          name: macos
+          path: app/build/compose/binaries/main/dmg/*.dmg
+          if-no-files-found: error
+
+  publish:
+    name: Attach packages to release
+    needs: [release_please, windows, macos]
+    if: needs.release_please.outputs.release_created == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download packages
+        uses: actions/download-artifact@v7
+        with:
+          path: artifacts
+
+      - name: Create checksums
+        shell: bash
+        run: |
+          cd artifacts
+          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+
+      - name: Upload release assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.release_please.outputs.tag_name }}
+        shell: bash
+        run: |
+          mapfile -t files < <(find artifacts -type f ! -name SHA256SUMS -print | sort)
+          gh release upload "$TAG" "${files[@]}" artifacts/SHA256SUMS --clobber

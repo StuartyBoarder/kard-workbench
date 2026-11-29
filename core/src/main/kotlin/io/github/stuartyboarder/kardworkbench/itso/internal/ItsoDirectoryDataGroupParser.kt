@@ -50,7 +50,7 @@ internal fun parseItsoDirectoryDataGroup(
             }
 
         reader.seek(DIRECTORY_HEADER_SIZE + DIRECTORY_ENTRY_SIZE * entryCount)
-        val sectorBits = bitsRequired(shellEnvironment.sectorCount)
+        val sectorBits = sectorBitsRequired(shellEnvironment.sectorCount)
         val sectorChainTable =
             (0 until shellEnvironment.sectorCount - RESERVED_SECTORS).map {
                 reader.readBits(sectorBits)
@@ -115,7 +115,7 @@ private fun parseDirectoryEntry(
     }
 }
 
-private fun bitsRequired(sectorCount: Int): Int {
+internal fun sectorBitsRequired(sectorCount: Int): Int {
     require(sectorCount > RESERVED_SECTORS)
     var bits = 1
     while ((1 shl bits) < sectorCount) bits++

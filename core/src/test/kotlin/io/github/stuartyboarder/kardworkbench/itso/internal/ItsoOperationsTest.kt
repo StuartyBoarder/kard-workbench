@@ -7,6 +7,8 @@ import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryInstanceId
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDate
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryDataGroup
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
+import io.github.stuartyboarder.kardworkbench.itso.api.ItsoIpeData
+import io.github.stuartyboarder.kardworkbench.itso.api.ItsoIpeWarningReason
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoOperations
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
 import io.github.stuartyboarder.kardworkbench.reader.internal.APDU
@@ -15,9 +17,11 @@ import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManager
 import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManagerFake
 import io.github.stuartyboarder.kardworkbench.util.toPaddedHex
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeTypeOf
 import kotlinx.io.bytestring.ByteString
+import kotlinx.io.bytestring.hexToByteString
 import org.junit.jupiter.api.Test
 import java.time.LocalDate
 
@@ -467,6 +471,101 @@ class ItsoOperationsTest {
         log.lines.shouldBeEmpty()
     }
 
+    @Test
+    fun `exposes the assembled ipe payload from a cmd2 read`() {
+        // given
+        val responses =
+            buildList {
+                add(SELECT_CMD2 to ReaderManagerFake.success())
+                add(selectCmd2SectorCommand(0) to ReaderManagerFake.success())
+                add(READ_BINARY to ReaderManagerFake.success(ipeShellHex()))
+                for (sector in 1 until 8) {
+                    add(selectCmd2SectorCommand(sector) to ReaderManagerFake.success())
+                    add(READ_BINARY to ReaderManagerFake.success(ipeSectorData(sector)))
+                }
+            }
+        val operations = itsoOperations(*responses.toTypedArray())
+
+        // when
+        val result = operations.readShellCmd2()
+
+        // then
+        result.shouldBeTypeOf<ReadItsoShellResult.Success>()
+        result.ipeWarnings.shouldBeEmpty()
+        result.ipes shouldContainExactly listOf(expectedIpe())
+    }
+
+    @Test
+    fun `exposes the assembled ipe payload from a cmd7 read`() {
+        // given
+        val responses =
+            buildList {
+                add(SELECT_CMD7 to ReaderManagerFake.success())
+                for (sector in 0 until 8) {
+                    add(readCmd7SectorCommand(sector) to ReaderManagerFake.success(ipeSectorData(sector)))
+                }
+            }
+        val operations = itsoOperations(*responses.toTypedArray())
+
+        // when
+        val result = operations.readShellCmd7()
+
+        // then
+        result.shouldBeTypeOf<ReadItsoShellResult.Success>()
+        result.ipes shouldContainExactly listOf(expectedIpe())
+        result.ipeWarnings.shouldBeEmpty()
+    }
+
+    @Test
+    fun `exposes a malformed chain warning from a cmd2 read`() {
+        // given
+        val responses =
+            buildList {
+                add(SELECT_CMD2 to ReaderManagerFake.success())
+                add(selectCmd2SectorCommand(0) to ReaderManagerFake.success())
+                add(READ_BINARY to ReaderManagerFake.success(ipeShellHex()))
+                for (sector in 1 until 8) {
+                    add(selectCmd2SectorCommand(sector) to ReaderManagerFake.success())
+                    add(READ_BINARY to ReaderManagerFake.success(malformedIpeSectorData(sector)))
+                }
+            }
+        val operations = itsoOperations(*responses.toTypedArray())
+
+        // when
+        val result = operations.readShellCmd2()
+
+        // then
+        result.shouldBeTypeOf<ReadItsoShellResult.Success>()
+        result.ipes.shouldBeEmpty()
+        result.ipeWarnings.map { it.reason } shouldContainExactly
+            listOf(ItsoIpeWarningReason.ErasedSector)
+    }
+
+    @Test
+    fun `exposes a malformed chain warning from a cmd7 read`() {
+        // given
+        val responses =
+            buildList {
+                add(SELECT_CMD7 to ReaderManagerFake.success())
+                for (sector in 0 until 8) {
+                    add(
+                        readCmd7SectorCommand(sector) to
+                            ReaderManagerFake.success(malformedIpeSectorData(sector)),
+                    )
+                }
+            }
+        val operations = itsoOperations(*responses.toTypedArray())
+
+        // when
+        val result = operations.readShellCmd7()
+
+        // then
+        result.shouldBeTypeOf<ReadItsoShellResult.Success>()
+        result.ipes.shouldBeEmpty()
+        result.ipeWarnings.map { it.reason } shouldContainExactly
+            listOf(ItsoIpeWarningReason.ErasedSector)
+    }
+
     companion object {
         private val ITSO_AID =
             ByteString(0xA0.toByte(), 0x00, 0x00, 0x02, 0x16, 0x49, 0x54, 0x53, 0x4F, 0x2D, 0x31)
@@ -493,6 +592,49 @@ class ItsoOperationsTest {
 
         private fun sectorZero(sectorCount: Int): String =
             FULL_SHELL_ENVIRONMENT.replaceRange(34, 36, sectorCount.toPaddedHex(2))
+
+        private fun ipeShellHex(): String =
+            FULL_SHELL_ENVIRONMENT
+                .replaceRange(32, 34, "08")
+                .replaceRange(34, 36, "08")
+                .replaceRange(36, 38, "03")
+                .replaceRange(38, 40, "02")
+
+        private fun ipeSectorData(sector: Int): String =
+            when (sector) {
+                0 -> ipeShellHex()
+                1 -> "AABBCCDDEEFF0000"
+                6, 7 -> IPE_DIRECTORY_HEX
+                else -> "00".repeat(8)
+            }
+
+        private fun malformedIpeSectorData(sector: Int): String =
+            when (sector) {
+                0 -> ipeShellHex()
+                1 -> "FF".repeat(8)
+                6, 7 -> IPE_DIRECTORY_HEX
+                else -> "00".repeat(8)
+            }
+
+        private fun expectedIpe() =
+            ItsoIpeData(
+                entryIndex = 0,
+                entry =
+                    ItsoDirectoryEntry.Ipe(
+                        oidExtensionFlag = false,
+                        oid = 0x123,
+                        type = 2,
+                        subType = 5,
+                        valueGroupPresent = true,
+                        iinInIpeDataset = false,
+                        expiryDate =
+                            ItsoDate.Valid(
+                                date = LocalDate.of(2018, 11, 21),
+                                rawBits = 0x1F3A,
+                            ),
+                    ),
+                payload = "AABBCCDDEEFF0000".hexToByteString(),
+            )
 
         private fun shellSectors(
             firstSector: String,
@@ -533,6 +675,8 @@ class ItsoOperationsTest {
             )
 
         private const val FULL_SHELL_ENVIRONMENT = "1811633597000100000014020A031F3A2004010100001234"
+        private const val IPE_DIRECTORY_HEX =
+            "0021048C459F3A00000000008C1122334A29CA2A53010203040011223344556677"
         private const val DIRECTORY_A_HEX = "0001048C459F3A802953010203040011223344556677"
         private const val DIRECTORY_B_HEX = "0001048C459F3A802A53010203040011223344556677"
         private const val DIRECTORY_ROLLOVER_FF_HEX = "0001048C459F3A80FF53010203040011223344556677"

@@ -13,8 +13,8 @@ cards, and watch every exchange in a live log.
 - **APDU command builder** — assemble ISO 7816 commands (CLA, INS, P1, P2,
   hex `DATA`, `LE`), preview the entered fields, and send them with
   **SEND APDU**. Responses and status words appear in the live log.
-- **Stored APDUs** — one-tap fill-ins loaded from `data/apdu.json`
-  (`app/data/apdu.json` in this repo); see [Stored APDUs](#stored-apdus).
+- **Stored APDUs** — one-tap fill-ins loaded from a bundled `data/apdu.json`
+  (`app/appResources/common/data/apdu.json` in this repo); see [Stored APDUs](#stored-apdus).
 - **Quick commands** — one-tap `SELECT FILE`, `READ BINARY`, `READ RECORD`,
   and a file reader for whole binary or record files.
 - **APDU scripts** — load a JSON script and **RUN** it end to end or **STEP**
@@ -65,10 +65,15 @@ Launch the app:
 ./gradlew :app:run
 ```
 
-Run from the repository root. The app loads `data/apdu.json` (stored APDUs)
-relative to its working directory, which Gradle sets to `app/`;
-`app/data/apdu.json` ships in this repo, along with an example
-`app/data/script.json`.
+Run from the repository root. The app loads a bundled `data/apdu.json` (stored
+APDUs) from its application resources. In the repo, both
+`app/appResources/common/data/apdu.json` and the example
+`app/appResources/common/data/script.json` are shipped this way. An optional
+override at `~/.kardworkbench/apdu.json` takes precedence when present.
+
+Launching `MainKt` directly from an IDE does not set Compose's resources-dir
+property, so prefer `./gradlew :app:run`; otherwise pass
+`-Dcompose.application.resources.dir=<repo>/app/appResources/common`.
 
 ### Tests and checks
 
@@ -83,7 +88,7 @@ relative to its working directory, which Gradle sets to `app/`;
 A script is a JSON array of steps. In the Script panel, **LOAD** opens a file
 chooser, **RUN** executes every step in order, and **STEP** executes the
 current step then advances to the next (wrapping back to the first after the
-last). A ready-made example lives at `app/data/script.json`.
+last). A ready-made example lives at `app/appResources/common/data/script.json`.
 
 Every step accepts an optional `"label"` string. It appears in the Script
 panel's **CURRENT** row and is written to the log as a comment when the step
@@ -115,11 +120,13 @@ syntactically valid script may still return no data with it.
 
 ## Stored APDUs
 
-Stored APDUs are a JSON array loaded once at startup from `data/apdu.json` in
-the app's working directory (`app/data/apdu.json` when launched with
-`./gradlew :app:run`). Pick one from the **STORED** dropdown to fill the APDU
-builder. `app/data/apdu.json` ships in this repo; if the file is missing,
-empty, or contains invalid JSON, the list is simply empty.
+Stored APDUs are a JSON array loaded once at startup from a bundled
+`data/apdu.json` application resource (`app/appResources/common/data/apdu.json`
+in this repo). Packaged apps use that bundled copy automatically. If
+`~/.kardworkbench/apdu.json` exists, it is used instead, which lets installed
+apps be customised without editing the installation directory. Pick one from
+the **STORED** dropdown to fill the APDU builder. If the selected file is
+missing, empty, or contains invalid JSON, the list is simply empty.
 
 | Field | Type | Notes |
 | --- | --- | --- |
@@ -130,7 +137,9 @@ empty, or contains invalid JSON, the list is simply empty.
 | `lc` | hex string | accepted for compatibility but not applied; command length is derived from `data` |
 
 As with scripts, byte values are hex strings without `0x`, and whitespace
-inside `data` is ignored. Edit the file and restart the app to pick up changes.
+inside `data` is ignored. Edit the repository file during development, or place
+an override at `~/.kardworkbench/apdu.json`, then restart the app to pick up
+changes.
 
 ```json
 [

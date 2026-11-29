@@ -1,3 +1,5 @@
+import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+
 plugins {
     alias(libs.plugins.about.libraries)
     id("org.jetbrains.kotlin.jvm")
@@ -5,9 +7,6 @@ plugins {
     id("org.jetbrains.compose")
     kotlin("plugin.serialization")
 }
-
-group = "io.github.stuartyboarder.kardworkbench"
-version = "1.0"
 
 repositories {
     google()
@@ -29,6 +28,17 @@ dependencies {
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 
+// AppImage is tied to the current OS. On macOS Compose would also register
+// notarizeAppImage, but AppImage cannot be notarized.
+val isMacOs = System.getProperty("os.name").contains("Mac", ignoreCase = true)
+val desktopTargetFormats =
+    buildList {
+        add(TargetFormat.Dmg)
+        add(TargetFormat.Exe)
+        add(TargetFormat.Deb)
+        if (!isMacOs) add(TargetFormat.AppImage)
+    }
+
 compose.desktop {
     application {
         mainClass = "io.github.stuartyboarder.kardworkbench.ui.MainKt"
@@ -40,8 +50,38 @@ compose.desktop {
             "--enable-native-access=ALL-UNNAMED",
             "-Dapple.awt.application.appearance=NSAppearanceNameDarkAqua",
         )
+
+        nativeDistributions {
+            packageName = "KardWorkbench"
+            packageVersion = project.version.toString()
+            appResourcesRootDir.set(layout.projectDirectory.dir("appResources"))
+
+            // java.smartcardio is not in Compose's default jlink module set.
+            modules("java.smartcardio")
+
+            targetFormats(*desktopTargetFormats.toTypedArray())
+
+            macOS {
+                bundleID = "io.github.stuartyboarder.kardworkbench"
+            }
+        }
     }
 }
+
+val generatedVersionResources = layout.buildDirectory.dir("generated/version-resources")
+val versionResource = generatedVersionResources.map { it.file("kard-workbench-version.properties") }
+
+val writeVersionResource =
+    tasks.register("writeVersionResource") {
+        inputs.property("version", project.version)
+        outputs.file(versionResource)
+        doLast {
+            versionResource.get().asFile.apply {
+                parentFile.mkdirs()
+                writeText("version=${project.version}\n")
+            }
+        }
+    }
 
 val generatedAboutResources = layout.buildDirectory.dir("generated/about-resources")
 
@@ -64,13 +104,15 @@ aboutLibraries {
 
 sourceSets.main {
     resources.srcDir(generatedAboutResources)
+    resources.srcDir(generatedVersionResources)
 }
 
 tasks.named("processResources") {
-    dependsOn("exportLibraryDefinitions", copyAppLicense)
+    dependsOn("exportLibraryDefinitions", copyAppLicense, writeVersionResource)
 }
 
 tasks.test {
     useJUnitPlatform()
     jvmArgs("--enable-native-access=ALL-UNNAMED")
+    systemProperty("kardWorkbench.expectedVersion", project.version.toString())
 }

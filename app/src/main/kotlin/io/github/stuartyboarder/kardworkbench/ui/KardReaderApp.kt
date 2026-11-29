@@ -80,8 +80,6 @@ import java.awt.FileDialog
 import java.awt.Frame
 import java.io.File
 
-private const val APP_VERSION = "1.0"
-
 private object Palette {
     val Background = Color(0xFF070B16)
     val Glow = Color(0x332B4DFF)
@@ -171,7 +169,14 @@ fun FrameWindowScope.kardReaderApp() {
     val state by viewModel.uiState.collectAsState()
 
     DisposableEffect(viewModel) {
-        onDispose { viewModel.close() }
+        val systemAbout =
+            installSystemAboutHandler(AwtAboutHandlerHost) {
+                viewModel.onIntent(KardReaderIntent.OpenAbout)
+            }
+        onDispose {
+            systemAbout?.close()
+            viewModel.close()
+        }
     }
 
     LaunchedEffect(viewModel) { viewModel.onIntent(KardReaderIntent.RefreshReaders) }
@@ -1021,7 +1026,7 @@ private fun statusBar(state: KardReaderUiState) {
             .padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("Kard Workbench $APP_VERSION", style = MaterialTheme.typography.overline)
+        Text("Kard Workbench ${AppVersion.current}", style = MaterialTheme.typography.overline)
         Spacer(Modifier.width(12.dp))
         Text("COMPOSE DESKTOP", style = MaterialTheme.typography.overline)
         Spacer(Modifier.weight(1f))
@@ -1102,7 +1107,10 @@ private fun aboutDialog(
                             header = {
                                 item {
                                     Column(Modifier.padding(18.dp)) {
-                                        Text("Kard Workbench $APP_VERSION", style = MaterialTheme.typography.subtitle1)
+                                        Text(
+                                            "Kard Workbench ${AppVersion.current}",
+                                            style = MaterialTheme.typography.subtitle1,
+                                        )
                                         Spacer(Modifier.height(6.dp))
                                         Text(
                                             "MIT License",

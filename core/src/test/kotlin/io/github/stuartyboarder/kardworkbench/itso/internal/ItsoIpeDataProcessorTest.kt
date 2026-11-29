@@ -170,50 +170,6 @@ class ItsoIpeDataProcessorTest {
     }
 
     @Test
-    fun `reports an erased sector`() {
-        // given
-        val shell = shellEnvironment()
-        val directory = directory(listOf(ipe(0x123)), listOf(1, 2, 3))
-        val sectors = sectors(shell, 1 to "FF".repeat(shell.sectorSize))
-
-        // when
-        val result = assembleIpeData(shell, directory, sectors)
-
-        // then
-        result shouldContainExactly
-            listOf(
-                ItsoIpeData.Failure(
-                    0,
-                    ipe(0x123),
-                    ItsoIpeFailureReason.ErasedSector,
-                    "sector 1 is erased",
-                ),
-            )
-    }
-
-    @Test
-    fun `reports a truncated sector`() {
-        // given
-        val shell = shellEnvironment()
-        val directory = directory(listOf(ipe(0x123)), listOf(1, 2, 3))
-        val sectors = sectors(shell, 1 to "FFAABB")
-
-        // when
-        val result = assembleIpeData(shell, directory, sectors)
-
-        // then
-        result shouldContainExactly
-            listOf(
-                ItsoIpeData.Failure(
-                    0,
-                    ipe(0x123),
-                    ItsoIpeFailureReason.TruncatedSector,
-                    "sector 1 has 3 bytes",
-                ),
-            )
-    }
-
-    @Test
     fun `reports a cycle in a sector chain`() {
         // given
         val shell = shellEnvironment()

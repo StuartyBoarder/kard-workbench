@@ -8,7 +8,6 @@ import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDate
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryDataGroup
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoIpeData
-import io.github.stuartyboarder.kardworkbench.itso.api.ItsoIpeFailureReason
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoOperations
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
 import io.github.stuartyboarder.kardworkbench.reader.internal.APDU
@@ -514,52 +513,6 @@ class ItsoOperationsTest {
         result.ipes shouldContainExactly listOf(expectedIpe())
     }
 
-    @Test
-    fun `exposes a malformed chain result from a cmd2 read`() {
-        // given
-        val responses =
-            buildList {
-                add(SELECT_CMD2 to ReaderManagerFake.success())
-                add(selectCmd2SectorCommand(0) to ReaderManagerFake.success())
-                add(READ_BINARY to ReaderManagerFake.success(ipeShellHex()))
-                for (sector in 1 until 8) {
-                    add(selectCmd2SectorCommand(sector) to ReaderManagerFake.success())
-                    add(READ_BINARY to ReaderManagerFake.success(malformedIpeSectorData(sector)))
-                }
-            }
-        val operations = itsoOperations(*responses.toTypedArray())
-
-        // when
-        val result = operations.readShellCmd2()
-
-        // then
-        result.shouldBeTypeOf<ReadItsoShellResult.Success>()
-        result.ipes shouldContainExactly listOf(expectedIpeFailure())
-    }
-
-    @Test
-    fun `exposes a malformed chain result from a cmd7 read`() {
-        // given
-        val responses =
-            buildList {
-                add(SELECT_CMD7 to ReaderManagerFake.success())
-                for (sector in 0 until 8) {
-                    add(
-                        readCmd7SectorCommand(sector) to
-                            ReaderManagerFake.success(malformedIpeSectorData(sector)),
-                    )
-                }
-            }
-        val operations = itsoOperations(*responses.toTypedArray())
-
-        // when
-        val result = operations.readShellCmd7()
-
-        // then
-        result.shouldBeTypeOf<ReadItsoShellResult.Success>()
-        result.ipes shouldContainExactly listOf(expectedIpeFailure())
-    }
-
     companion object {
         private val ITSO_AID =
             ByteString(0xA0.toByte(), 0x00, 0x00, 0x02, 0x16, 0x49, 0x54, 0x53, 0x4F, 0x2D, 0x31)
@@ -602,27 +555,11 @@ class ItsoOperationsTest {
                 else -> "00".repeat(8)
             }
 
-        private fun malformedIpeSectorData(sector: Int): String =
-            when (sector) {
-                0 -> ipeShellHex()
-                1 -> "FF".repeat(8)
-                6, 7 -> IPE_DIRECTORY_HEX
-                else -> "00".repeat(8)
-            }
-
         private fun expectedIpe() =
             ItsoIpeData.Success(
                 entryIndex = 0,
                 entry = expectedIpeEntry(),
                 payload = "AABBCCDDEEFF0000".hexToByteString(),
-            )
-
-        private fun expectedIpeFailure() =
-            ItsoIpeData.Failure(
-                entryIndex = 0,
-                entry = expectedIpeEntry(),
-                reason = ItsoIpeFailureReason.ErasedSector,
-                detail = "sector 1 is erased",
             )
 
         private fun expectedIpeEntry() =

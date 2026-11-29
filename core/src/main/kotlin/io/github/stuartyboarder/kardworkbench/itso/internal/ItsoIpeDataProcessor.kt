@@ -84,28 +84,6 @@ internal fun assembleIpeData(
             }
             visited.add(sectorNumber)
             val content = sectors[sectorNumber]
-            if (content.size != shellEnvironment.sectorSize) {
-                ipes.add(
-                    failure(
-                        entryIndex,
-                        entry,
-                        ItsoIpeFailureReason.TruncatedSector,
-                        "sector $sectorNumber has ${content.size} bytes",
-                    ),
-                )
-                return@forEachIndexed
-            }
-            if ((0 until content.size).all { content[it] == 0xFF.toByte() }) {
-                ipes.add(
-                    failure(
-                        entryIndex,
-                        entry,
-                        ItsoIpeFailureReason.ErasedSector,
-                        "sector $sectorNumber is erased",
-                    ),
-                )
-                return@forEachIndexed
-            }
             payload.addAll((0 until content.size).map { content[it] })
 
             val link = directory.sectorChainTable[sectorNumber - 1]

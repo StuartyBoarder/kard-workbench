@@ -25,7 +25,5 @@ sealed interface ItsoIpeData {
 enum class ItsoIpeFailureReason {
     MissingTableEntry,
     OutOfRangeSector,
-    ErasedSector,
-    TruncatedSector,
     Cycle,
 }

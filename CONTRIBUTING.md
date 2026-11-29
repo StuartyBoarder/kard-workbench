@@ -38,11 +38,46 @@ to `KardReaderViewModel`, which drives the card operations and exposes a single
 immutable `KardReaderUiState` for rendering. Smart-card behaviour itself is
 kept out of the UI. Keep changes focused and match surrounding style.
 
-## Versioning
+## Versioning and releases
 
 The version is defined once in `gradle.properties` as `version`. Gradle generates
-a classpath resource from it for the UI, so do not hardcode a version in source.
-Release tags use the form `vX.Y.Z`.
+a classpath resource from it for the UI and sets the packaged version, so do not
+hardcode a version in source. Release tags use the form `vX.Y.Z` and must match
+that value exactly.
+
+[release-please](https://github.com/googleapis/release-please) manages version
+bumps and tags. It reads Conventional Commit messages on `main`; `fix:` produces
+a patch release, `feat:` a minor release, and `feat!:`/`BREAKING CHANGE:` a major
+release. The first release is pinned to `1.0.0` by `initial-version` in
+`release-please-config.json`; later releases are derived from commits.
+
+### Cutting a release
+
+1. Merge the work you want to release into `main`, with tests and formatting
+   green. Use Conventional Commit messages, or squash merge PRs to one.
+2. The `Release` workflow runs release-please, which opens or updates a release
+   PR titled `chore(main): release X.Y.Z`. That PR bumps `version` in
+   `gradle.properties`, updates `CHANGELOG.md`, and records the version in
+   `.release-please-manifest.json`.
+3. Review the proposed version and changelog, then merge the release PR.
+4. release-please creates the matching `vX.Y.Z` tag and GitHub Release. The same
+   workflow verifies the tag against `gradle.properties`, runs the full checks,
+   smoke-checks the distributable's bundled data files, builds Windows and macOS
+   packages, and attaches the artifacts plus `SHA256SUMS` to that release.
+5. Download each artifact and confirm it launches. The automated smoke check
+   verifies packaged resources; GUI verification is still manual.
+
+Do not create release tags manually; let release-please do it so the tag,
+`gradle.properties`, package metadata and UI version stay in sync.
+
+### Signing and notarization
+
+The first release packages are unsigned. Windows users may see SmartScreen, and
+macOS users must open the DMG via right-click → Open or clear the quarantine
+attribute. Publishing signed or notarized builds later needs a code-signing
+certificate for Windows and Apple Developer ID credentials for macOS; configure
+those in Compose's native distribution settings and add the corresponding secrets
+before enabling signing. Notarization is macOS-only.
 
 ## Tests
 
@@ -91,6 +126,8 @@ Match surrounding style. Do not add Javadoc to private/internal members.
 `.github/workflows/build.yml` runs on every push/PR: `spotlessCheck`,
 `./gradlew build -x test`, `test` + coverage report, publishes test results
 and a JaCoCo coverage report (min 40% overall / 60% changed files on PRs).
+`.github/workflows/release.yml` runs release-please on `main`; when a release PR
+is merged, it builds and publishes the packages as described above.
 
 ## Questions
 

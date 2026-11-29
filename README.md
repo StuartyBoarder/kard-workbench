@@ -147,6 +147,22 @@ changes.
 ]
 ```
 
+## Releases
+
+Releases are created by merging the release PR prepared by release-please. It
+bumps `version` in `gradle.properties`, then creates the matching `vX.Y.Z` tag
+and GitHub Release. The first release is pinned to `1.0.0`; later releases follow
+Conventional Commits. Each release includes:
+
+- Windows: an unsigned `.exe` installer
+- macOS: an unsigned Apple Silicon `.dmg`
+
+These first packages are unsigned and macOS is not notarized. Windows may show
+a SmartScreen warning; on macOS, right-click the DMG and choose **Open**, or
+remove the quarantine attribute with `xattr -d com.apple.quarantine <file>`.
+See [CONTRIBUTING.md](CONTRIBUTING.md#versioning-and-releases) for the release
+checklist and signing notes.
+
 ## Contributing
 
 Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).

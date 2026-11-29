@@ -9,6 +9,7 @@ import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoIpeData
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoIpeFailureReason
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoShellEnvironmentDataGroup
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.string.shouldContain
 import kotlinx.io.bytestring.ByteString
@@ -74,6 +75,32 @@ class ItsoIpeDataProcessorTest {
     }
 
     @Test
+    fun `ends a chain at a free sector marker`() {
+        // given
+        val shell = shellEnvironment()
+        val directory = directory(listOf(ipe(0x123)), listOf(2, 0, 3))
+        val sectors =
+            sectors(
+                shell,
+                1 to "1122334455667700",
+                2 to "8899AABBCCDDEE00",
+            )
+
+        // when
+        val result = assembleIpeData(shell, directory, sectors)
+
+        // then
+        result shouldContainExactly
+            listOf(
+                ItsoIpeData.Success(
+                    entryIndex = 0,
+                    entry = ipe(0x123),
+                    payload = "11223344556677008899AABBCCDDEE00".hexToByteString(),
+                ),
+            )
+    }
+
+    @Test
     fun `assembles multiple ipes and skips empty and log entries`() {
         // given
         val shell =
@@ -129,7 +156,7 @@ class ItsoIpeDataProcessorTest {
     }
 
     @Test
-    fun `reports a reserved sector in a chain`() {
+    fun `skips an ipe with a free start sector`() {
         // given
         val shell = shellEnvironment()
         val directory = directory(listOf(ipe(0x123)), listOf(0, 2, 3))
@@ -139,15 +166,7 @@ class ItsoIpeDataProcessorTest {
         val result = assembleIpeData(shell, directory, sectors)
 
         // then
-        result shouldContainExactly
-            listOf(
-                ItsoIpeData.Failure(
-                    0,
-                    ipe(0x123),
-                    ItsoIpeFailureReason.ReservedSector,
-                    "SCT(1) = 0",
-                ),
-            )
+        result.shouldBeEmpty()
     }
 
     @Test

@@ -86,15 +86,11 @@ internal fun assembleIpeData(
             val content = sectors[sectorNumber]
             payload.addAll((0 until content.size).map { content[it] })
 
-            val link = directory.sectorChainTable[sectorNumber - 1]
-            when {
-                link == sectorNumber ||
-                    link == FREE_SECTOR_MARKER ||
-                    link == blockedEndMarker ||
-                    link == usedEndMarker -> {
+            when (val link = directory.sectorChainTable[sectorNumber - 1]) {
+                sectorNumber, FREE_SECTOR_MARKER, blockedEndMarker, usedEndMarker -> {
                     chainEnded = true
                 }
-                link !in 1..dataSectorCount -> {
+                !in 1..dataSectorCount -> {
                     ipes.add(
                         failure(
                             entryIndex,
@@ -105,7 +101,7 @@ internal fun assembleIpeData(
                     )
                     return@forEachIndexed
                 }
-                link in visited -> {
+                in visited -> {
                     ipes.add(
                         failure(entryIndex, entry, ItsoIpeFailureReason.Cycle, "sector $link revisited"),
                     )

@@ -76,72 +76,78 @@ private fun buildTyp16Ipe(
     optional: OptionalElements = OptionalElements(),
 ): ByteString {
     val totalLength = (countWithoutPadding + 3) / 4 * 4
-    val result = Typ16FieldBuilder(ByteArray(totalLength))
+    val builder =
+        typ16FieldBuilder(totalLength) {
+            bitsAt(bitOffset = 0, value = totalLength / 4, count = 6)
+            bitsAt(bitOffset = 6, value = bitMap, count = 6)
+            bitsAt(bitOffset = 12, value = revision, count = 4)
 
-    result.bitsAt(bitOffset = 0, value = totalLength / 4, count = 6)
-    result.bitsAt(bitOffset = 6, value = bitMap, count = 6)
-    result.bitsAt(bitOffset = 12, value = revision, count = 4)
+            byteAt(2, 0xFF) // RemoveDate
+            bytesAt(3, 0x12, 0x34) // CPICC
+            byteAt(5, idFlags) // IDFlags
+            bitsAt(48, 1, 1) // RoundingFlagsEnable
+            bitsAt(49, 0, 1) // RFU
+            bitsAt(50, 15, 6) // PassbackTime
+            hexAt(7, dob) // DateOfBirth
+            byteAt(11, 44) // Language
+            bytesAt(12, 0x01, 0x02, 0x03, 0x04) // HolderID
+            bitsAt(128, 1, 1) // RoundingFlag
+            bitsAt(129, 1, 1) // RoundingValueFlag
 
-    result.byteAt(2, 0xFF) // RemoveDate
-    result.bytesAt(3, 0x12, 0x34) // CPICC
-    result.byteAt(5, idFlags) // IDFlags
-    result.bitsAt(48, 1, 1) // RoundingFlagsEnable
-    result.bitsAt(49, 0, 1) // RFU
-    result.bitsAt(50, 15, 6) // PassbackTime
-    result.hexAt(7, dob) // DateOfBirth
-    result.byteAt(11, 44) // Language
-    result.bytesAt(12, 0x01, 0x02, 0x03, 0x04) // HolderID
-    result.bitsAt(128, 1, 1) // RoundingFlag
-    result.bitsAt(129, 1, 1) // RoundingValueFlag
+            if (revision == 1) {
+                bitsAt(130, 1000, 14) // EntitlementStartDate
+                bitsAt(144, 2000, 14) // EntitlementExpiryDate
+                bitsAt(158, 0, 2) // RFU
+            } else {
+                bitsAt(130, 2000, 14) // EntitlementExpiryDate
+            }
 
-    if (revision == 1) {
-        result.bitsAt(130, 1000, 14) // EntitlementStartDate
-        result.bitsAt(144, 2000, 14) // EntitlementExpiryDate
-        result.bitsAt(158, 0, 2) // RFU
-    } else {
-        result.bitsAt(130, 2000, 14) // EntitlementExpiryDate
-    }
+            val depositOffset = if (revision == 1) 20 else 18
+            depositFields(depositOffset)
 
-    val depositOffset = if (revision == 1) 20 else 18
-    result.depositFields(depositOffset)
+            val offsets =
+                if (revision == 1) {
+                    Typ16Offsets(
+                        secondaryHolderId = 31,
+                        forenameLength = 35,
+                        forename = 36,
+                        surnameLength = 75,
+                        surname = 76,
+                        halfDayOfWeek = 115,
+                        validAtOrFrom = 117,
+                        validTo = 134,
+                        iin = 151,
+                    )
+                } else {
+                    Typ16Offsets(
+                        secondaryHolderId = 29,
+                        forenameLength = 33,
+                        forename = 34,
+                        surnameLength = 73,
+                        surname = 74,
+                        halfDayOfWeek = 113,
+                        validAtOrFrom = 115,
+                        validTo = 132,
+                        iin = 149,
+                    )
+                }
 
-    val offsets =
-        if (revision == 1) {
-            Typ16Offsets(
-                secondaryHolderId = 31,
-                forenameLength = 35,
-                forename = 36,
-                surnameLength = 75,
-                surname = 76,
-                halfDayOfWeek = 115,
-                validAtOrFrom = 117,
-                validTo = 134,
-                iin = 151,
-            )
-        } else {
-            Typ16Offsets(
-                secondaryHolderId = 29,
-                forenameLength = 33,
-                forename = 34,
-                surnameLength = 73,
-                surname = 74,
-                halfDayOfWeek = 113,
-                validAtOrFrom = 115,
-                validTo = 132,
-                iin = 149,
-            )
+            optional.secondaryHolderId?.let { wordAt(offsets.secondaryHolderId, it) }
+            optional.forename?.let { namedField(offsets.forenameLength, offsets.forename, it) }
+            optional.surname?.let { namedField(offsets.surnameLength, offsets.surname, it) }
+            optional.halfDayOfWeek?.let { bytesAt(offsets.halfDayOfWeek, it shr 8, it and 0xFF) }
+            optional.validAtOrFrom?.let { hexAt(offsets.validAtOrFrom, it) }
+            optional.validTo?.let { hexAt(offsets.validTo, it) }
+            optional.iin?.let { hexAt(offsets.iin, it) }
         }
 
-    optional.secondaryHolderId?.let { result.wordAt(offsets.secondaryHolderId, it) }
-    optional.forename?.let { result.namedField(offsets.forenameLength, offsets.forename, it) }
-    optional.surname?.let { result.namedField(offsets.surnameLength, offsets.surname, it) }
-    optional.halfDayOfWeek?.let { result.bytesAt(offsets.halfDayOfWeek, it shr 8, it and 0xFF) }
-    optional.validAtOrFrom?.let { result.hexAt(offsets.validAtOrFrom, it) }
-    optional.validTo?.let { result.hexAt(offsets.validTo, it) }
-    optional.iin?.let { result.hexAt(offsets.iin, it) }
-
-    return ByteString(*result.bytes)
+    return ByteString(*builder.bytes)
 }
+
+private fun typ16FieldBuilder(
+    size: Int,
+    configure: Typ16FieldBuilder.() -> Unit,
+): Typ16FieldBuilder = Typ16FieldBuilder(ByteArray(size)).apply(configure)
 
 private data class Typ16Offsets(
     val secondaryHolderId: Int,

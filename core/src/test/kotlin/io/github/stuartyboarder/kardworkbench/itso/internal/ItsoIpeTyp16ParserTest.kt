@@ -76,7 +76,6 @@ class ItsoIpeTyp16ParserTest {
                 entitlementCode = 15
                 concessionaryClass = 25
                 forename = "Ada"
-                paddingBytes = 3
             }.build()
 
         // then
@@ -161,7 +160,6 @@ class ItsoIpeTyp16ParserTest {
             validAtOrFrom shouldBe "0102030405060708090A0B0C0D0E0F1011"
             validTo shouldBe "0708090A0B0C0D0E0F1011121314151617"
             iin shouldBe "633597"
-            paddingBytes shouldBe 0
         }
     }
 
@@ -183,7 +181,6 @@ class ItsoIpeTyp16ParserTest {
             validAtOrFrom shouldBe null
             validTo shouldBe null
             iin shouldBe null
-            paddingBytes shouldBe 3
             language?.isoCode shouldBe "en"
         }
     }
@@ -213,7 +210,6 @@ class ItsoIpeTyp16ParserTest {
             validAtOrFrom shouldBe null
             validTo shouldBe null
             iin shouldBe "633597"
-            paddingBytes shouldBe 76
         }
     }
 

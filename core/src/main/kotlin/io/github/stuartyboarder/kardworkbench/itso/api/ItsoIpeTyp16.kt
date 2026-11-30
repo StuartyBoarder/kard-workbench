@@ -45,7 +45,6 @@ data class ItsoIpeTyp16(
     val validAtOrFrom: String?,
     val validTo: String?,
     val iin: String?,
-    val paddingBytes: Int,
 ) : ItsoIpeData {
     internal class Builder(
         private val entryIndex: Int,
@@ -87,7 +86,6 @@ data class ItsoIpeTyp16(
         var validAtOrFrom: String? = null
         var validTo: String? = null
         var iin: String? = null
-        var paddingBytes: Int? = null
 
         fun build(): ItsoIpeTyp16 =
             ItsoIpeTyp16(
@@ -132,7 +130,6 @@ data class ItsoIpeTyp16(
                 validAtOrFrom = validAtOrFrom,
                 validTo = validTo,
                 iin = iin,
-                paddingBytes = required("paddingBytes", paddingBytes),
             )
 
         private fun <T> required(

@@ -176,10 +176,7 @@ private fun parseItsoIpeTyp16Unchecked(
                 validTo = readLocation(reader, "ValidTo")
             }
 
-            val (paddingByteCount, parsedIin) =
-                readPaddingAndIin(reader, dataLength, offsets.iin, bitMap.iinPresent)
-            paddingBytes = paddingByteCount
-            iin = parsedIin
+            iin = readPaddingAndIin(reader, dataLength, offsets.iin, bitMap.iinPresent)
         }.build(),
     )
 }
@@ -279,32 +276,29 @@ private fun readPaddingAndIin(
     dataLength: Int,
     iinOffset: Int,
     iinPresent: Boolean,
-): Pair<Int, String?> {
-    var paddingBytes = readZeroPadding(reader, if (iinPresent) iinOffset else dataLength)
+): String? {
+    readZeroPadding(reader, if (iinPresent) iinOffset else dataLength)
     val iin =
         if (iinPresent) {
             reader.seek(iinOffset)
-            readIin(reader).also { paddingBytes += readZeroPadding(reader, dataLength) }
+            readIin(reader).also { readZeroPadding(reader, dataLength) }
         } else {
             null
         }
     require(reader.currentByteOffset() == dataLength) {
         "TYP 16 data ends at byte ${reader.currentByteOffset()} rather than $dataLength"
     }
-    return paddingBytes to iin
+    return iin
 }
 
 private fun readZeroPadding(
     reader: BitReader,
     endOffset: Int,
-): Int {
-    var count = 0
+) {
     while (reader.currentByteOffset() < endOffset) {
         val offset = reader.currentByteOffset()
         require(reader.readBits(8) == 0) { "padding byte $offset is not zero" }
-        count++
     }
-    return count
 }
 
 private fun readIin(reader: BitReader): String {

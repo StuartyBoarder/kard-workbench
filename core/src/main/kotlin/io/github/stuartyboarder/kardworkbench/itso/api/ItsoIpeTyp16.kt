@@ -142,6 +142,12 @@ data class ItsoIpeTyp16(
     }
 }
 
+internal fun ipeBuilder(
+    entryIndex: Int,
+    entry: ItsoDirectoryEntry.Ipe,
+    configure: ItsoIpeTyp16.Builder.() -> Unit,
+): ItsoIpeTyp16.Builder = ItsoIpeTyp16.Builder(entryIndex, entry).apply(configure)
+
 data class ItsoIpeTyp16BitMap(
     val raw: Int,
     val iinPresent: Boolean,

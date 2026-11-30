@@ -6,12 +6,12 @@ import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDateOfBirth
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoGender
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoIpeParseFailureReason
-import io.github.stuartyboarder.kardworkbench.itso.api.ItsoIpeTyp16
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoIpeTyp16BitMap
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoIpeTyp16IdFlags
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoLanguage
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoPaymentMethod
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoPercentage
+import io.github.stuartyboarder.kardworkbench.itso.api.ipeBuilder
 import kotlinx.io.bytestring.ByteString
 
 // ITSO TS 1000-2:2025-03, clause 6.2 and Table 10, defines the common IPE Dataset header.
@@ -110,76 +110,78 @@ private fun parseItsoIpeTyp16Unchecked(
     val reader = BitReader(payload.substring(0, dataLength))
     reader.seek(2)
 
-    val builder = ItsoIpeTyp16.Builder(entryIndex, entry)
-    builder.formatRevision = formatRevision
-    builder.ipeLengthBlocks = lengthBlocks
-    builder.ipeBitMap = bitMap
+    return ItsoIpeTyp16ParseResult.Success(
+        ipeBuilder(entryIndex, entry) {
+            this.formatRevision = formatRevision
+            this.ipeLengthBlocks = lengthBlocks
+            ipeBitMap = bitMap
 
-    builder.removeDate = reader.readBits(8)
-    builder.cpicc = reader.readBits(16)
-    val idFlags = decodeIdFlags(reader.readBits(8))
-    builder.idFlags = idFlags
-    builder.roundingFlagsEnable = reader.readBits(1) == 1
-    builder.roundingFlagsRfu = reader.readBits(1) == 1
-    builder.passbackTimeMinutes = reader.readBits(6)
-    builder.dateOfBirth = readDateOfBirth(reader)
-    val languageCode = reader.readBits(8)
-    builder.language = if (idFlags.uri) null else ItsoLanguage.fromCode(languageCode)
-    builder.holderId = reader.readBits(32).toLong() and HOLDER_ID_MASK
+            removeDate = reader.readBits(8)
+            cpicc = reader.readBits(16)
+            val decodedIdFlags = decodeIdFlags(reader.readBits(8))
+            idFlags = decodedIdFlags
+            roundingFlagsEnable = reader.readBits(1) == 1
+            roundingFlagsRfu = reader.readBits(1) == 1
+            passbackTimeMinutes = reader.readBits(6)
+            dateOfBirth = readDateOfBirth(reader)
+            val languageCode = reader.readBits(8)
+            language = if (decodedIdFlags.uri) null else ItsoLanguage.fromCode(languageCode)
+            holderId = reader.readBits(32).toLong() and HOLDER_ID_MASK
 
-    builder.roundingFlag = reader.readBits(1) == 1
-    builder.roundingValueFlag = reader.readBits(1) == 1
-    builder.entitlementStartDate = if (formatRevision == 1) decodeDate(reader) else null
-    builder.entitlementExpiryDate = decodeDate(reader)
-    builder.formatRfu = if (formatRevision == 1) reader.readBits(2) else null
+            roundingFlag = reader.readBits(1) == 1
+            roundingValueFlag = reader.readBits(1) == 1
+            entitlementStartDate = if (formatRevision == 1) decodeDate(reader) else null
+            entitlementExpiryDate = decodeDate(reader)
+            formatRfu = if (formatRevision == 1) reader.readBits(2) else null
 
-    builder.depositMethodOfPayment = readPaymentMethod(reader)
-    builder.depositVatSalesTax = readPercentage(reader)
-    builder.shellDepositMethodOfPayment = readPaymentMethod(reader)
-    builder.shellDepositVatSalesTax = readPercentage(reader)
-    val currencyByte = reader.readBits(8)
-    builder.depositCurrency = ItsoCurrency.fromNibble(currencyByte shr 4)
-    builder.shellDepositCurrency = ItsoCurrency.fromNibble(currencyByte and 0x0F)
-    builder.depositAmount = reader.readBits(16)
-    builder.shellDepositAmount = reader.readBits(16)
-    builder.entitlementCode = reader.readBits(8)
-    builder.concessionaryClass = reader.readBits(8)
-    require(reader.currentByteOffset() == offsets.secondaryHolderId) {
-        "mandatory TYP 16 data ends at byte ${reader.currentByteOffset()}"
-    }
+            depositMethodOfPayment = readPaymentMethod(reader)
+            depositVatSalesTax = readPercentage(reader)
+            shellDepositMethodOfPayment = readPaymentMethod(reader)
+            shellDepositVatSalesTax = readPercentage(reader)
+            val currencyByte = reader.readBits(8)
+            depositCurrency = ItsoCurrency.fromNibble(currencyByte shr 4)
+            shellDepositCurrency = ItsoCurrency.fromNibble(currencyByte and 0x0F)
+            depositAmount = reader.readBits(16)
+            shellDepositAmount = reader.readBits(16)
+            entitlementCode = reader.readBits(8)
+            concessionaryClass = reader.readBits(8)
+            require(reader.currentByteOffset() == offsets.secondaryHolderId) {
+                "mandatory TYP 16 data ends at byte ${reader.currentByteOffset()}"
+            }
 
-    if (bitMap.secondaryHolderIdPresent) {
-        builder.secondaryHolderId = reader.readBits(32).toLong() and HOLDER_ID_MASK
-    }
+            if (bitMap.secondaryHolderIdPresent) {
+                secondaryHolderId = reader.readBits(32).toLong() and HOLDER_ID_MASK
+            }
 
-    if (bitMap.holderNamePresent) {
-        reader.seek(offsets.forenameLength)
-        val parsedForename = readName(reader, offsets.forename, "forename")
-        builder.forenameLength = parsedForename.length
-        builder.forename = parsedForename.value
+            if (bitMap.holderNamePresent) {
+                reader.seek(offsets.forenameLength)
+                val parsedForename = readName(reader, offsets.forename, "forename")
+                forenameLength = parsedForename.length
+                forename = parsedForename.value
 
-        reader.seek(offsets.surnameLength)
-        val parsedSurname = readName(reader, offsets.surname, "surname")
-        builder.surnameLength = parsedSurname.length
-        builder.surname = parsedSurname.value
-    }
+                reader.seek(offsets.surnameLength)
+                val parsedSurname = readName(reader, offsets.surname, "surname")
+                surnameLength = parsedSurname.length
+                surname = parsedSurname.value
+            }
 
-    if (bitMap.validityAreaPresent) {
-        reader.seek(offsets.halfDayOfWeek)
-        builder.halfDayOfWeek = reader.readBits(16)
-        reader.seek(offsets.validAtOrFrom)
-        builder.validAtOrFrom = readLocation(reader, "ValidAtOrFrom")
-    }
-    if (bitMap.validToPresent) {
-        reader.seek(offsets.validTo)
-        builder.validTo = readLocation(reader, "ValidTo")
-    }
+            if (bitMap.validityAreaPresent) {
+                reader.seek(offsets.halfDayOfWeek)
+                halfDayOfWeek = reader.readBits(16)
+                reader.seek(offsets.validAtOrFrom)
+                validAtOrFrom = readLocation(reader, "ValidAtOrFrom")
+            }
+            if (bitMap.validToPresent) {
+                reader.seek(offsets.validTo)
+                validTo = readLocation(reader, "ValidTo")
+            }
 
-    val (paddingBytes, iin) = readPaddingAndIin(reader, dataLength, offsets.iin, bitMap.iinPresent)
-    builder.paddingBytes = paddingBytes
-    builder.iin = iin
-
-    return ItsoIpeTyp16ParseResult.Success(builder.build())
+            val (paddingByteCount, parsedIin) =
+                readPaddingAndIin(reader, dataLength, offsets.iin, bitMap.iinPresent)
+            paddingBytes = paddingByteCount
+            iin = parsedIin
+        }.build(),
+    )
 }
 
 private data class Offsets(

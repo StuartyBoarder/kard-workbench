@@ -45,10 +45,10 @@ class ItsoOperationsTest {
         val result = operations.readShellCmd7()
 
         // then
-        assertSoftly {
-            result.shouldBeTypeOf<ReadItsoShellResult.Success>()
-            result.shellEnvironment.sectorCount shouldBe 4
-            result.directory shouldBe expectedDirectory()
+        val success = result.shouldBeTypeOf<ReadItsoShellResult.Success>()
+        assertSoftly(success) {
+            shellEnvironment.sectorCount shouldBe 4
+            directory shouldBe expectedDirectory()
         }
     }
 
@@ -132,9 +132,9 @@ class ItsoOperationsTest {
         val result = operations.readShellCmd7()
 
         // then
-        assertSoftly {
-            result.shouldBeTypeOf<ReadItsoShellResult.Success>()
-            result.directory shouldBe expectedDirectory().copy(sequenceNumber = 41)
+        val success = result.shouldBeTypeOf<ReadItsoShellResult.Success>()
+        assertSoftly(success) {
+            directory shouldBe expectedDirectory().copy(sequenceNumber = 41)
         }
     }
 
@@ -220,10 +220,10 @@ class ItsoOperationsTest {
         val result = operations.readShellCmd2()
 
         // then
-        assertSoftly {
-            result.shouldBeTypeOf<ReadItsoShellResult.Success>()
-            result.shellEnvironment.sectorCount shouldBe 4
-            result.directory shouldBe expectedDirectory()
+        val success = result.shouldBeTypeOf<ReadItsoShellResult.Success>()
+        assertSoftly(success) {
+            shellEnvironment.sectorCount shouldBe 4
+            directory shouldBe expectedDirectory()
         }
     }
 
@@ -357,9 +357,9 @@ class ItsoOperationsTest {
         val result = operations.readShellCmd2()
 
         // then
-        assertSoftly {
-            result.shouldBeTypeOf<ReadItsoShellResult.Success>()
-            result.directory shouldBe expectedDirectory()
+        val success = result.shouldBeTypeOf<ReadItsoShellResult.Success>()
+        assertSoftly(success) {
+            directory shouldBe expectedDirectory()
         }
     }
 
@@ -383,9 +383,9 @@ class ItsoOperationsTest {
         val result = operations.readShellCmd2()
 
         // then
-        assertSoftly {
-            result.shouldBeTypeOf<ReadItsoShellResult.Success>()
-            result.directory shouldBe expectedDirectory().copy(sequenceNumber = 0)
+        val success = result.shouldBeTypeOf<ReadItsoShellResult.Success>()
+        assertSoftly(success) {
+            directory shouldBe expectedDirectory().copy(sequenceNumber = 0)
         }
     }
 
@@ -409,9 +409,9 @@ class ItsoOperationsTest {
         val result = operations.readShellCmd2()
 
         // then
-        assertSoftly {
-            result.shouldBeTypeOf<ReadItsoShellResult.Success>()
-            result.directory shouldBe expectedDirectory()
+        val success = result.shouldBeTypeOf<ReadItsoShellResult.Success>()
+        assertSoftly(success) {
+            directory shouldBe expectedDirectory()
         }
     }
 
@@ -494,9 +494,9 @@ class ItsoOperationsTest {
         val result = operations.readShellCmd2()
 
         // then
-        assertSoftly {
-            result.shouldBeTypeOf<ReadItsoShellResult.Success>()
-            result.ipes shouldContainExactly simulatedIpes()
+        val success = result.shouldBeTypeOf<ReadItsoShellResult.Success>()
+        assertSoftly(success) {
+            ipes shouldContainExactly simulatedIpes()
         }
     }
 
@@ -509,9 +509,9 @@ class ItsoOperationsTest {
         val result = operations.readShellCmd7()
 
         // then
-        assertSoftly {
-            result.shouldBeTypeOf<ReadItsoShellResult.Success>()
-            result.ipes shouldContainExactly simulatedIpes()
+        val success = result.shouldBeTypeOf<ReadItsoShellResult.Success>()
+        assertSoftly(success) {
+            ipes shouldContainExactly simulatedIpes()
         }
     }
 
@@ -534,9 +534,9 @@ class ItsoOperationsTest {
         val result = operations.readShellCmd2()
 
         // then
-        assertSoftly {
-            result.shouldBeTypeOf<ReadItsoShellResult.Success>()
-            result.ipes shouldContainExactly listOf(expectedIpe())
+        val success = result.shouldBeTypeOf<ReadItsoShellResult.Success>()
+        assertSoftly(success) {
+            ipes shouldContainExactly listOf(expectedIpe())
         }
     }
 
@@ -556,9 +556,9 @@ class ItsoOperationsTest {
         val result = operations.readShellCmd7()
 
         // then
-        assertSoftly {
-            result.shouldBeTypeOf<ReadItsoShellResult.Success>()
-            result.ipes shouldContainExactly listOf(expectedIpe())
+        val success = result.shouldBeTypeOf<ReadItsoShellResult.Success>()
+        assertSoftly(success) {
+            ipes shouldContainExactly listOf(expectedIpe())
         }
     }
 

@@ -264,11 +264,11 @@ class ItsoIpeDataProcessorTest {
         val result = assembleIpeData(shell, directory, sectors)
 
         // then
-        assertSoftly {
-            val parsed = result.single().shouldBeTypeOf<ItsoIpeTyp16>()
-            parsed.entryIndex shouldBe 0
-            parsed.entry.type shouldBe 16
-            parsed.entitlementExpiryDate.toString() shouldBe "2002-06-24 (07D0)"
+        val parsed = result.single().shouldBeTypeOf<ItsoIpeTyp16>()
+        assertSoftly(parsed) {
+            entryIndex shouldBe 0
+            entry.type shouldBe 16
+            entitlementExpiryDate.toString() shouldBe "2002-06-24 (07D0)"
         }
     }
 
@@ -287,9 +287,9 @@ class ItsoIpeDataProcessorTest {
         val result = assembleIpeData(shell, directory, sectors) { warnings.add(it) }
 
         // then
-        assertSoftly {
-            val unparsed = result.single().shouldBeTypeOf<ItsoIpeData.UnparsedIpeData>()
-            unparsed.reason shouldBe ItsoIpeParseFailureReason.UnsupportedFormatRevision
+        val unparsed = result.single().shouldBeTypeOf<ItsoIpeData.UnparsedIpeData>()
+        assertSoftly(unparsed) {
+            reason shouldBe ItsoIpeParseFailureReason.UnsupportedFormatRevision
             warnings shouldContainExactly
                 listOf("TYP 16 IPE 0 was not parsed: unsupported IPEFormatRevision 3")
         }

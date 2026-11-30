@@ -57,4 +57,14 @@ internal class BitReader(
         }
 
     fun hasRemaining(): Boolean = bitPosition < bytes.size * 8
+
+    fun currentByteOffset(): Int {
+        require(bitPosition % 8 == 0)
+        return bitPosition / 8
+    }
+
+    fun remainingBytes(): Int {
+        require(bitPosition % 8 == 0)
+        return bytes.size - bitPosition / 8
+    }
 }

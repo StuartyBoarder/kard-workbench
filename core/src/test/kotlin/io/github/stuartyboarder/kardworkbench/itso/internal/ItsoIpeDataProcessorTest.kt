@@ -8,10 +8,16 @@ import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryDataGroup
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoIpeData
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoIpeFailureReason
+import io.github.stuartyboarder.kardworkbench.itso.api.ItsoIpeParseFailureReason
+import io.github.stuartyboarder.kardworkbench.itso.api.ItsoIpeTyp16
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoShellEnvironmentDataGroup
+import io.github.stuartyboarder.kardworkbench.util.toHex
+import io.kotest.assertions.assertSoftly
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.types.shouldBeTypeOf
 import kotlinx.io.bytestring.ByteString
 import kotlinx.io.bytestring.hexToByteString
 import org.junit.jupiter.api.Test
@@ -30,7 +36,14 @@ class ItsoIpeDataProcessorTest {
 
         // then
         result shouldContainExactly
-            listOf(ItsoIpeData.Success(0, ipe(0x123), "AABBCCDDEEFF0000".hexToByteString()))
+            listOf(
+                ItsoIpeData.UnparsedIpeData(
+                    0,
+                    ipe(0x123),
+                    "AABBCCDDEEFF0000".hexToByteString(),
+                    ItsoIpeParseFailureReason.UnsupportedTyp,
+                ),
+            )
     }
 
     @Test
@@ -51,10 +64,11 @@ class ItsoIpeDataProcessorTest {
         // then
         result shouldContainExactly
             listOf(
-                ItsoIpeData.Success(
+                ItsoIpeData.UnparsedIpeData(
                     entryIndex = 0,
                     entry = ipe(0x123),
                     payload = "11223344556677008899AABBCCDDEE00".hexToByteString(),
+                    reason = ItsoIpeParseFailureReason.UnsupportedTyp,
                 ),
             )
     }
@@ -71,7 +85,14 @@ class ItsoIpeDataProcessorTest {
 
         // then
         result shouldContainExactly
-            listOf(ItsoIpeData.Success(0, ipe(0x123), "AABBCCDDEEFF0000".hexToByteString()))
+            listOf(
+                ItsoIpeData.UnparsedIpeData(
+                    0,
+                    ipe(0x123),
+                    "AABBCCDDEEFF0000".hexToByteString(),
+                    ItsoIpeParseFailureReason.UnsupportedTyp,
+                ),
+            )
     }
 
     @Test
@@ -92,10 +113,11 @@ class ItsoIpeDataProcessorTest {
         // then
         result shouldContainExactly
             listOf(
-                ItsoIpeData.Success(
+                ItsoIpeData.UnparsedIpeData(
                     entryIndex = 0,
                     entry = ipe(0x123),
                     payload = "11223344556677008899AABBCCDDEE00".hexToByteString(),
+                    reason = ItsoIpeParseFailureReason.UnsupportedTyp,
                 ),
             )
     }
@@ -126,8 +148,18 @@ class ItsoIpeDataProcessorTest {
         // then
         result shouldContainExactly
             listOf(
-                ItsoIpeData.Success(0, ipe(0x111), "AABBCCDDEEFF0000".hexToByteString()),
-                ItsoIpeData.Success(3, ipe(0x222), "0011223344556600".hexToByteString()),
+                ItsoIpeData.UnparsedIpeData(
+                    0,
+                    ipe(0x111),
+                    "AABBCCDDEEFF0000".hexToByteString(),
+                    ItsoIpeParseFailureReason.UnsupportedTyp,
+                ),
+                ItsoIpeData.UnparsedIpeData(
+                    3,
+                    ipe(0x222),
+                    "0011223344556600".hexToByteString(),
+                    ItsoIpeParseFailureReason.UnsupportedTyp,
+                ),
             )
     }
 
@@ -143,16 +175,18 @@ class ItsoIpeDataProcessorTest {
         val result = assembleIpeData(shell, directory, sectors) { logged.add(it) }
 
         // then
-        result shouldContainExactly
-            listOf(
-                ItsoIpeData.Failure(
-                    0,
-                    ipe(0x123),
-                    ItsoIpeFailureReason.OutOfRangeSector,
-                    "invalid sector 9",
-                ),
-            )
-        logged.single() shouldContain "sector 9"
+        assertSoftly {
+            result shouldContainExactly
+                listOf(
+                    ItsoIpeData.Failure(
+                        0,
+                        ipe(0x123),
+                        ItsoIpeFailureReason.OutOfRangeSector,
+                        "invalid sector 9",
+                    ),
+                )
+            logged.single() shouldContain "sector 9"
+        }
     }
 
     @Test
@@ -208,15 +242,63 @@ class ItsoIpeDataProcessorTest {
         val result = assembleIpeData(shell, directory, sectors)
 
         // then
-        result.filterIsInstance<ItsoIpeData.Success>().map { it.entryIndex } shouldContainExactly
-            listOf(0, 1, 2)
-        result.filterIsInstance<ItsoIpeData.Failure>().map { it.reason } shouldContainExactly
-            listOf(ItsoIpeFailureReason.MissingTableEntry)
+        assertSoftly {
+            result
+                .filterIsInstance<ItsoIpeData.UnparsedIpeData>()
+                .map { it.entryIndex } shouldContainExactly listOf(0, 1, 2)
+            result
+                .filterIsInstance<ItsoIpeData.Failure>()
+                .map { it.reason } shouldContainExactly listOf(ItsoIpeFailureReason.MissingTableEntry)
+        }
+    }
+
+    @Test
+    fun `parses a typ 16 ipe while assembling the data`() {
+        // given
+        val payload = typ16Ifr2NoOptional()
+        val shell = shellEnvironment(sectorSize = payload.size)
+        val directory = directory(listOf(typ16IpeEntry()), listOf(1, 2, 3))
+        val sectors = sectors(shell, 1 to payload.toHex())
+
+        // when
+        val result = assembleIpeData(shell, directory, sectors)
+
+        // then
+        assertSoftly {
+            val parsed = result.single().shouldBeTypeOf<ItsoIpeTyp16>()
+            parsed.entryIndex shouldBe 0
+            parsed.entry.type shouldBe 16
+            parsed.entitlementExpiryDate.toString() shouldBe "2002-06-24 (07D0)"
+        }
+    }
+
+    @Test
+    fun `keeps a malformed typ 16 ipe unparsed with its reason`() {
+        // given
+        val bytes = typ16Ifr2NoOptional().toByteArray()
+        bytes[1] = ((bytes[1].toInt() and 0xF0) or 0x03).toByte()
+        val payload = ByteString(*bytes)
+        val shell = shellEnvironment(sectorSize = payload.size)
+        val directory = directory(listOf(typ16IpeEntry()), listOf(1, 2, 3))
+        val sectors = sectors(shell, 1 to payload.toHex())
+        val warnings = mutableListOf<String>()
+
+        // when
+        val result = assembleIpeData(shell, directory, sectors) { warnings.add(it) }
+
+        // then
+        assertSoftly {
+            val unparsed = result.single().shouldBeTypeOf<ItsoIpeData.UnparsedIpeData>()
+            unparsed.reason shouldBe ItsoIpeParseFailureReason.UnsupportedFormatRevision
+            warnings shouldContainExactly
+                listOf("TYP 16 IPE 0 was not parsed: unsupported IPEFormatRevision 3")
+        }
     }
 
     private fun shellEnvironment(
         sectorCount: Int = 6,
         sectorChainTableSize: Int = 2,
+        sectorSize: Int = 8,
     ) = ItsoShellEnvironmentDataGroup(
         shellLength = 6,
         shellBitMap = 1,
@@ -230,7 +312,7 @@ class ItsoIpeDataProcessorTest {
                 date = LocalDate.of(2018, 11, 21),
                 rawBits = 0x1F3A,
             ),
-        sectorSize = 8,
+        sectorSize = sectorSize,
         sectorCount = sectorCount,
         directoryEntryCount = 4,
         sectorChainTableSize = sectorChainTableSize,

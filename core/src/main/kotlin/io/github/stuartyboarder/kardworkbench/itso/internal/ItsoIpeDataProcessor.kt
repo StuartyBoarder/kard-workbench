@@ -4,6 +4,7 @@ import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryDataGroup
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoIpeData
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoIpeFailureReason
+import io.github.stuartyboarder.kardworkbench.itso.api.ItsoIpeParseFailureReason
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoShellEnvironmentDataGroup
 import kotlinx.io.bytestring.ByteString
 import kotlinx.io.bytestring.ByteStringBuilder
@@ -115,14 +116,40 @@ internal fun assembleIpeData(
             }
         }
 
-        ipes.add(
-            ItsoIpeData.Success(
-                entryIndex = entryIndex,
-                entry = entry,
-                payload = payload.toByteString(),
-            ),
-        )
+        ipes.add(parseIpeData(entryIndex, entry, payload.toByteString(), logWarning))
     }
 
     return ipes
+}
+
+// Only TYP 16 has a typed parser; every other TYP keeps its raw payload. A TYP 16 that cannot
+// be parsed is also returned as unparsed data so callers still see the original bytes.
+internal fun parseIpeData(
+    entryIndex: Int,
+    entry: ItsoDirectoryEntry.Ipe,
+    payload: ByteString,
+    logWarning: (String) -> Unit,
+): ItsoIpeData {
+    if (entry.type != 16) {
+        return ItsoIpeData.UnparsedIpeData(
+            entryIndex = entryIndex,
+            entry = entry,
+            payload = payload,
+            reason = ItsoIpeParseFailureReason.UnsupportedTyp,
+        )
+    }
+    return when (val parsed = parseItsoIpeTyp16(entryIndex, entry, payload)) {
+        is ItsoIpeTyp16ParseResult.Success -> {
+            parsed.ipe
+        }
+        is ItsoIpeTyp16ParseResult.Failure -> {
+            logWarning("TYP 16 IPE $entryIndex was not parsed: ${parsed.detail}")
+            ItsoIpeData.UnparsedIpeData(
+                entryIndex = entryIndex,
+                entry = entry,
+                payload = payload,
+                reason = parsed.reason,
+            )
+        }
+    }
 }

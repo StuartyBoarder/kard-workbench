@@ -8,10 +8,11 @@ sealed interface ItsoIpeData {
     val entryIndex: Int
     val entry: ItsoDirectoryEntry.Ipe
 
-    data class Success(
+    data class UnparsedIpeData(
         override val entryIndex: Int,
         override val entry: ItsoDirectoryEntry.Ipe,
         val payload: ByteString,
+        val reason: ItsoIpeParseFailureReason,
     ) : ItsoIpeData
 
     data class Failure(
@@ -26,4 +27,12 @@ enum class ItsoIpeFailureReason {
     MissingTableEntry,
     OutOfRangeSector,
     Cycle,
+}
+
+enum class ItsoIpeParseFailureReason {
+    UnsupportedTyp,
+    UnsupportedFormatRevision,
+    InvalidLength,
+    InvalidBitMap,
+    MalformedData,
 }

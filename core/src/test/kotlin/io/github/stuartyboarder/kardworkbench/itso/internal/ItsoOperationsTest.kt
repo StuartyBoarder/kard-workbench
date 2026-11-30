@@ -9,6 +9,7 @@ import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDate
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryDataGroup
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoIpeData
+import io.github.stuartyboarder.kardworkbench.itso.api.ItsoIpeParseFailureReason
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoOperations
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
 import io.github.stuartyboarder.kardworkbench.reader.internal.APDU
@@ -16,6 +17,7 @@ import io.github.stuartyboarder.kardworkbench.reader.internal.APDUResponse
 import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManager
 import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManagerFake
 import io.github.stuartyboarder.kardworkbench.util.toPaddedHex
+import io.kotest.assertions.assertSoftly
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
@@ -43,9 +45,11 @@ class ItsoOperationsTest {
         val result = operations.readShellCmd7()
 
         // then
-        result.shouldBeTypeOf<ReadItsoShellResult.Success>()
-        result.shellEnvironment.sectorCount shouldBe 4
-        result.directory shouldBe expectedDirectory()
+        val success = result.shouldBeTypeOf<ReadItsoShellResult.Success>()
+        assertSoftly(success) {
+            shellEnvironment.sectorCount shouldBe 4
+            directory shouldBe expectedDirectory()
+        }
     }
 
     @Test
@@ -128,8 +132,10 @@ class ItsoOperationsTest {
         val result = operations.readShellCmd7()
 
         // then
-        result.shouldBeTypeOf<ReadItsoShellResult.Success>()
-        result.directory shouldBe expectedDirectory().copy(sequenceNumber = 41)
+        val success = result.shouldBeTypeOf<ReadItsoShellResult.Success>()
+        assertSoftly(success) {
+            directory shouldBe expectedDirectory().copy(sequenceNumber = 41)
+        }
     }
 
     @Test
@@ -214,9 +220,11 @@ class ItsoOperationsTest {
         val result = operations.readShellCmd2()
 
         // then
-        result.shouldBeTypeOf<ReadItsoShellResult.Success>()
-        result.shellEnvironment.sectorCount shouldBe 4
-        result.directory shouldBe expectedDirectory()
+        val success = result.shouldBeTypeOf<ReadItsoShellResult.Success>()
+        assertSoftly(success) {
+            shellEnvironment.sectorCount shouldBe 4
+            directory shouldBe expectedDirectory()
+        }
     }
 
     @Test
@@ -349,8 +357,10 @@ class ItsoOperationsTest {
         val result = operations.readShellCmd2()
 
         // then
-        result.shouldBeTypeOf<ReadItsoShellResult.Success>()
-        result.directory shouldBe expectedDirectory()
+        val success = result.shouldBeTypeOf<ReadItsoShellResult.Success>()
+        assertSoftly(success) {
+            directory shouldBe expectedDirectory()
+        }
     }
 
     @Test
@@ -373,8 +383,10 @@ class ItsoOperationsTest {
         val result = operations.readShellCmd2()
 
         // then
-        result.shouldBeTypeOf<ReadItsoShellResult.Success>()
-        result.directory shouldBe expectedDirectory().copy(sequenceNumber = 0)
+        val success = result.shouldBeTypeOf<ReadItsoShellResult.Success>()
+        assertSoftly(success) {
+            directory shouldBe expectedDirectory().copy(sequenceNumber = 0)
+        }
     }
 
     @Test
@@ -397,8 +409,10 @@ class ItsoOperationsTest {
         val result = operations.readShellCmd2()
 
         // then
-        result.shouldBeTypeOf<ReadItsoShellResult.Success>()
-        result.directory shouldBe expectedDirectory()
+        val success = result.shouldBeTypeOf<ReadItsoShellResult.Success>()
+        assertSoftly(success) {
+            directory shouldBe expectedDirectory()
+        }
     }
 
     @Test
@@ -480,8 +494,10 @@ class ItsoOperationsTest {
         val result = operations.readShellCmd2()
 
         // then
-        result.shouldBeTypeOf<ReadItsoShellResult.Success>()
-        result.ipes shouldContainExactly simulatedIpes()
+        val success = result.shouldBeTypeOf<ReadItsoShellResult.Success>()
+        assertSoftly(success) {
+            ipes shouldContainExactly simulatedIpes()
+        }
     }
 
     @Test
@@ -493,8 +509,10 @@ class ItsoOperationsTest {
         val result = operations.readShellCmd7()
 
         // then
-        result.shouldBeTypeOf<ReadItsoShellResult.Success>()
-        result.ipes shouldContainExactly simulatedIpes()
+        val success = result.shouldBeTypeOf<ReadItsoShellResult.Success>()
+        assertSoftly(success) {
+            ipes shouldContainExactly simulatedIpes()
+        }
     }
 
     @Test
@@ -516,8 +534,10 @@ class ItsoOperationsTest {
         val result = operations.readShellCmd2()
 
         // then
-        result.shouldBeTypeOf<ReadItsoShellResult.Success>()
-        result.ipes shouldContainExactly listOf(expectedIpe())
+        val success = result.shouldBeTypeOf<ReadItsoShellResult.Success>()
+        assertSoftly(success) {
+            ipes shouldContainExactly listOf(expectedIpe())
+        }
     }
 
     @Test
@@ -536,8 +556,10 @@ class ItsoOperationsTest {
         val result = operations.readShellCmd7()
 
         // then
-        result.shouldBeTypeOf<ReadItsoShellResult.Success>()
-        result.ipes shouldContainExactly listOf(expectedIpe())
+        val success = result.shouldBeTypeOf<ReadItsoShellResult.Success>()
+        assertSoftly(success) {
+            ipes shouldContainExactly listOf(expectedIpe())
+        }
     }
 
     companion object {
@@ -584,7 +606,7 @@ class ItsoOperationsTest {
 
         private fun simulatedIpes() =
             listOf(
-                ItsoIpeData.Success(
+                ItsoIpeData.UnparsedIpeData(
                     entryIndex = 0,
                     entry = expectedIpeEntry(),
                     payload =
@@ -592,8 +614,9 @@ class ItsoOperationsTest {
                             "404102030405060708090A0B0C0D0E0F101112131415161718191A1B1C1D1E1F20212223" +
                                 "204122232425262728292A2B2C2D2E2F303132333435363738393A3B3C3D3E3F40414243"
                         ).hexToByteString(),
+                    reason = ItsoIpeParseFailureReason.UnsupportedTyp,
                 ),
-                ItsoIpeData.Success(
+                ItsoIpeData.UnparsedIpeData(
                     entryIndex = 1,
                     entry =
                         ItsoDirectoryEntry.Ipe(
@@ -611,8 +634,9 @@ class ItsoOperationsTest {
                             "404142434445464748494A4B4C4D4E4F505152535455565758595A5B5C5D5E5F60616263" +
                                 "604162636465666768696A6B6C6D6E6F707172737475767778797A7B7C7D7E7F80818283"
                         ).hexToByteString(),
+                    reason = ItsoIpeParseFailureReason.UnsupportedTyp,
                 ),
-                ItsoIpeData.Success(
+                ItsoIpeData.UnparsedIpeData(
                     entryIndex = 2,
                     entry =
                         ItsoDirectoryEntry.Ipe(
@@ -628,14 +652,16 @@ class ItsoOperationsTest {
                     payload =
                         "204182838485868788898A8B8C8D8E8F909192939495969798999A9B9C9D9E9FA0A1A2A3"
                             .hexToByteString(),
+                    reason = ItsoIpeParseFailureReason.UnsupportedTyp,
                 ),
             )
 
         private fun expectedIpe() =
-            ItsoIpeData.Success(
+            ItsoIpeData.UnparsedIpeData(
                 entryIndex = 0,
                 entry = expectedIpeEntry(),
                 payload = "AABBCCDDEEFF0000".hexToByteString(),
+                reason = ItsoIpeParseFailureReason.UnsupportedTyp,
             )
 
         private fun expectedIpeEntry() =

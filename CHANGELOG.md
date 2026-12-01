@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.1.0](https://github.com/StuartyBoarder/kard-workbench/compare/v1.0.0...v1.1.0) (2026-12-01)
+
+
+### Features
+
+* **itso:** implement limited Loc1 parsing ([#63](https://github.com/StuartyBoarder/kard-workbench/issues/63)) ([57b6cc1](https://github.com/StuartyBoarder/kard-workbench/commit/57b6cc1a574842ff7dd221a6affd6c3ed9f5ff59))
+* **itso:** parse TYP 16 ITSO ID and entitlement IPEs ([#57](https://github.com/StuartyBoarder/kard-workbench/issues/57)) ([13f418f](https://github.com/StuartyBoarder/kard-workbench/commit/13f418f9a231ccf578a93033ba1f8382c7273c07))
+
+
+### Bug Fixes
+
+* **itso:** parse TYP 16 optional elements at variable offsets ([#60](https://github.com/StuartyBoarder/kard-workbench/issues/60)) ([6665f58](https://github.com/StuartyBoarder/kard-workbench/commit/6665f582ed75ddc10948c4b541f7a1f199cf10ff))
+* **test:** keep builds headless on macOS ([#62](https://github.com/StuartyBoarder/kard-workbench/issues/62)) ([16e7d42](https://github.com/StuartyBoarder/kard-workbench/commit/16e7d42a175b665fa29e02d03ab0f93b52eb9409)), closes [#61](https://github.com/StuartyBoarder/kard-workbench/issues/61)
+
+
+### Documentation
+
+* clarify macOS quarantine workaround ([#54](https://github.com/StuartyBoarder/kard-workbench/issues/54)) ([d971999](https://github.com/StuartyBoarder/kard-workbench/commit/d9719997bd8d86cf04d07cfe42e190a7dac8269f))
+
 ## 1.0.0 (2026-11-29)
 
 

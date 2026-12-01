@@ -29,8 +29,8 @@ internal fun typ16Ifr2AllOptional(): ByteString =
                 forename = "Ada",
                 surname = "Lovelace",
                 halfDayOfWeek = 0x00FF,
-                validAtOrFrom = "0102030405060708090A0B0C0D0E0F1011",
-                validTo = "0708090A0B0C0D0E0F1011121314151617",
+                validAtOrFrom = "CB0430303030",
+                validTo = "CB0431313131",
                 iin = "633597",
             ),
     )

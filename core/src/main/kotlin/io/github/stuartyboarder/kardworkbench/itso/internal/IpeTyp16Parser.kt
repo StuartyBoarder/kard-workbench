@@ -11,9 +11,6 @@ import io.github.stuartyboarder.kardworkbench.itso.api.Language
 import io.github.stuartyboarder.kardworkbench.util.BitReader
 import kotlinx.io.bytestring.ByteString
 
-// ITSO TS 1000-2:2025-03, clause 6.2 and Table 10, defines the common IPE Dataset header.
-// ITSO TS 1000-5:2025-03, clause 2.7 and Tables 22, 22a, 23 and 24, define TYP 16.
-private const val BLOCK_SIZE = 4
 private const val HOLDER_ID_MASK = 0xFFFFFFFFL
 
 internal fun parseItsoIpeTyp16(
@@ -74,9 +71,8 @@ private fun parseItsoIpeTyp16Unchecked(
     val forename = if (bitMap.holderNamePresent) reader.readName() else null
     val surname = if (bitMap.holderNamePresent) reader.readName() else null
     val halfDayOfWeek = if (bitMap.validityAreaPresent) reader.readBits(16) else null
-    val validAtOrFrom =
-        if (bitMap.validityAreaPresent) reader.readLocation("ValidAtOrFrom") else null
-    val validTo = if (bitMap.validToPresent) reader.readLocation("ValidTo") else null
+    val validAtOrFrom = if (bitMap.validityAreaPresent) reader.readLoc1() else null
+    val validTo = if (bitMap.validToPresent) reader.readLoc1() else null
     val iin = reader.readPaddingAndIin(header.byteLength, bitMap.iinPresent)
 
     return IpeTyp16ParseResult.Success(

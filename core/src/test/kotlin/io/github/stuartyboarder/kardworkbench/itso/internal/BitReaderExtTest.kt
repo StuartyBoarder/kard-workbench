@@ -2,17 +2,25 @@ package io.github.stuartyboarder.kardworkbench.itso.internal
 
 import io.github.stuartyboarder.kardworkbench.itso.api.DateOfBirth
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeHeader
+import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Payload
+import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Type
 import io.github.stuartyboarder.kardworkbench.itso.api.Name
 import io.github.stuartyboarder.kardworkbench.itso.api.PaymentMethod
 import io.github.stuartyboarder.kardworkbench.itso.api.Percentage
 import io.github.stuartyboarder.kardworkbench.util.BitReader
+import io.kotest.assertions.assertSoftly
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import kotlinx.io.bytestring.ByteString
-import kotlinx.io.bytestring.encodeToByteString
+import kotlinx.io.bytestring.hexToByteString
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.Arguments
+import org.junit.jupiter.params.provider.Arguments.arguments
+import org.junit.jupiter.params.provider.MethodSource
+import java.util.stream.Stream
 
 class BitReaderExtTest {
     @Test
@@ -131,32 +139,6 @@ class BitReaderExtTest {
     }
 
     @Test
-    fun `reads a location`() {
-        // given
-        val bytes = ByteArray(17) { (it + 1).toByte() }
-        val reader = BitReader(ByteString(*bytes))
-
-        // when
-        val result = reader.readLocation("ValidAtOrFrom")
-
-        // then
-        result shouldBe "0102030405060708090A0B0C0D0E0F1011"
-    }
-
-    @Test
-    fun `reports a location that exceeds the available bytes`() {
-        // given
-        val bytes = ByteArray(16) { (it + 1).toByte() }
-        val reader = BitReader(ByteString(*bytes))
-
-        // when
-        val exception = shouldThrow<IllegalArgumentException> { reader.readLocation("ValidAtOrFrom") }
-
-        // then
-        exception.message shouldContain "ValidAtOrFrom exceeds the IPE data"
-    }
-
-    @Test
     fun `reads zero padding when no iin is present`() {
         // given
         val reader = BitReader(ByteString(0x00.toByte(), 0x00.toByte(), 0x00.toByte()))
@@ -193,7 +175,7 @@ class BitReaderExtTest {
             }
 
         // then
-        exception.message shouldContain "padding byte 0 is not zero"
+        exception.message shouldContain "Non-zero padding byte in 010000"
     }
 
     @Test
@@ -205,5 +187,39 @@ class BitReaderExtTest {
         shouldThrow<IllegalArgumentException> {
             reader.readPaddingAndIin(dataLength = 4, iinPresent = true)
         }
+    }
+
+    @ParameterizedTest
+    @MethodSource("loc1TestData")
+    fun `reads a loc1`(
+        loc1Data: String,
+        expectedLocDefType: Loc1Type,
+        expectedPayload: Loc1Payload,
+    ) {
+        // given
+        val reader = BitReader(loc1Data.hexToByteString())
+
+        // when
+        val result = reader.readLoc1()
+
+        // then
+        assertSoftly(result) {
+            locationType shouldBe expectedLocDefType
+            locationCode shouldBe expectedPayload
+        }
+    }
+
+    companion object {
+        @JvmStatic
+        fun loc1TestData(): Stream<Arguments> =
+            Stream.of(
+                arguments(
+                    "CA0401020304",
+                    Loc1Type.BUS_FARE_STAGE_TYPE_1,
+                    Loc1Payload.BusFareStageType1(ByteString(0x01, 0x02, 0x03), 0x04),
+                ),
+                arguments("CB0430313233", Loc1Type.SHORT_RAIL_NLC, Loc1Payload.ShortRailNlc("0123")),
+                arguments("FF0100", Loc1Type.NULL, Loc1Payload.RawBytes(ByteString(0x00))),
+            )
     }
 }

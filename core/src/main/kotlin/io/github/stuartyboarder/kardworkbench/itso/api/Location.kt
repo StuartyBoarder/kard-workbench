@@ -1,0 +1,60 @@
+package io.github.stuartyboarder.kardworkbench.itso.api
+
+import kotlinx.io.bytestring.ByteString
+
+/**
+ * Represents an ITSO Location Type 1 (LOC1) data element as defined in ITSO TS 1000.
+ *
+ * @property locationType Defines how the [locationCode] payload is encoded and interpreted.
+ * @property locationCode The specific location identifier parsed according to [locationType].
+ * @property supplementaryLocation Optional sub-location, zone, stage, or platform identifier.
+ */
+data class Loc1(
+    val locationType: Loc1Type,
+    val locationCode: Loc1Payload,
+    val supplementaryLocation: Int? = null,
+)
+
+/**
+ * Standard ITSO Location Type indicators used within LOC1 structures.
+ */
+enum class Loc1Type(
+    val code: Int,
+) {
+    BUS_FARE_STAGE_TYPE_1(202),
+    SHORT_RAIL_NLC(203),
+    ZONAL_BITMAP_ANYWHERE_IN_ZONE(204),
+    ZONAL_BITMAP_ZONE_TO_ZONE(205),
+    NAPTAN_CODE(206),
+    ZONE_NUMBER(207),
+    FULL_RAIL_NLC(208),
+    BUS_FARE_STAGE_TYPE_2(209),
+    SERVICE_NUMBERS(210),
+    ATCO_CODE(211),
+    MULTIPLE_NAPTAN_CODE(212),
+    NULL(255),
+    ;
+
+    companion object {
+        fun fromCode(code: Int): Loc1Type =
+            requireNotNull(entries.find { it.code == code }) {
+                "Unknown location type: $code"
+            }
+    }
+}
+
+sealed interface Loc1Payload {
+    data class BusFareStageType1(
+        val machineNumber: ByteString,
+        val stageNumber: Byte,
+    ) : Loc1Payload
+
+    data class ShortRailNlc(
+        val nlc: String,
+    ) : Loc1Payload
+
+    /** Fallback for raw bit-packed or unparsed hex bytes */
+    data class RawBytes(
+        val bytes: ByteString,
+    ) : Loc1Payload
+}

@@ -3,10 +3,15 @@ package io.github.stuartyboarder.kardworkbench.itso.internal
 import io.github.stuartyboarder.kardworkbench.itso.api.DateOfBirth
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeHeader
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDate
+import io.github.stuartyboarder.kardworkbench.itso.api.Loc1
+import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Payload
+import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Type
 import io.github.stuartyboarder.kardworkbench.itso.api.Name
 import io.github.stuartyboarder.kardworkbench.itso.api.PaymentMethod
 import io.github.stuartyboarder.kardworkbench.itso.api.Percentage
 import io.github.stuartyboarder.kardworkbench.util.BitReader
+import io.github.stuartyboarder.kardworkbench.util.toHex
+import kotlinx.io.bytestring.decodeToString
 
 internal fun BitReader.readIpeHeader() =
     IpeHeader(
@@ -42,26 +47,31 @@ internal fun BitReader.readName(): Name {
     )
 }
 
-private const val LOCATION_LENGTH = 17
-
-internal fun BitReader.readLocation(label: String): String {
-    require(remainingBytes() >= LOCATION_LENGTH) { "$label exceeds the IPE data" }
-    return buildString { repeat(LOCATION_LENGTH) { this.append(readHexByte()) } }
-}
-
 internal fun BitReader.readPaddingAndIin(
     dataLength: Int,
     iinPresent: Boolean,
 ): String? {
-    this.readZeroPadding(if (iinPresent) dataLength - 3 else dataLength)
-    return if (iinPresent) readIin() else null
-}
-
-private fun BitReader.readZeroPadding(endOffset: Int) {
-    while (currentByteOffset() < endOffset) {
-        val offset = currentByteOffset()
-        require(readBits(8) == 0) { "padding byte $offset is not zero" }
+    val paddingEnd = if (iinPresent) dataLength - 3 else dataLength
+    val padding = readBytes(paddingEnd - currentByteOffset())
+    require((0 until padding.size).all { padding[it] == 0.toByte() }) {
+        "Non-zero padding byte in ${padding.toHex()}"
     }
+
+    return if (iinPresent) readBcdDigits(6) else null
 }
 
-private fun BitReader.readIin(): String = readBcdDigits(6)
+internal fun BitReader.readLoc1(): Loc1 {
+    val locDefType = Loc1Type.fromCode(readByte().toInt() and 0xFF)
+    val length = readByte().toInt() and 0xFF
+    val rawPayload = readBytes(length)
+    val payload =
+        when (locDefType) {
+            Loc1Type.BUS_FARE_STAGE_TYPE_1 -> Loc1Payload.BusFareStageType1(rawPayload.substring(0, 3), rawPayload[3])
+            Loc1Type.SHORT_RAIL_NLC -> Loc1Payload.ShortRailNlc(rawPayload.decodeToString())
+            else -> Loc1Payload.RawBytes(rawPayload)
+        }
+    return Loc1(
+        locDefType,
+        payload,
+    )
+}

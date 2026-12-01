@@ -133,10 +133,10 @@ internal fun parseIpeData(
     when (entry.type) {
         16 -> {
             when (val parsed = parseItsoIpeTyp16(entryIndex, entry, payload)) {
-                is IpeTyp16ParseResult.Success -> {
+                is IpeParseResult.Success -> {
                     parsed.ipe
                 }
-                is IpeTyp16ParseResult.Failure -> {
+                is IpeParseResult.Failure -> {
                     unparsedTypedIpe(entryIndex, entry, payload, logWarning, 16, parsed.reason, parsed.detail)
                 }
             }

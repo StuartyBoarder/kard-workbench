@@ -1,22 +1,10 @@
 package io.github.stuartyboarder.kardworkbench.itso.internal
 
-import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDate
-import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
 import kotlinx.io.bytestring.ByteString
-import java.time.LocalDate
 
 internal const val TYP16_ENTRY_INDEX = 3
 
-internal fun typ16IpeEntry() =
-    ItsoDirectoryEntry.Ipe(
-        oidExtensionFlag = false,
-        oid = 0x123,
-        type = 16,
-        subType = 5,
-        valueGroupPresent = false,
-        iinInIpeDataset = false,
-        expiryDate = ItsoDate.Valid(date = LocalDate.of(2002, 6, 24), rawBits = 0x07D0),
-    )
+internal fun typ16IpeEntry() = ipeDirEntry(16)
 
 internal fun typ16Ifr2AllOptional(): ByteString =
     buildTyp16Ipe(
@@ -73,7 +61,7 @@ private fun buildTyp16Ipe(
     optional: OptionalElements = OptionalElements(),
 ): ByteString {
     val builder =
-        typ16FieldBuilder {
+        IpeBuilder().apply {
             appendBits(value = 0, count = 6) // Placeholder
             appendBits(value = bitMap, count = 6)
             appendBits(value = revision, count = 4)
@@ -121,10 +109,7 @@ private fun buildTyp16Ipe(
     return ByteString(builder.bytes)
 }
 
-private fun typ16FieldBuilder(configure: Typ16FieldBuilder.() -> Unit): Typ16FieldBuilder =
-    Typ16FieldBuilder(ByteArray(1024)).apply(configure)
-
-private fun Typ16FieldBuilder.depositFields() {
+private fun IpeBuilder.depositFields() {
     appendBits(1, 4) // DepositMethodOfPayment: cash
     appendBits(2050, 12) // DepositVATSalesTax: 20.50%
     appendBits(2, 4) // ShellDepositMethodOfPayment: cheque
@@ -136,51 +121,7 @@ private fun Typ16FieldBuilder.depositFields() {
     appendByte(0x19) // ConcessionaryClass
 }
 
-private fun Typ16FieldBuilder.nameField(value: String) {
+private fun IpeBuilder.nameField(value: String) {
     appendByte(value.length)
     value.forEach { character -> appendByte(character.code) }
-}
-
-private class Typ16FieldBuilder(
-    val bytes: ByteArray,
-) {
-    var bitOffset = 0
-
-    fun appendByte(value: Int) {
-        bytes[bitOffset / 8] = value.toByte()
-        bitOffset += 8
-    }
-
-    fun appendBytes(vararg values: Int) = values.forEach { value -> appendByte(value) }
-
-    fun appendWord(value: Long) =
-        appendBytes((value shr 24).toInt(), (value shr 16).toInt(), (value shr 8).toInt(), value.toInt())
-
-    fun appendHex(value: String) = value.chunked(2).forEach { byte -> appendByte(byte.toInt(16)) }
-
-    fun appendBits(
-        value: Int,
-        count: Int,
-    ) {
-        writeBitsAt(bitOffset, value, count)
-        bitOffset += count
-    }
-
-    fun writeBitsAt(
-        targetBitOffset: Int,
-        value: Int,
-        count: Int,
-    ) {
-        require(value in 0 until (1 shl count))
-        repeat(count) { index ->
-            val bitIndex = targetBitOffset + index
-            val byteIndex = bitIndex / 8
-            val mask = 1 shl (7 - bitIndex % 8)
-            if ((value shr (count - 1 - index)) and 1 == 1) {
-                bytes[byteIndex] = (bytes[byteIndex].toInt() or mask).toByte()
-            } else {
-                bytes[byteIndex] = (bytes[byteIndex].toInt() and mask.inv()).toByte()
-            }
-        }
-    }
 }

@@ -3,6 +3,7 @@ package io.github.stuartyboarder.kardworkbench.itso.internal
 import io.github.stuartyboarder.kardworkbench.itso.api.DateOfBirth
 import io.github.stuartyboarder.kardworkbench.itso.api.Gender
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeParseFailureReason
+import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp16
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Payload
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Type
@@ -28,8 +29,9 @@ class ItsoIpeTyp16ParserTest {
         val result = parseTyp16(typ16Ifr2AllOptional())
 
         // then
-        val parsed = result.shouldBeTypeOf<IpeTyp16ParseResult.Success>().ipe
-        assertSoftly(parsed) {
+        result.shouldBeTypeOf<IpeParseResult.Success>()
+        val ipe = result.ipe.shouldBeTypeOf<IpeTyp16>()
+        assertSoftly(ipe) {
             entryIndex shouldBe TYP16_ENTRY_INDEX
             entry.type shouldBe 16
             formatRevision shouldBe 2
@@ -87,8 +89,9 @@ class ItsoIpeTyp16ParserTest {
         val result = parseTyp16(typ16Ifr2NoOptional())
 
         // then
-        val parsed = result.shouldBeTypeOf<IpeTyp16ParseResult.Success>().ipe
-        assertSoftly(parsed) {
+        result.shouldBeTypeOf<IpeParseResult.Success>()
+        val ipe = result.ipe.shouldBeTypeOf<IpeTyp16>()
+        assertSoftly(ipe) {
             formatRevision shouldBe 2
             ipeLengthBlocks shouldBe 8
             ipeBitMap.raw shouldBe 0
@@ -109,8 +112,9 @@ class ItsoIpeTyp16ParserTest {
         val result = parseTyp16(typ16Ifr1IinAndNames())
 
         // then
-        val parsed = result.shouldBeTypeOf<IpeTyp16ParseResult.Success>().ipe
-        assertSoftly(parsed) {
+        result.shouldBeTypeOf<IpeParseResult.Success>()
+        val ipe = result.ipe.shouldBeTypeOf<IpeTyp16>()
+        assertSoftly(ipe) {
             formatRevision shouldBe 1
             ipeLengthBlocks shouldBe 11
             ipeBitMap.raw shouldBe 0x07
@@ -131,9 +135,10 @@ class ItsoIpeTyp16ParserTest {
     @Test
     fun `treats language as absent when the uri flag is set`() {
         // expect
-        val parsed = (parseTyp16(typ16Ifr1IinAndNames()) as IpeTyp16ParseResult.Success).ipe
+        val parsed = (parseTyp16(typ16Ifr1IinAndNames()) as IpeParseResult.Success)
+        val ipe = parsed.ipe.shouldBeTypeOf<IpeTyp16>()
 
-        parsed.language shouldBe null
+        ipe.language shouldBe null
     }
 
     @ParameterizedTest
@@ -151,8 +156,9 @@ class ItsoIpeTyp16ParserTest {
         val result = parseTyp16(typ16Ifr2NoOptional(idFlags = rawFlags))
 
         // then
-        val parsed = result.shouldBeTypeOf<IpeTyp16ParseResult.Success>().ipe
-        assertSoftly(parsed) {
+        val parsed = result.shouldBeTypeOf<IpeParseResult.Success>()
+        val ipe = parsed.ipe.shouldBeTypeOf<IpeTyp16>()
+        assertSoftly(ipe) {
             idFlags.gender shouldBe expected
         }
     }
@@ -167,7 +173,7 @@ class ItsoIpeTyp16ParserTest {
         val result = parseTyp16(ByteString(*bytes))
 
         // then
-        val failure = result.shouldBeTypeOf<IpeTyp16ParseResult.Failure>()
+        val failure = result.shouldBeTypeOf<IpeParseResult.Failure>()
         assertSoftly(failure) {
             reason shouldBe IpeParseFailureReason.MalformedData
             detail shouldBe "unsupported IPEFormatRevision 3"
@@ -180,7 +186,7 @@ class ItsoIpeTyp16ParserTest {
         val result = parseTyp16(typ16Ifr2InvalidDateOfBirth())
 
         // then
-        val failure = result.shouldBeTypeOf<IpeTyp16ParseResult.Failure>()
+        val failure = result.shouldBeTypeOf<IpeParseResult.Failure>()
         assertSoftly(failure) {
             reason shouldBe IpeParseFailureReason.MalformedData
             detail shouldBe "invalid DateOfBirth 19800017"

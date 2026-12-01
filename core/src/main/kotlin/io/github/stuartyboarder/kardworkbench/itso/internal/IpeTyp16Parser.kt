@@ -17,7 +17,7 @@ internal fun parseItsoIpeTyp16(
     entryIndex: Int,
     entry: ItsoDirectoryEntry.Ipe,
     payload: ByteString,
-): IpeTyp16ParseResult =
+): IpeParseResult =
     try {
         parseItsoIpeTyp16Unchecked(entryIndex, entry, payload)
     } catch (exception: IllegalArgumentException) {
@@ -30,7 +30,7 @@ private fun parseItsoIpeTyp16Unchecked(
     entryIndex: Int,
     entry: ItsoDirectoryEntry.Ipe,
     payload: ByteString,
-): IpeTyp16ParseResult {
+): IpeParseResult {
     val reader = BitReader(payload)
 
     val header = reader.readIpeHeader()
@@ -75,7 +75,7 @@ private fun parseItsoIpeTyp16Unchecked(
     val validTo = if (bitMap.validToPresent) reader.readLoc1() else null
     val iin = reader.readPaddingAndIin(header.byteLength, bitMap.iinPresent)
 
-    return IpeTyp16ParseResult.Success(
+    return IpeParseResult.Success(
         ipe =
             IpeTyp16(
                 entryIndex = entryIndex,
@@ -138,4 +138,4 @@ private fun decodeIdFlags(raw: Int) =
         shellDepositRefundable = raw and 0x01 != 0,
     )
 
-private fun malformed(detail: String) = IpeTyp16ParseResult.Failure(IpeParseFailureReason.MalformedData, detail)
+private fun malformed(detail: String) = IpeParseResult.Failure(IpeParseFailureReason.MalformedData, detail)

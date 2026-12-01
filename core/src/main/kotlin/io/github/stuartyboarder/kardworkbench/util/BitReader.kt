@@ -1,6 +1,5 @@
-package io.github.stuartyboarder.kardworkbench.itso.internal
+package io.github.stuartyboarder.kardworkbench.util
 
-import io.github.stuartyboarder.kardworkbench.util.toPaddedHex
 import kotlinx.io.bytestring.ByteString
 
 internal class BitReader(

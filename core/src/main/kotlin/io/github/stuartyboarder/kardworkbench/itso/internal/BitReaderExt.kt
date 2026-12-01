@@ -1,11 +1,19 @@
 package io.github.stuartyboarder.kardworkbench.itso.internal
 
 import io.github.stuartyboarder.kardworkbench.itso.api.DateOfBirth
+import io.github.stuartyboarder.kardworkbench.itso.api.IpeHeader
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDate
 import io.github.stuartyboarder.kardworkbench.itso.api.Name
 import io.github.stuartyboarder.kardworkbench.itso.api.PaymentMethod
 import io.github.stuartyboarder.kardworkbench.itso.api.Percentage
 import io.github.stuartyboarder.kardworkbench.util.BitReader
+
+internal fun BitReader.readIpeHeader() =
+    IpeHeader(
+        readBits(6),
+        readBits(6),
+        readBits(4),
+    )
 
 internal fun BitReader.readItsoDate(): ItsoDate = ItsoDateDecoder.decodeDate(readBits(14))
 

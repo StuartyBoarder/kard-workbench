@@ -36,11 +36,9 @@ private fun parseItsoIpeTyp16Unchecked(
 ): IpeTyp16ParseResult {
     val reader = BitReader(payload)
 
-    val lengthBlocks = reader.readBits(6)
-    val dataLength = lengthBlocks * BLOCK_SIZE
-    val bitMap = decodeBitMap(reader.readBits(6))
-    val ipeFormatRevision = reader.readBits(4)
-    require(ipeFormatRevision in 1..2) { "unsupported IPEFormatRevision $ipeFormatRevision" }
+    val header = reader.readIpeHeader()
+    val bitMap = decodeBitMap(header.bitMap)
+    require(header.formatRevision in 1..2) { "unsupported IPEFormatRevision ${header.formatRevision}" }
 
     val removeDate = reader.readBits(8)
     val cpicc = reader.readBits(16)
@@ -55,9 +53,9 @@ private fun parseItsoIpeTyp16Unchecked(
 
     val roundingFlag = reader.readBits(1) == 1
     val roundingValueFlag = reader.readBits(1) == 1
-    val entitlementStartDate = if (ipeFormatRevision == 2) reader.readItsoDate() else null
+    val entitlementStartDate = if (header.formatRevision == 2) reader.readItsoDate() else null
     val entitlementExpiryDate = reader.readItsoDate()
-    if (ipeFormatRevision == 2) reader.readBits(2) // RFU
+    if (header.formatRevision == 2) reader.readBits(2) // RFU
 
     val depositMethodOfPayment = reader.readPaymentMethod()
     val depositVatSalesTax = reader.readPercentage()
@@ -79,15 +77,15 @@ private fun parseItsoIpeTyp16Unchecked(
     val validAtOrFrom =
         if (bitMap.validityAreaPresent) reader.readLocation("ValidAtOrFrom") else null
     val validTo = if (bitMap.validToPresent) reader.readLocation("ValidTo") else null
-    val iin = reader.readPaddingAndIin(dataLength, bitMap.iinPresent)
+    val iin = reader.readPaddingAndIin(header.byteLength, bitMap.iinPresent)
 
     return IpeTyp16ParseResult.Success(
         ipe =
             IpeTyp16(
                 entryIndex = entryIndex,
                 entry = entry,
-                formatRevision = ipeFormatRevision,
-                ipeLengthBlocks = lengthBlocks,
+                formatRevision = header.formatRevision,
+                ipeLengthBlocks = header.length,
                 ipeBitMap = bitMap,
                 removeDate = removeDate,
                 cpicc = cpicc,

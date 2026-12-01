@@ -3,6 +3,16 @@ package io.github.stuartyboarder.kardworkbench.itso.api
 import java.time.LocalDate
 import java.time.LocalDateTime
 
+private const val BLOCK_SIZE = 4
+
+data class IpeHeader(
+    val length: Int,
+    val bitMap: Int,
+    val formatRevision: Int,
+) {
+    val byteLength = length * BLOCK_SIZE
+}
+
 enum class Gender {
     NotKnown,
     Male,

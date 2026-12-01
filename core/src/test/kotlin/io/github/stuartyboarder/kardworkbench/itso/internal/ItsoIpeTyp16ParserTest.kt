@@ -3,6 +3,9 @@ package io.github.stuartyboarder.kardworkbench.itso.internal
 import io.github.stuartyboarder.kardworkbench.itso.api.DateOfBirth
 import io.github.stuartyboarder.kardworkbench.itso.api.Gender
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeParseFailureReason
+import io.github.stuartyboarder.kardworkbench.itso.api.Loc1
+import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Payload
+import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Type
 import io.github.stuartyboarder.kardworkbench.itso.api.Name
 import io.github.stuartyboarder.kardworkbench.itso.api.PaymentMethod
 import io.kotest.assertions.assertSoftly
@@ -30,7 +33,7 @@ class ItsoIpeTyp16ParserTest {
             entryIndex shouldBe TYP16_ENTRY_INDEX
             entry.type shouldBe 16
             formatRevision shouldBe 2
-            ipeLengthBlocks shouldBe 22
+            ipeLengthBlocks shouldBe 17
             ipeBitMap.raw shouldBe 0x1F
             ipeBitMap.iinPresent shouldBe true
             ipeBitMap.secondaryHolderIdPresent shouldBe true
@@ -72,8 +75,8 @@ class ItsoIpeTyp16ParserTest {
             forename shouldBe Name(3, "Ada")
             surname shouldBe Name(8, "Lovelace")
             halfDayOfWeek shouldBe 0x00FF
-            validAtOrFrom shouldBe "0102030405060708090A0B0C0D0E0F1011"
-            validTo shouldBe "0708090A0B0C0D0E0F1011121314151617"
+            validAtOrFrom shouldBe Loc1(Loc1Type.SHORT_RAIL_NLC, Loc1Payload.ShortRailNlc("0000"))
+            validTo shouldBe Loc1(Loc1Type.SHORT_RAIL_NLC, Loc1Payload.ShortRailNlc("1111"))
             iin shouldBe "633597"
         }
     }

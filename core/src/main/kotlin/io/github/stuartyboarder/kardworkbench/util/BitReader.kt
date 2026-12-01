@@ -12,6 +12,13 @@ internal class BitReader(
         require(bitPosition <= bytes.size * 8)
     }
 
+    fun readByte(): Byte {
+        require(bitPosition % 8 == 0)
+        val byteOffset = bitPosition / 8
+        bitPosition += 8
+        return bytes[byteOffset]
+    }
+
     fun readBytes(count: Int): ByteString {
         require(bitPosition % 8 == 0)
         val start = bitPosition / 8
@@ -60,10 +67,5 @@ internal class BitReader(
     fun currentByteOffset(): Int {
         require(bitPosition % 8 == 0)
         return bitPosition / 8
-    }
-
-    fun remainingBytes(): Int {
-        require(bitPosition % 8 == 0)
-        return bytes.size - bitPosition / 8
     }
 }

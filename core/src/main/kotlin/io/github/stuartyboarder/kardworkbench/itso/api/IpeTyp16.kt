@@ -36,8 +36,8 @@ data class IpeTyp16(
     val forename: Name?,
     val surname: Name?,
     val halfDayOfWeek: Int?,
-    val validAtOrFrom: String?,
-    val validTo: String?,
+    val validAtOrFrom: Loc1?,
+    val validTo: Loc1?,
     val iin: String?,
 ) : IpeData
 

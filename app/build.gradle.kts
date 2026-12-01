@@ -114,5 +114,6 @@ tasks.named("processResources") {
 tasks.test {
     useJUnitPlatform()
     jvmArgs("--enable-native-access=ALL-UNNAMED")
+    systemProperty("java.awt.headless", "true")
     systemProperty("kardWorkbench.expectedVersion", project.version.toString())
 }

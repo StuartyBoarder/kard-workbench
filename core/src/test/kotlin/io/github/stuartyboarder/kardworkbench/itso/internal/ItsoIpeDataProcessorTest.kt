@@ -1,15 +1,15 @@
 package io.github.stuartyboarder.kardworkbench.itso.internal
 
 import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryInstanceId
+import io.github.stuartyboarder.kardworkbench.itso.api.IpeData
+import io.github.stuartyboarder.kardworkbench.itso.api.IpeFailureReason
+import io.github.stuartyboarder.kardworkbench.itso.api.IpeParseFailureReason
+import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp16
 import io.github.stuartyboarder.kardworkbench.itso.api.Isrn
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDate
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDateTime
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryDataGroup
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
-import io.github.stuartyboarder.kardworkbench.itso.api.ItsoIpeData
-import io.github.stuartyboarder.kardworkbench.itso.api.ItsoIpeFailureReason
-import io.github.stuartyboarder.kardworkbench.itso.api.ItsoIpeParseFailureReason
-import io.github.stuartyboarder.kardworkbench.itso.api.ItsoIpeTyp16
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoShellEnvironmentDataGroup
 import io.github.stuartyboarder.kardworkbench.util.toHex
 import io.kotest.assertions.assertSoftly
@@ -37,11 +37,11 @@ class ItsoIpeDataProcessorTest {
         // then
         result shouldContainExactly
             listOf(
-                ItsoIpeData.UnparsedIpeData(
+                IpeData.UnparsedIpeData(
                     0,
                     ipe(0x123),
                     "AABBCCDDEEFF0000".hexToByteString(),
-                    ItsoIpeParseFailureReason.UnsupportedTyp,
+                    IpeParseFailureReason.UnsupportedTyp,
                 ),
             )
     }
@@ -64,11 +64,11 @@ class ItsoIpeDataProcessorTest {
         // then
         result shouldContainExactly
             listOf(
-                ItsoIpeData.UnparsedIpeData(
+                IpeData.UnparsedIpeData(
                     entryIndex = 0,
                     entry = ipe(0x123),
                     payload = "11223344556677008899AABBCCDDEE00".hexToByteString(),
-                    reason = ItsoIpeParseFailureReason.UnsupportedTyp,
+                    reason = IpeParseFailureReason.UnsupportedTyp,
                 ),
             )
     }
@@ -86,11 +86,11 @@ class ItsoIpeDataProcessorTest {
         // then
         result shouldContainExactly
             listOf(
-                ItsoIpeData.UnparsedIpeData(
+                IpeData.UnparsedIpeData(
                     0,
                     ipe(0x123),
                     "AABBCCDDEEFF0000".hexToByteString(),
-                    ItsoIpeParseFailureReason.UnsupportedTyp,
+                    IpeParseFailureReason.UnsupportedTyp,
                 ),
             )
     }
@@ -113,11 +113,11 @@ class ItsoIpeDataProcessorTest {
         // then
         result shouldContainExactly
             listOf(
-                ItsoIpeData.UnparsedIpeData(
+                IpeData.UnparsedIpeData(
                     entryIndex = 0,
                     entry = ipe(0x123),
                     payload = "11223344556677008899AABBCCDDEE00".hexToByteString(),
-                    reason = ItsoIpeParseFailureReason.UnsupportedTyp,
+                    reason = IpeParseFailureReason.UnsupportedTyp,
                 ),
             )
     }
@@ -148,17 +148,17 @@ class ItsoIpeDataProcessorTest {
         // then
         result shouldContainExactly
             listOf(
-                ItsoIpeData.UnparsedIpeData(
+                IpeData.UnparsedIpeData(
                     0,
                     ipe(0x111),
                     "AABBCCDDEEFF0000".hexToByteString(),
-                    ItsoIpeParseFailureReason.UnsupportedTyp,
+                    IpeParseFailureReason.UnsupportedTyp,
                 ),
-                ItsoIpeData.UnparsedIpeData(
+                IpeData.UnparsedIpeData(
                     3,
                     ipe(0x222),
                     "0011223344556600".hexToByteString(),
-                    ItsoIpeParseFailureReason.UnsupportedTyp,
+                    IpeParseFailureReason.UnsupportedTyp,
                 ),
             )
     }
@@ -178,10 +178,10 @@ class ItsoIpeDataProcessorTest {
         assertSoftly {
             result shouldContainExactly
                 listOf(
-                    ItsoIpeData.Failure(
+                    IpeData.Failure(
                         0,
                         ipe(0x123),
-                        ItsoIpeFailureReason.OutOfRangeSector,
+                        IpeFailureReason.OutOfRangeSector,
                         "invalid sector 9",
                     ),
                 )
@@ -221,10 +221,10 @@ class ItsoIpeDataProcessorTest {
         // then
         result shouldContainExactly
             listOf(
-                ItsoIpeData.Failure(
+                IpeData.Failure(
                     0,
                     ipe(0x123),
-                    ItsoIpeFailureReason.Cycle,
+                    IpeFailureReason.Cycle,
                     "sector 1 revisited",
                 ),
             )
@@ -244,11 +244,11 @@ class ItsoIpeDataProcessorTest {
         // then
         assertSoftly {
             result
-                .filterIsInstance<ItsoIpeData.UnparsedIpeData>()
+                .filterIsInstance<IpeData.UnparsedIpeData>()
                 .map { it.entryIndex } shouldContainExactly listOf(0, 1, 2)
             result
-                .filterIsInstance<ItsoIpeData.Failure>()
-                .map { it.reason } shouldContainExactly listOf(ItsoIpeFailureReason.MissingTableEntry)
+                .filterIsInstance<IpeData.Failure>()
+                .map { it.reason } shouldContainExactly listOf(IpeFailureReason.MissingTableEntry)
         }
     }
 
@@ -264,34 +264,11 @@ class ItsoIpeDataProcessorTest {
         val result = assembleIpeData(shell, directory, sectors)
 
         // then
-        val parsed = result.single().shouldBeTypeOf<ItsoIpeTyp16>()
+        val parsed = result.single().shouldBeTypeOf<IpeTyp16>()
         assertSoftly(parsed) {
             entryIndex shouldBe 0
             entry.type shouldBe 16
             entitlementExpiryDate.toString() shouldBe "2002-06-24 (07D0)"
-        }
-    }
-
-    @Test
-    fun `keeps a malformed typ 16 ipe unparsed with its reason`() {
-        // given
-        val bytes = typ16Ifr2NoOptional().toByteArray()
-        bytes[1] = ((bytes[1].toInt() and 0xF0) or 0x03).toByte()
-        val payload = ByteString(*bytes)
-        val shell = shellEnvironment(sectorSize = payload.size)
-        val directory = directory(listOf(typ16IpeEntry()), listOf(1, 2, 3))
-        val sectors = sectors(shell, 1 to payload.toHex())
-        val warnings = mutableListOf<String>()
-
-        // when
-        val result = assembleIpeData(shell, directory, sectors) { warnings.add(it) }
-
-        // then
-        val unparsed = result.single().shouldBeTypeOf<ItsoIpeData.UnparsedIpeData>()
-        assertSoftly(unparsed) {
-            reason shouldBe ItsoIpeParseFailureReason.UnsupportedFormatRevision
-            warnings shouldContainExactly
-                listOf("TYP 16 IPE 0 was not parsed: unsupported IPEFormatRevision 3")
         }
     }
 

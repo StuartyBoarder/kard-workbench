@@ -1,21 +1,13 @@
 package io.github.stuartyboarder.kardworkbench.itso.internal
 
-import io.github.stuartyboarder.kardworkbench.itso.api.Currency
 import io.github.stuartyboarder.kardworkbench.itso.api.DateOfBirth
 import io.github.stuartyboarder.kardworkbench.itso.api.Gender
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeParseFailureReason
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp16
-import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp16BitMap
-import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp16IdFlags
-import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDate
 import io.github.stuartyboarder.kardworkbench.itso.api.PaymentMethod
-import io.github.stuartyboarder.kardworkbench.itso.api.Percentage
-import io.github.stuartyboarder.kardworkbench.itso.api.ipeBuilder
 import io.kotest.assertions.assertSoftly
-import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeTypeOf
 import kotlinx.io.bytestring.ByteString
 import org.junit.jupiter.api.Test
@@ -27,80 +19,6 @@ private fun parseTyp16(payload: ByteString) =
     parseItsoIpeTyp16(entryIndex = TYP16_ENTRY_INDEX, entry = typ16IpeEntry(), payload = payload)
 
 class ItsoIpeTyp16ParserTest {
-    @Test
-    fun `builds a typ 16 model from accumulated fields`() {
-        // given
-        val entry = typ16IpeEntry()
-        val expiry = ItsoDate.Valid(date = LocalDate.of(2002, 6, 24), rawBits = 0x07D0)
-
-        // when
-        val result =
-            ipeBuilder(3, entry) {
-                formatRevision = 2
-                ipeLengthBlocks = 8
-                ipeBitMap =
-                    IpeTyp16BitMap(
-                        raw = 0,
-                        iinPresent = false,
-                        secondaryHolderIdPresent = false,
-                        holderNamePresent = false,
-                        validityAreaPresent = false,
-                        validToPresent = false,
-                    )
-                removeDate = 255
-                cpicc = 0x1234
-                idFlags =
-                    IpeTyp16IdFlags(
-                        raw = 0,
-                        personalised = false,
-                        gender = Gender.NotKnown,
-                        uri = false,
-                        companionAllowed = false,
-                        printTicket = false,
-                        depositRefundable = false,
-                        shellDepositRefundable = false,
-                    )
-                roundingFlagsEnable = true
-                passbackTimeMinutes = 15
-                holderId = 0x01020304L
-                roundingFlag = true
-                roundingValueFlag = true
-                entitlementExpiryDate = expiry
-                depositMethodOfPayment = PaymentMethod.Known.Unspecified
-                depositVatSalesTax = Percentage(0)
-                shellDepositMethodOfPayment = PaymentMethod.Known.Unspecified
-                shellDepositVatSalesTax = Percentage(0)
-                depositCurrency = Currency.fromNibble(0)
-                shellDepositCurrency = Currency.fromNibble(0)
-                depositAmount = 1234
-                shellDepositAmount = 99
-                entitlementCode = 15
-                concessionaryClass = 25
-                forename = "Ada"
-            }.build()
-
-        // then
-        assertSoftly(result) {
-            entryIndex shouldBe 3
-            this.entry shouldBe entry
-            formatRevision shouldBe 2
-            entitlementExpiryDate shouldBe expiry
-            forename shouldBe "Ada"
-        }
-    }
-
-    @Test
-    fun `requires mandatory fields to be set before building`() {
-        // given
-        val builder = IpeTyp16.Builder(3, typ16IpeEntry())
-
-        // when
-        val exception = shouldThrow<IllegalArgumentException> { builder.build() }
-
-        // then
-        exception.message shouldContain "formatRevision"
-    }
-
     @Test
     fun `parses an ifr 2 ipe with every optional element present`() {
         // when

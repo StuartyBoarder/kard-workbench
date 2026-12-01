@@ -53,7 +53,7 @@ internal fun typ16Ifr1IinAndNames(): ByteString =
     )
 
 internal fun typ16Ifr2InvalidDateOfBirth(): ByteString =
-    buildTyp16Ipe(revision = 2, bitMap = 0, idFlags = 0xCA, dob = "198A0517")
+    buildTyp16Ipe(revision = 2, bitMap = 0, idFlags = 0xCA, dob = "19800017")
 
 private data class OptionalElements(
     val secondaryHolderId: Long? = null,

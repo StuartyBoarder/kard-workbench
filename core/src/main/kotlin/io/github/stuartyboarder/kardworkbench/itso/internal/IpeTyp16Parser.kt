@@ -1,24 +1,19 @@
 package io.github.stuartyboarder.kardworkbench.itso.internal
 
 import io.github.stuartyboarder.kardworkbench.itso.api.Currency
-import io.github.stuartyboarder.kardworkbench.itso.api.DateOfBirth
 import io.github.stuartyboarder.kardworkbench.itso.api.Gender
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeParseFailureReason
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp16
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp16BitMap
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp16IdFlags
-import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDate
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.api.Language
-import io.github.stuartyboarder.kardworkbench.itso.api.PaymentMethod
-import io.github.stuartyboarder.kardworkbench.itso.api.Percentage
 import io.github.stuartyboarder.kardworkbench.util.BitReader
 import kotlinx.io.bytestring.ByteString
 
 // ITSO TS 1000-2:2025-03, clause 6.2 and Table 10, defines the common IPE Dataset header.
 // ITSO TS 1000-5:2025-03, clause 2.7 and Tables 22, 22a, 23 and 24, define TYP 16.
 private const val BLOCK_SIZE = 4
-private const val LOCATION_LENGTH = 17
 private const val HOLDER_ID_MASK = 0xFFFFFFFFL
 
 internal fun parseItsoIpeTyp16(
@@ -53,21 +48,21 @@ private fun parseItsoIpeTyp16Unchecked(
     val roundingFlagsEnable = reader.readBits(1) == 1
     reader.readBits(1) // RFU
     val passbackTimeMinutes = reader.readBits(6)
-    val dateOfBirth = readDateOfBirth(reader)
+    val dateOfBirth = reader.readDateOfBirth()
     val languageCode = reader.readBits(8)
     val language = if (idFlags.uri) null else Language.fromCode(languageCode)
     val holderId = reader.readBits(32).toLong() and HOLDER_ID_MASK
 
     val roundingFlag = reader.readBits(1) == 1
     val roundingValueFlag = reader.readBits(1) == 1
-    val entitlementStartDate = if (ipeFormatRevision == 2) decodeDate(reader) else null
-    val entitlementExpiryDate = decodeDate(reader)
+    val entitlementStartDate = if (ipeFormatRevision == 2) reader.readItsoDate() else null
+    val entitlementExpiryDate = reader.readItsoDate()
     if (ipeFormatRevision == 2) reader.readBits(2) // RFU
 
-    val depositMethodOfPayment = readPaymentMethod(reader)
-    val depositVatSalesTax = readPercentage(reader)
-    val shellDepositMethodOfPayment = readPaymentMethod(reader)
-    val shellDepositVatSalesTax = readPercentage(reader)
+    val depositMethodOfPayment = reader.readPaymentMethod()
+    val depositVatSalesTax = reader.readPercentage()
+    val shellDepositMethodOfPayment = reader.readPaymentMethod()
+    val shellDepositVatSalesTax = reader.readPercentage()
     val currencyByte = reader.readBits(8)
     val depositCurrency = Currency.fromNibble(currencyByte shr 4)
     val shellDepositCurrency = Currency.fromNibble(currencyByte and 0x0F)
@@ -78,13 +73,13 @@ private fun parseItsoIpeTyp16Unchecked(
 
     val secondaryHolderId =
         if (bitMap.secondaryHolderIdPresent) reader.readBits(32).toLong() and HOLDER_ID_MASK else null
-    val forename = if (bitMap.holderNamePresent) readName(reader) else null
-    val surname = if (bitMap.holderNamePresent) readName(reader) else null
+    val forename = if (bitMap.holderNamePresent) reader.readName() else null
+    val surname = if (bitMap.holderNamePresent) reader.readName() else null
     val halfDayOfWeek = if (bitMap.validityAreaPresent) reader.readBits(16) else null
     val validAtOrFrom =
-        if (bitMap.validityAreaPresent) readLocation(reader, "ValidAtOrFrom") else null
-    val validTo = if (bitMap.validToPresent) readLocation(reader, "ValidTo") else null
-    val iin = readPaddingAndIin(reader, dataLength, bitMap.iinPresent)
+        if (bitMap.validityAreaPresent) reader.readLocation("ValidAtOrFrom") else null
+    val validTo = if (bitMap.validToPresent) reader.readLocation("ValidTo") else null
+    val iin = reader.readPaddingAndIin(dataLength, bitMap.iinPresent)
 
     return IpeTyp16ParseResult.Success(
         ipe =
@@ -117,10 +112,8 @@ private fun parseItsoIpeTyp16Unchecked(
                 entitlementCode = entitlementCode,
                 concessionaryClass = concessionaryClass,
                 secondaryHolderId = secondaryHolderId,
-                forenameLength = forename?.length,
-                forename = forename?.value,
-                surnameLength = surname?.length,
-                surname = surname?.value,
+                forename = forename,
+                surname = surname,
                 halfDayOfWeek = halfDayOfWeek,
                 validAtOrFrom = validAtOrFrom,
                 validTo = validTo,
@@ -150,84 +143,5 @@ private fun decodeIdFlags(raw: Int) =
         depositRefundable = raw and 0x02 != 0,
         shellDepositRefundable = raw and 0x01 != 0,
     )
-
-private fun decodeDate(reader: BitReader): ItsoDate = ItsoDateDecoder.decodeDate(reader.readBits(14))
-
-private fun readDateOfBirth(reader: BitReader): DateOfBirth? {
-    val raw = reader.readHexDigits(8)
-    require(raw.all { it in '0'..'9' }) { "invalid DateOfBirth $raw" }
-    if (raw.all { it == '0' }) return null
-
-    val year = raw.substring(0, 4).toInt()
-    val month = raw.substring(4, 6).toInt()
-    val day = raw.substring(6, 8).toInt()
-    val date =
-        runCatching { java.time.LocalDate.of(year, month, day) }
-            .getOrElse { throw IllegalArgumentException("invalid DateOfBirth $raw") }
-    return DateOfBirth(year = date.year, month = date.monthValue, day = date.dayOfMonth, rawBcd = raw)
-}
-
-private fun readPaymentMethod(reader: BitReader): PaymentMethod = PaymentMethod.fromCode(reader.readBits(4))
-
-private fun readPercentage(reader: BitReader) = Percentage(reader.readBits(12))
-
-private data class Name(
-    val length: Int,
-    val value: String,
-)
-
-private fun readName(reader: BitReader): Name {
-    val length = reader.readBits(8)
-    return Name(
-        length = length,
-        value = reader.readBytes(length).toByteArray().toString(Charsets.ISO_8859_1),
-    )
-}
-
-private fun readLocation(
-    reader: BitReader,
-    label: String,
-): String {
-    require(reader.remainingBytes() >= LOCATION_LENGTH) { "$label exceeds the IPE data" }
-    return buildString { repeat(LOCATION_LENGTH) { append(reader.readHexByte()) } }
-}
-
-private fun readPaddingAndIin(
-    reader: BitReader,
-    dataLength: Int,
-    iinPresent: Boolean,
-): String? {
-    readZeroPadding(reader, if (iinPresent) dataLength - 3 else dataLength)
-    if (iinPresent) {
-        reader.seek(dataLength - 3)
-        return readIin(reader)
-    } else {
-        return null
-    }
-}
-
-private fun readZeroPadding(
-    reader: BitReader,
-    endOffset: Int,
-) {
-    while (reader.currentByteOffset() < endOffset) {
-        val offset = reader.currentByteOffset()
-        require(reader.readBits(8) == 0) { "padding byte $offset is not zero" }
-    }
-}
-
-private fun readIin(reader: BitReader): String {
-    val raw = reader.readHexDigits(6)
-    require(raw.all { it in '0'..'9' }) { "invalid IIN $raw" }
-    return raw
-}
-
-private fun BitReader.readHexDigits(count: Int): String =
-    buildString {
-        repeat(count) {
-            val digit = readBits(4)
-            append(if (digit in 0..9) ('0'.code + digit).toChar() else ('A'.code + digit - 10).toChar())
-        }
-    }
 
 private fun malformed(detail: String) = IpeTyp16ParseResult.Failure(IpeParseFailureReason.MalformedData, detail)

@@ -3,7 +3,7 @@ package io.github.stuartyboarder.kardworkbench.itso.internal
 import io.github.stuartyboarder.kardworkbench.itso.api.DateOfBirth
 import io.github.stuartyboarder.kardworkbench.itso.api.Gender
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeParseFailureReason
-import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp16
+import io.github.stuartyboarder.kardworkbench.itso.api.Name
 import io.github.stuartyboarder.kardworkbench.itso.api.PaymentMethod
 import io.kotest.assertions.assertSoftly
 import io.kotest.matchers.nulls.shouldBeNull
@@ -69,10 +69,8 @@ class ItsoIpeTyp16ParserTest {
             entitlementCode shouldBe 15
             concessionaryClass shouldBe 25
             secondaryHolderId shouldBe 0x11223344L
-            forenameLength shouldBe 3
-            forename shouldBe "Ada"
-            surnameLength shouldBe 8
-            surname shouldBe "Lovelace"
+            forename shouldBe Name(3, "Ada")
+            surname shouldBe Name(8, "Lovelace")
             halfDayOfWeek shouldBe 0x00FF
             validAtOrFrom shouldBe "0102030405060708090A0B0C0D0E0F1011"
             validTo shouldBe "0708090A0B0C0D0E0F1011121314151617"
@@ -119,10 +117,8 @@ class ItsoIpeTyp16ParserTest {
             language shouldBe null
             idFlags.gender shouldBe Gender.Female
             idFlags.uri shouldBe true
-            forenameLength shouldBe 2
-            forename shouldBe "Bo"
-            surnameLength shouldBe 1
-            surname shouldBe "B"
+            forename shouldBe Name(2, "Bo")
+            surname shouldBe Name(1, "B")
             validAtOrFrom shouldBe null
             validTo shouldBe null
             iin shouldBe "633597"
@@ -184,7 +180,7 @@ class ItsoIpeTyp16ParserTest {
         val failure = result.shouldBeTypeOf<IpeTyp16ParseResult.Failure>()
         assertSoftly(failure) {
             reason shouldBe IpeParseFailureReason.MalformedData
-            detail shouldBe "invalid DateOfBirth 198A0517"
+            detail shouldBe "invalid DateOfBirth 19800017"
         }
     }
 }

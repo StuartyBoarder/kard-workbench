@@ -183,3 +183,8 @@ sealed interface ItsoDateTime {
         override fun toString(): String = "invalid ($rawHex)"
     }
 }
+
+data class Name(
+    val length: Int,
+    val value: String,
+)

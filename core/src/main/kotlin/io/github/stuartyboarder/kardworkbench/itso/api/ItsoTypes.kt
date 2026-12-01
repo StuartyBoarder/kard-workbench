@@ -1,0 +1,185 @@
+package io.github.stuartyboarder.kardworkbench.itso.api
+
+import java.time.LocalDate
+import java.time.LocalDateTime
+
+enum class Gender {
+    NotKnown,
+    Male,
+    Female,
+    NotSpecified,
+    ;
+
+    companion object {
+        fun fromCode(code: Int): Gender =
+            when (code) {
+                0x02 -> Male
+                0x01 -> Female
+                0x03 -> NotSpecified
+                else -> NotKnown
+            }
+    }
+}
+
+sealed interface PaymentMethod {
+    val code: Int
+
+    enum class Known(
+        override val code: Int,
+    ) : PaymentMethod {
+        Unspecified(0),
+        Cash(1),
+        Cheque(2),
+        CreditDebitCard(3),
+        Iep(4),
+        Cta(5),
+        DirectDebitOffline(6),
+        Invoicing(7),
+        StoredTravelRights(8),
+        LoyaltyRedemption(9),
+        Token(10),
+        MembershipBenefit(11),
+        AutoRenew(12),
+        Warrant(13),
+        Voucher(14),
+    }
+
+    data class Unknown(
+        override val code: Int,
+    ) : PaymentMethod
+
+    companion object {
+        fun fromCode(code: Int): PaymentMethod = Known.entries.firstOrNull { it.code == code } ?: Unknown(code)
+    }
+}
+
+data class DateOfBirth(
+    val year: Int,
+    val month: Int,
+    val day: Int,
+    val rawBcd: String,
+) {
+    val localDate: LocalDate get() = LocalDate.of(year, month, day)
+}
+
+data class Language(
+    val code: Int,
+    val isoCode: String?,
+) {
+    companion object {
+        // ITSO TS 1000-5:2025-03, Annex A.24: ITSO code 1 starts the list; 0 and 187..255 are RFU.
+        private const val ISO_CODES =
+            "ab,om,aa,af,ak,sq,am,ar,hy,as,av,ae,ay,az,bm,ba,eu,be,bn,dz,bh,bi,bs,br,bg,my,km," +
+                "es,ca,ch,ce,ny,zh,za,,cv,kw,co,cr,hr,cs,da,ni,en,eo,et,ee,fo,fj,fi,fr,fy,ff,gd," +
+                "gi,lg,ka,de,ki,kl,gn,gu,ha,he,hz,hi,ho,hu,is,ig,,id,ie,ga,it,ja,jv,kn,kr,ks,kk," +
+                "ki,rw,rn,sw,kv,kg,ko,ku,kj,ky,lo,la,lv,ln,lt,ia,iu,ik,lu,lg,lb,mk,mg,ms,ml,dv," +
+                "mt,gv,mi,mr,mh,el,mo,mn,na,nv,ng,ne,nd,se,no,nb,nn,oc,oj,or,os,pi,ps,fa,pl,pt," +
+                "pa,qu,rm,ro,ru,rw,sm,sg,sa,sc,sr,sh,st,tn,sn,sd,si,sk,sl,so,nr,es,su,sw,ss,sv," +
+                "tl,ty,tg,ta,tt,te,th,bo,ti,to,ts,tr,tk,tw,ug,uk,ur,uz,ve,vi,vo,wa,cy,wo,xh,yi,yo"
+
+        private val isoCodes = ISO_CODES.split(',')
+
+        fun fromCode(code: Int): Language =
+            Language(
+                code = code,
+                isoCode = isoCodes.getOrNull(code - 1)?.takeIf { it.isNotEmpty() },
+            )
+    }
+}
+
+data class Percentage(
+    val hundredths: Int,
+)
+
+data class Currency(
+    val raw: Int,
+    val type: Type,
+    val scale: Scale,
+) {
+    enum class Type {
+        Local,
+        Global,
+        Tokens,
+        ProductOwnerTokens,
+    }
+
+    enum class Scale(
+        val multiplier: Int,
+    ) {
+        One(1),
+        Ten(10),
+        Hundred(100),
+        Thousand(1000),
+    }
+
+    companion object {
+        fun fromNibble(nibble: Int): Currency {
+            require(nibble in 0..0x0F)
+            return Currency(
+                raw = nibble,
+                type = Type.entries[nibble and 0x03],
+                scale = Scale.entries[(nibble shr 2) and 0x03],
+            )
+        }
+    }
+}
+
+/**
+ * An ITSO DATE data element, used by the shell and IPE expiry fields.
+ *
+ * ITSO TS 1000-2:2025-03, Tables 1 and 9, code these fields as 14-bit DATE values.
+ * EN 1545-1:2015 clause 6.16 defines DateStamp as days relative to 1 January
+ * 1997 (day 0), so values 1..16383 decode to 2 January 1997..9 November 2041.
+ *
+ * ITSO TS 1000-1:2025-03, Table 3, overrides zero to mean 10 November 2041 - a
+ * far-future sentinel rather than a usable expiry. That sentinel, and any value
+ * outside the 14-bit range, is represented as [Invalid] with its raw bits kept.
+ */
+sealed interface ItsoDate {
+    val rawBits: Int
+
+    val rawHex: String
+        get() = rawBits.toString(16).uppercase().padStart(4, '0')
+
+    data class Valid(
+        val date: LocalDate,
+        override val rawBits: Int,
+    ) : ItsoDate {
+        override fun toString(): String = "$date ($rawHex)"
+    }
+
+    data class Invalid(
+        override val rawBits: Int,
+    ) : ItsoDate {
+        override fun toString(): String = "invalid ($rawHex)"
+    }
+}
+
+/**
+ * An ITSO DTS (DateTimeStamp) data element, used by the directory log entry.
+ *
+ * ITSO TS 1000-2:2025-03, Table 16, codes this field as a three-byte DTS value.
+ * ITSO TS 1000-1:2025-03, clause 6 and Annex A, define DTS as a signed 24-bit
+ * count of minutes from 24 November 2028 at 20:16. Negative values use two's
+ * complement and every 24-bit value is a valid timestamp; [Invalid] is only
+ * reached if a caller supplies a value wider than 24 bits.
+ */
+sealed interface ItsoDateTime {
+    val rawBits: Int
+
+    val rawHex: String
+        get() = rawBits.toString(16).uppercase().padStart(6, '0')
+
+    data class Valid(
+        val value: LocalDateTime,
+        override val rawBits: Int,
+    ) : ItsoDateTime {
+        override fun toString(): String = "$value ($rawHex)"
+    }
+
+    data class Invalid(
+        override val rawBits: Int,
+    ) : ItsoDateTime {
+        override fun toString(): String = "invalid ($rawHex)"
+    }
+}

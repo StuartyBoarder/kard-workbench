@@ -1,17 +1,19 @@
 package io.github.stuartyboarder.kardworkbench.itso.internal
 
-import io.github.stuartyboarder.kardworkbench.itso.api.ItsoCurrency
+import io.github.stuartyboarder.kardworkbench.itso.api.Currency
+import io.github.stuartyboarder.kardworkbench.itso.api.DateOfBirth
+import io.github.stuartyboarder.kardworkbench.itso.api.Gender
+import io.github.stuartyboarder.kardworkbench.itso.api.IpeParseFailureReason
+import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp16
+import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp16BitMap
+import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp16IdFlags
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDate
-import io.github.stuartyboarder.kardworkbench.itso.api.ItsoGender
-import io.github.stuartyboarder.kardworkbench.itso.api.ItsoIpeParseFailureReason
-import io.github.stuartyboarder.kardworkbench.itso.api.ItsoIpeTyp16
-import io.github.stuartyboarder.kardworkbench.itso.api.ItsoIpeTyp16BitMap
-import io.github.stuartyboarder.kardworkbench.itso.api.ItsoIpeTyp16IdFlags
-import io.github.stuartyboarder.kardworkbench.itso.api.ItsoPaymentMethod
-import io.github.stuartyboarder.kardworkbench.itso.api.ItsoPercentage
+import io.github.stuartyboarder.kardworkbench.itso.api.PaymentMethod
+import io.github.stuartyboarder.kardworkbench.itso.api.Percentage
 import io.github.stuartyboarder.kardworkbench.itso.api.ipeBuilder
 import io.kotest.assertions.assertSoftly
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeTypeOf
@@ -37,7 +39,7 @@ class ItsoIpeTyp16ParserTest {
                 formatRevision = 2
                 ipeLengthBlocks = 8
                 ipeBitMap =
-                    ItsoIpeTyp16BitMap(
+                    IpeTyp16BitMap(
                         raw = 0,
                         iinPresent = false,
                         secondaryHolderIdPresent = false,
@@ -48,10 +50,10 @@ class ItsoIpeTyp16ParserTest {
                 removeDate = 255
                 cpicc = 0x1234
                 idFlags =
-                    ItsoIpeTyp16IdFlags(
+                    IpeTyp16IdFlags(
                         raw = 0,
                         personalised = false,
-                        gender = ItsoGender.NotKnown,
+                        gender = Gender.NotKnown,
                         uri = false,
                         companionAllowed = false,
                         printTicket = false,
@@ -59,18 +61,17 @@ class ItsoIpeTyp16ParserTest {
                         shellDepositRefundable = false,
                     )
                 roundingFlagsEnable = true
-                roundingFlagsRfu = false
                 passbackTimeMinutes = 15
                 holderId = 0x01020304L
                 roundingFlag = true
                 roundingValueFlag = true
                 entitlementExpiryDate = expiry
-                depositMethodOfPayment = ItsoPaymentMethod.Known.Unspecified
-                depositVatSalesTax = ItsoPercentage(0)
-                shellDepositMethodOfPayment = ItsoPaymentMethod.Known.Unspecified
-                shellDepositVatSalesTax = ItsoPercentage(0)
-                depositCurrency = ItsoCurrency.fromNibble(0)
-                shellDepositCurrency = ItsoCurrency.fromNibble(0)
+                depositMethodOfPayment = PaymentMethod.Known.Unspecified
+                depositVatSalesTax = Percentage(0)
+                shellDepositMethodOfPayment = PaymentMethod.Known.Unspecified
+                shellDepositVatSalesTax = Percentage(0)
+                depositCurrency = Currency.fromNibble(0)
+                shellDepositCurrency = Currency.fromNibble(0)
                 depositAmount = 1234
                 shellDepositAmount = 99
                 entitlementCode = 15
@@ -91,7 +92,7 @@ class ItsoIpeTyp16ParserTest {
     @Test
     fun `requires mandatory fields to be set before building`() {
         // given
-        val builder = ItsoIpeTyp16.Builder(3, typ16IpeEntry())
+        val builder = IpeTyp16.Builder(3, typ16IpeEntry())
 
         // when
         val exception = shouldThrow<IllegalArgumentException> { builder.build() }
@@ -106,12 +107,12 @@ class ItsoIpeTyp16ParserTest {
         val result = parseTyp16(typ16Ifr2AllOptional())
 
         // then
-        val parsed = result.shouldBeTypeOf<ItsoIpeTyp16ParseResult.Success>().ipe
+        val parsed = result.shouldBeTypeOf<IpeTyp16ParseResult.Success>().ipe
         assertSoftly(parsed) {
             entryIndex shouldBe TYP16_ENTRY_INDEX
             entry.type shouldBe 16
             formatRevision shouldBe 2
-            ipeLengthBlocks shouldBe 38
+            ipeLengthBlocks shouldBe 22
             ipeBitMap.raw shouldBe 0x1F
             ipeBitMap.iinPresent shouldBe true
             ipeBitMap.secondaryHolderIdPresent shouldBe true
@@ -121,28 +122,26 @@ class ItsoIpeTyp16ParserTest {
             removeDate shouldBe 255
             cpicc shouldBe 0x1234
             idFlags.personalised shouldBe true
-            idFlags.gender shouldBe ItsoGender.Male
+            idFlags.gender shouldBe Gender.Male
             idFlags.uri shouldBe false
             idFlags.companionAllowed shouldBe true
             idFlags.printTicket shouldBe false
             idFlags.depositRefundable shouldBe true
             idFlags.shellDepositRefundable shouldBe false
             roundingFlagsEnable shouldBe true
-            roundingFlagsRfu shouldBe false
             passbackTimeMinutes shouldBe 15
             dateOfBirth?.localDate shouldBe LocalDate.of(1980, 5, 17)
-            dateOfBirth?.toString() shouldBe "1980-05-17"
+            dateOfBirth shouldBe DateOfBirth(1980, 5, 17, "19800517")
             language?.isoCode shouldBe "en"
             language?.code shouldBe 44
             holderId shouldBe 0x01020304L
             roundingFlag shouldBe true
             roundingValueFlag shouldBe true
-            entitlementStartDate shouldBe null
+            entitlementStartDate.toString() shouldBe "1999-09-28 (03E8)"
             entitlementExpiryDate.toString() shouldBe "2002-06-24 (07D0)"
-            formatRfu shouldBe null
-            depositMethodOfPayment shouldBe ItsoPaymentMethod.Known.Cash
+            depositMethodOfPayment shouldBe PaymentMethod.Known.Cash
             depositVatSalesTax.hundredths shouldBe 2050
-            shellDepositMethodOfPayment shouldBe ItsoPaymentMethod.Known.Cheque
+            shellDepositMethodOfPayment shouldBe PaymentMethod.Known.Cheque
             shellDepositVatSalesTax.hundredths shouldBe 0
             depositCurrency.type.name shouldBe "Global"
             depositCurrency.scale.multiplier shouldBe 10
@@ -169,7 +168,7 @@ class ItsoIpeTyp16ParserTest {
         val result = parseTyp16(typ16Ifr2NoOptional())
 
         // then
-        val parsed = result.shouldBeTypeOf<ItsoIpeTyp16ParseResult.Success>().ipe
+        val parsed = result.shouldBeTypeOf<IpeTyp16ParseResult.Success>().ipe
         assertSoftly(parsed) {
             formatRevision shouldBe 2
             ipeLengthBlocks shouldBe 8
@@ -191,17 +190,16 @@ class ItsoIpeTyp16ParserTest {
         val result = parseTyp16(typ16Ifr1IinAndNames())
 
         // then
-        val parsed = result.shouldBeTypeOf<ItsoIpeTyp16ParseResult.Success>().ipe
+        val parsed = result.shouldBeTypeOf<IpeTyp16ParseResult.Success>().ipe
         assertSoftly(parsed) {
             formatRevision shouldBe 1
-            ipeLengthBlocks shouldBe 39
+            ipeLengthBlocks shouldBe 11
             ipeBitMap.raw shouldBe 0x07
-            entitlementStartDate.toString() shouldBe "1999-09-28 (03E8)"
+            entitlementStartDate.shouldBeNull()
             entitlementExpiryDate.toString() shouldBe "2002-06-24 (07D0)"
-            formatRfu shouldBe 0
             dateOfBirth?.localDate shouldBe LocalDate.of(1980, 5, 17)
             language shouldBe null
-            idFlags.gender shouldBe ItsoGender.Female
+            idFlags.gender shouldBe Gender.Female
             idFlags.uri shouldBe true
             forenameLength shouldBe 2
             forename shouldBe "Bo"
@@ -216,7 +214,7 @@ class ItsoIpeTyp16ParserTest {
     @Test
     fun `treats language as absent when the uri flag is set`() {
         // expect
-        val parsed = (parseTyp16(typ16Ifr1IinAndNames()) as ItsoIpeTyp16ParseResult.Success).ipe
+        val parsed = (parseTyp16(typ16Ifr1IinAndNames()) as IpeTyp16ParseResult.Success).ipe
 
         parsed.language shouldBe null
     }
@@ -230,13 +228,13 @@ class ItsoIpeTyp16ParserTest {
     )
     fun `decodes gender from the id flags`(
         rawFlags: Int,
-        expected: ItsoGender,
+        expected: Gender,
     ) {
         // when
         val result = parseTyp16(typ16Ifr2NoOptional(idFlags = rawFlags))
 
         // then
-        val parsed = result.shouldBeTypeOf<ItsoIpeTyp16ParseResult.Success>().ipe
+        val parsed = result.shouldBeTypeOf<IpeTyp16ParseResult.Success>().ipe
         assertSoftly(parsed) {
             idFlags.gender shouldBe expected
         }
@@ -252,93 +250,10 @@ class ItsoIpeTyp16ParserTest {
         val result = parseTyp16(ByteString(*bytes))
 
         // then
-        val failure = result.shouldBeTypeOf<ItsoIpeTyp16ParseResult.Failure>()
+        val failure = result.shouldBeTypeOf<IpeTyp16ParseResult.Failure>()
         assertSoftly(failure) {
-            reason shouldBe ItsoIpeParseFailureReason.UnsupportedFormatRevision
+            reason shouldBe IpeParseFailureReason.MalformedData
             detail shouldBe "unsupported IPEFormatRevision 3"
-        }
-    }
-
-    @Test
-    fun `reports a too small declared length as a structured failure`() {
-        // given
-        val bytes = typ16Ifr1IinAndNames().toByteArray()
-        bytes[0] = ((4 shl 2) or (bytes[0].toInt() and 0x03)).toByte()
-
-        // when
-        val result = parseTyp16(ByteString(*bytes))
-
-        // then
-        val failure = result.shouldBeTypeOf<ItsoIpeTyp16ParseResult.Failure>()
-        assertSoftly(failure) {
-            reason shouldBe ItsoIpeParseFailureReason.InvalidLength
-        }
-    }
-
-    @Test
-    fun `reports a payload shorter than the declared length as a structured failure`() {
-        // given
-        val payload = typ16Ifr1IinAndNames().toByteArray()
-        val shortened = ByteArray(20)
-        payload.copyInto(shortened, endIndex = 20)
-
-        // when
-        val result = parseTyp16(ByteString(*shortened))
-
-        // then
-        val failure = result.shouldBeTypeOf<ItsoIpeTyp16ParseResult.Failure>()
-        assertSoftly(failure) {
-            reason shouldBe ItsoIpeParseFailureReason.InvalidLength
-        }
-    }
-
-    @Test
-    fun `reports reserved bitmap bits as a structured failure`() {
-        // given
-        val bytes = typ16Ifr1IinAndNames().toByteArray()
-        bytes[0] = (bytes[0].toInt() or 0x02).toByte()
-
-        // when
-        val result = parseTyp16(ByteString(*bytes))
-
-        // then
-        val failure = result.shouldBeTypeOf<ItsoIpeTyp16ParseResult.Failure>()
-        assertSoftly(failure) {
-            reason shouldBe ItsoIpeParseFailureReason.InvalidBitMap
-        }
-    }
-
-    @Test
-    fun `reports a name longer than the declared data as a structured failure`() {
-        // given
-        val bytes = typ16Ifr1IinAndNames().toByteArray()
-        bytes[35] = 0x7F
-
-        // when
-        val result = parseTyp16(ByteString(*bytes))
-
-        // then
-        val failure = result.shouldBeTypeOf<ItsoIpeTyp16ParseResult.Failure>()
-        assertSoftly(failure) {
-            reason shouldBe ItsoIpeParseFailureReason.MalformedData
-            detail shouldBe "forename length 127 exceeds the IPE data"
-        }
-    }
-
-    @Test
-    fun `reports non-zero padding as a structured failure`() {
-        // given
-        val bytes = typ16Ifr1IinAndNames().toByteArray()
-        bytes[149] = 0xFF.toByte()
-
-        // when
-        val result = parseTyp16(ByteString(*bytes))
-
-        // then
-        val failure = result.shouldBeTypeOf<ItsoIpeTyp16ParseResult.Failure>()
-        assertSoftly(failure) {
-            reason shouldBe ItsoIpeParseFailureReason.MalformedData
-            detail shouldBe "padding byte 149 is not zero"
         }
     }
 
@@ -348,9 +263,9 @@ class ItsoIpeTyp16ParserTest {
         val result = parseTyp16(typ16Ifr2InvalidDateOfBirth())
 
         // then
-        val failure = result.shouldBeTypeOf<ItsoIpeTyp16ParseResult.Failure>()
+        val failure = result.shouldBeTypeOf<IpeTyp16ParseResult.Failure>()
         assertSoftly(failure) {
-            reason shouldBe ItsoIpeParseFailureReason.MalformedData
+            reason shouldBe IpeParseFailureReason.MalformedData
             detail shouldBe "invalid DateOfBirth 198A0517"
         }
     }

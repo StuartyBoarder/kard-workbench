@@ -13,7 +13,7 @@ internal fun typ16IpeEntry() =
         oid = 0x123,
         type = 16,
         subType = 5,
-        valueGroupPresent = true,
+        valueGroupPresent = false,
         iinInIpeDataset = false,
         expiryDate = ItsoDate.Valid(date = LocalDate.of(2002, 6, 24), rawBits = 0x07D0),
     )
@@ -22,7 +22,6 @@ internal fun typ16Ifr2AllOptional(): ByteString =
     buildTyp16Ipe(
         revision = 2,
         bitMap = 0x1F,
-        countWithoutPadding = 152,
         idFlags = 0xCA,
         optional =
             OptionalElements(
@@ -37,13 +36,12 @@ internal fun typ16Ifr2AllOptional(): ByteString =
     )
 
 internal fun typ16Ifr2NoOptional(idFlags: Int = 0xCA): ByteString =
-    buildTyp16Ipe(revision = 2, bitMap = 0, countWithoutPadding = 29, idFlags = idFlags)
+    buildTyp16Ipe(revision = 2, bitMap = 0, idFlags = idFlags)
 
 internal fun typ16Ifr1IinAndNames(): ByteString =
     buildTyp16Ipe(
         revision = 1,
         bitMap = 0x07,
-        countWithoutPadding = 154,
         idFlags = 0x30,
         optional =
             OptionalElements(
@@ -55,7 +53,7 @@ internal fun typ16Ifr1IinAndNames(): ByteString =
     )
 
 internal fun typ16Ifr2InvalidDateOfBirth(): ByteString =
-    buildTyp16Ipe(revision = 2, bitMap = 0, countWithoutPadding = 29, idFlags = 0xCA, dob = "198A0517")
+    buildTyp16Ipe(revision = 2, bitMap = 0, idFlags = 0xCA, dob = "198A0517")
 
 private data class OptionalElements(
     val secondaryHolderId: Long? = null,
@@ -70,158 +68,118 @@ private data class OptionalElements(
 private fun buildTyp16Ipe(
     revision: Int,
     bitMap: Int,
-    countWithoutPadding: Int,
     idFlags: Int,
     dob: String = "19800517",
     optional: OptionalElements = OptionalElements(),
 ): ByteString {
-    val totalLength = (countWithoutPadding + 3) / 4 * 4
     val builder =
-        typ16FieldBuilder(totalLength) {
-            bitsAt(bitOffset = 0, value = totalLength / 4, count = 6)
-            bitsAt(bitOffset = 6, value = bitMap, count = 6)
-            bitsAt(bitOffset = 12, value = revision, count = 4)
+        typ16FieldBuilder {
+            appendBits(value = 0, count = 6) // Placeholder
+            appendBits(value = bitMap, count = 6)
+            appendBits(value = revision, count = 4)
 
-            byteAt(2, 0xFF) // RemoveDate
-            bytesAt(3, 0x12, 0x34) // CPICC
-            byteAt(5, idFlags) // IDFlags
-            bitsAt(48, 1, 1) // RoundingFlagsEnable
-            bitsAt(49, 0, 1) // RFU
-            bitsAt(50, 15, 6) // PassbackTime
-            hexAt(7, dob) // DateOfBirth
-            byteAt(11, 44) // Language
-            bytesAt(12, 0x01, 0x02, 0x03, 0x04) // HolderID
-            bitsAt(128, 1, 1) // RoundingFlag
-            bitsAt(129, 1, 1) // RoundingValueFlag
+            appendByte(0xFF) // RemoveDate
+            appendBytes(0x12, 0x34) // CPICC
+            appendByte(idFlags) // IDFlags
+            appendBits(1, 1) // RoundingFlagsEnable
+            appendBits(0, 1) // RFU
+            appendBits(15, 6) // PassbackTime
+            appendHex(dob) // DateOfBirth
+            appendByte(44) // Language
+            appendBytes(0x01, 0x02, 0x03, 0x04) // HolderID
+            appendBits(1, 1) // RoundingFlag
+            appendBits(1, 1) // RoundingValueFlag
 
             if (revision == 1) {
-                bitsAt(130, 1000, 14) // EntitlementStartDate
-                bitsAt(144, 2000, 14) // EntitlementExpiryDate
-                bitsAt(158, 0, 2) // RFU
+                appendBits(2000, 14) // EntitlementExpiryDate
             } else {
-                bitsAt(130, 2000, 14) // EntitlementExpiryDate
+                appendBits(1000, 14) // EntitlementStartDate
+                appendBits(2000, 14) // EntitlementExpiryDate
+                appendBits(0, 2) // RFU
             }
 
-            val depositOffset = if (revision == 1) 20 else 18
-            depositFields(depositOffset)
+            depositFields()
 
-            val offsets =
-                if (revision == 1) {
-                    Typ16Offsets(
-                        secondaryHolderId = 31,
-                        forenameLength = 35,
-                        forename = 36,
-                        surnameLength = 75,
-                        surname = 76,
-                        halfDayOfWeek = 115,
-                        validAtOrFrom = 117,
-                        validTo = 134,
-                        iin = 151,
-                    )
-                } else {
-                    Typ16Offsets(
-                        secondaryHolderId = 29,
-                        forenameLength = 33,
-                        forename = 34,
-                        surnameLength = 73,
-                        surname = 74,
-                        halfDayOfWeek = 113,
-                        validAtOrFrom = 115,
-                        validTo = 132,
-                        iin = 149,
-                    )
-                }
+            optional.secondaryHolderId?.let { appendWord(it) }
+            optional.forename?.let { nameField(it) }
+            optional.surname?.let { nameField(it) }
+            optional.halfDayOfWeek?.let { appendBytes(it shr 8, it and 0xFF) }
+            optional.validAtOrFrom?.let { appendHex(it) }
+            optional.validTo?.let { appendHex(it) }
 
-            optional.secondaryHolderId?.let { wordAt(offsets.secondaryHolderId, it) }
-            optional.forename?.let { namedField(offsets.forenameLength, offsets.forename, it) }
-            optional.surname?.let { namedField(offsets.surnameLength, offsets.surname, it) }
-            optional.halfDayOfWeek?.let { bytesAt(offsets.halfDayOfWeek, it shr 8, it and 0xFF) }
-            optional.validAtOrFrom?.let { hexAt(offsets.validAtOrFrom, it) }
-            optional.validTo?.let { hexAt(offsets.validTo, it) }
-            optional.iin?.let { hexAt(offsets.iin, it) }
+            val bodyBytes = (bitOffset + 7) / 8
+            val unpaddedBytes = bodyBytes + if (optional.iin != null) 3 else 0
+            val totalBytes = (unpaddedBytes + 3) / 4 * 4
+            this.bitOffset = (totalBytes - 3) * 8
+
+            optional.iin?.let { appendHex(it) }
+
+            val ipeLength = totalBytes / 4
+            writeBitsAt(targetBitOffset = 0, value = ipeLength, count = 6)
         }
 
-    return ByteString(*builder.bytes)
+    return ByteString(builder.bytes)
 }
 
-private fun typ16FieldBuilder(
-    size: Int,
-    configure: Typ16FieldBuilder.() -> Unit,
-): Typ16FieldBuilder = Typ16FieldBuilder(ByteArray(size)).apply(configure)
+private fun typ16FieldBuilder(configure: Typ16FieldBuilder.() -> Unit): Typ16FieldBuilder =
+    Typ16FieldBuilder(ByteArray(1024)).apply(configure)
 
-private data class Typ16Offsets(
-    val secondaryHolderId: Int,
-    val forenameLength: Int,
-    val forename: Int,
-    val surnameLength: Int,
-    val surname: Int,
-    val halfDayOfWeek: Int,
-    val validAtOrFrom: Int,
-    val validTo: Int,
-    val iin: Int,
-)
-
-private fun Typ16FieldBuilder.depositFields(offset: Int) {
-    bitsAt(offset * 8, 1, 4) // DepositMethodOfPayment: cash
-    bitsAt(offset * 8 + 4, 2050, 12) // DepositVATSalesTax: 20.50%
-    bitsAt((offset + 2) * 8, 2, 4) // ShellDepositMethodOfPayment: cheque
-    bitsAt((offset + 2) * 8 + 4, 0, 12) // ShellDepositVATSalesTax
-    byteAt(offset + 4, 0x50) // DepositCurrencyCode global x10, ShellDepositCode local x1
-    bytesAt(offset + 5, 0x04, 0xD2) // DepositAmount
-    bytesAt(offset + 7, 0x00, 0x63) // ShellDeposit
-    byteAt(offset + 9, 0x0F) // EntitlementCode
-    byteAt(offset + 10, 0x19) // ConcessionaryClass
+private fun Typ16FieldBuilder.depositFields() {
+    appendBits(1, 4) // DepositMethodOfPayment: cash
+    appendBits(2050, 12) // DepositVATSalesTax: 20.50%
+    appendBits(2, 4) // ShellDepositMethodOfPayment: cheque
+    appendBits(0, 12) // ShellDepositVATSalesTax
+    appendByte(0x50) // DepositCurrencyCode global x10, ShellDepositCode local x1
+    appendBytes(0x04, 0xD2) // DepositAmount
+    appendBytes(0x00, 0x63) // ShellDeposit
+    appendByte(0x0F) // EntitlementCode
+    appendByte(0x19) // ConcessionaryClass
 }
 
-private fun Typ16FieldBuilder.namedField(
-    lengthOffset: Int,
-    valueOffset: Int,
-    value: String,
-) {
-    require(value.length <= 39)
-    byteAt(lengthOffset, value.length)
-    value.forEachIndexed { index, character -> byteAt(valueOffset + index, character.code) }
+private fun Typ16FieldBuilder.nameField(value: String) {
+    appendByte(value.length)
+    value.forEach { character -> appendByte(character.code) }
 }
 
 private class Typ16FieldBuilder(
     val bytes: ByteArray,
 ) {
-    fun byteAt(
-        offset: Int,
-        value: Int,
-    ) {
-        require(offset in bytes.indices)
-        bytes[offset] = value.toByte()
+    var bitOffset = 0
+
+    fun appendByte(value: Int) {
+        bytes[bitOffset / 8] = value.toByte()
+        bitOffset += 8
     }
 
-    fun bytesAt(
-        offset: Int,
-        vararg values: Int,
-    ) = values.forEachIndexed { index, value -> byteAt(offset + index, value) }
+    fun appendBytes(vararg values: Int) = values.forEach { value -> appendByte(value) }
 
-    fun wordAt(
-        offset: Int,
-        value: Long,
-    ) = bytesAt(offset, (value shr 24).toInt(), (value shr 16).toInt(), (value shr 8).toInt(), value.toInt())
+    fun appendWord(value: Long) =
+        appendBytes((value shr 24).toInt(), (value shr 16).toInt(), (value shr 8).toInt(), value.toInt())
 
-    fun hexAt(
-        offset: Int,
-        value: String,
-    ) = value.chunked(2).forEachIndexed { index, byte -> byteAt(offset + index, byte.toInt(16)) }
+    fun appendHex(value: String) = value.chunked(2).forEach { byte -> appendByte(byte.toInt(16)) }
 
-    fun bitsAt(
-        bitOffset: Int,
+    fun appendBits(
+        value: Int,
+        count: Int,
+    ) {
+        writeBitsAt(bitOffset, value, count)
+        bitOffset += count
+    }
+
+    fun writeBitsAt(
+        targetBitOffset: Int,
         value: Int,
         count: Int,
     ) {
         require(value in 0 until (1 shl count))
         repeat(count) { index ->
-            val bitIndex = bitOffset + index
+            val bitIndex = targetBitOffset + index
+            val byteIndex = bitIndex / 8
             val mask = 1 shl (7 - bitIndex % 8)
             if ((value shr (count - 1 - index)) and 1 == 1) {
-                bytes[bitIndex / 8] = (bytes[bitIndex / 8].toInt() or mask).toByte()
+                bytes[byteIndex] = (bytes[byteIndex].toInt() or mask).toByte()
             } else {
-                bytes[bitIndex / 8] = (bytes[bitIndex / 8].toInt() and mask.inv()).toByte()
+                bytes[byteIndex] = (bytes[byteIndex].toInt() and mask.inv()).toByte()
             }
         }
     }

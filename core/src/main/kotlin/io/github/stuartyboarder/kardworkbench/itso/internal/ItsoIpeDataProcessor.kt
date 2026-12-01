@@ -1,10 +1,10 @@
 package io.github.stuartyboarder.kardworkbench.itso.internal
 
+import io.github.stuartyboarder.kardworkbench.itso.api.IpeData
+import io.github.stuartyboarder.kardworkbench.itso.api.IpeFailureReason
+import io.github.stuartyboarder.kardworkbench.itso.api.IpeParseFailureReason
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryDataGroup
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
-import io.github.stuartyboarder.kardworkbench.itso.api.ItsoIpeData
-import io.github.stuartyboarder.kardworkbench.itso.api.ItsoIpeFailureReason
-import io.github.stuartyboarder.kardworkbench.itso.api.ItsoIpeParseFailureReason
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoShellEnvironmentDataGroup
 import kotlinx.io.bytestring.ByteString
 import kotlinx.io.bytestring.ByteStringBuilder
@@ -25,17 +25,17 @@ internal fun assembleIpeData(
     directory: ItsoDirectoryDataGroup,
     sectors: List<ByteString>,
     logWarning: (String) -> Unit = {},
-): List<ItsoIpeData> {
-    val ipes = mutableListOf<ItsoIpeData>()
+): List<IpeData> {
+    val ipes = mutableListOf<IpeData>()
 
     fun failure(
         entryIndex: Int,
         entry: ItsoDirectoryEntry.Ipe,
-        reason: ItsoIpeFailureReason,
+        reason: IpeFailureReason,
         detail: String,
-    ): ItsoIpeData.Failure {
+    ): IpeData.Failure {
         logWarning("ITSO IPE entry $entryIndex: $detail")
-        return ItsoIpeData.Failure(entryIndex, entry, reason, detail)
+        return IpeData.Failure(entryIndex, entry, reason, detail)
     }
 
     val dataSectorCount = shellEnvironment.sectorCount - RESERVED_SECTORS
@@ -52,7 +52,7 @@ internal fun assembleIpeData(
                 failure(
                     entryIndex,
                     entry,
-                    ItsoIpeFailureReason.MissingTableEntry,
+                    IpeFailureReason.MissingTableEntry,
                     "no SCT entry for sector $startSector",
                 ),
             )
@@ -73,7 +73,7 @@ internal fun assembleIpeData(
                     failure(
                         entryIndex,
                         entry,
-                        ItsoIpeFailureReason.OutOfRangeSector,
+                        IpeFailureReason.OutOfRangeSector,
                         "invalid sector $sectorNumber",
                     ),
                 )
@@ -81,7 +81,7 @@ internal fun assembleIpeData(
             }
             if (sectorNumber in visited) {
                 ipes.add(
-                    failure(entryIndex, entry, ItsoIpeFailureReason.Cycle, "sector $sectorNumber revisited"),
+                    failure(entryIndex, entry, IpeFailureReason.Cycle, "sector $sectorNumber revisited"),
                 )
                 return@forEachIndexed
             }
@@ -98,7 +98,7 @@ internal fun assembleIpeData(
                         failure(
                             entryIndex,
                             entry,
-                            ItsoIpeFailureReason.OutOfRangeSector,
+                            IpeFailureReason.OutOfRangeSector,
                             "invalid sector $link",
                         ),
                     )
@@ -106,7 +106,7 @@ internal fun assembleIpeData(
                 }
                 in visited -> {
                     ipes.add(
-                        failure(entryIndex, entry, ItsoIpeFailureReason.Cycle, "sector $link revisited"),
+                        failure(entryIndex, entry, IpeFailureReason.Cycle, "sector $link revisited"),
                     )
                     return@forEachIndexed
                 }
@@ -122,34 +122,49 @@ internal fun assembleIpeData(
     return ipes
 }
 
-// Only TYP 16 has a typed parser; every other TYP keeps its raw payload. A TYP 16 that cannot
-// be parsed is also returned as unparsed data so callers still see the original bytes.
+// TYP 14 and TYP 16 have typed parsers; every other TYP keeps its raw payload. A typed IPE that
+// cannot be parsed is also returned as unparsed data so callers still see the original bytes.
 internal fun parseIpeData(
     entryIndex: Int,
     entry: ItsoDirectoryEntry.Ipe,
     payload: ByteString,
     logWarning: (String) -> Unit,
-): ItsoIpeData {
-    if (entry.type != 16) {
-        return ItsoIpeData.UnparsedIpeData(
-            entryIndex = entryIndex,
-            entry = entry,
-            payload = payload,
-            reason = ItsoIpeParseFailureReason.UnsupportedTyp,
-        )
-    }
-    return when (val parsed = parseItsoIpeTyp16(entryIndex, entry, payload)) {
-        is ItsoIpeTyp16ParseResult.Success -> {
-            parsed.ipe
+): IpeData =
+    when (entry.type) {
+        16 -> {
+            when (val parsed = parseItsoIpeTyp16(entryIndex, entry, payload)) {
+                is IpeTyp16ParseResult.Success -> {
+                    parsed.ipe
+                }
+                is IpeTyp16ParseResult.Failure -> {
+                    unparsedTypedIpe(entryIndex, entry, payload, logWarning, 16, parsed.reason, parsed.detail)
+                }
+            }
         }
-        is ItsoIpeTyp16ParseResult.Failure -> {
-            logWarning("TYP 16 IPE $entryIndex was not parsed: ${parsed.detail}")
-            ItsoIpeData.UnparsedIpeData(
+        else -> {
+            IpeData.UnparsedIpeData(
                 entryIndex = entryIndex,
                 entry = entry,
                 payload = payload,
-                reason = parsed.reason,
+                reason = IpeParseFailureReason.UnsupportedTyp,
             )
         }
     }
+
+private fun unparsedTypedIpe(
+    entryIndex: Int,
+    entry: ItsoDirectoryEntry.Ipe,
+    payload: ByteString,
+    logWarning: (String) -> Unit,
+    typ: Int,
+    reason: IpeParseFailureReason,
+    detail: String,
+): IpeData {
+    logWarning("TYP $typ IPE $entryIndex was not parsed: $detail")
+    return IpeData.UnparsedIpeData(
+        entryIndex = entryIndex,
+        entry = entry,
+        payload = payload,
+        reason = reason,
+    )
 }

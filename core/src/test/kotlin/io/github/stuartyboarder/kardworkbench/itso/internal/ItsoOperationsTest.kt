@@ -5,11 +5,11 @@ import io.github.stuartyboarder.kardworkbench.api.ReaderMode
 import io.github.stuartyboarder.kardworkbench.api.types.StatusWord
 import io.github.stuartyboarder.kardworkbench.internal.KardReaderLogFake
 import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryInstanceId
+import io.github.stuartyboarder.kardworkbench.itso.api.IpeData
+import io.github.stuartyboarder.kardworkbench.itso.api.IpeParseFailureReason
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDate
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryDataGroup
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
-import io.github.stuartyboarder.kardworkbench.itso.api.ItsoIpeData
-import io.github.stuartyboarder.kardworkbench.itso.api.ItsoIpeParseFailureReason
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoOperations
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
 import io.github.stuartyboarder.kardworkbench.reader.internal.APDU
@@ -606,7 +606,7 @@ class ItsoOperationsTest {
 
         private fun simulatedIpes() =
             listOf(
-                ItsoIpeData.UnparsedIpeData(
+                IpeData.UnparsedIpeData(
                     entryIndex = 0,
                     entry = expectedIpeEntry(),
                     payload =
@@ -614,9 +614,9 @@ class ItsoOperationsTest {
                             "404102030405060708090A0B0C0D0E0F101112131415161718191A1B1C1D1E1F20212223" +
                                 "204122232425262728292A2B2C2D2E2F303132333435363738393A3B3C3D3E3F40414243"
                         ).hexToByteString(),
-                    reason = ItsoIpeParseFailureReason.UnsupportedTyp,
+                    reason = IpeParseFailureReason.UnsupportedTyp,
                 ),
-                ItsoIpeData.UnparsedIpeData(
+                IpeData.UnparsedIpeData(
                     entryIndex = 1,
                     entry =
                         ItsoDirectoryEntry.Ipe(
@@ -634,9 +634,9 @@ class ItsoOperationsTest {
                             "404142434445464748494A4B4C4D4E4F505152535455565758595A5B5C5D5E5F60616263" +
                                 "604162636465666768696A6B6C6D6E6F707172737475767778797A7B7C7D7E7F80818283"
                         ).hexToByteString(),
-                    reason = ItsoIpeParseFailureReason.UnsupportedTyp,
+                    reason = IpeParseFailureReason.UnsupportedTyp,
                 ),
-                ItsoIpeData.UnparsedIpeData(
+                IpeData.UnparsedIpeData(
                     entryIndex = 2,
                     entry =
                         ItsoDirectoryEntry.Ipe(
@@ -652,16 +652,16 @@ class ItsoOperationsTest {
                     payload =
                         "204182838485868788898A8B8C8D8E8F909192939495969798999A9B9C9D9E9FA0A1A2A3"
                             .hexToByteString(),
-                    reason = ItsoIpeParseFailureReason.UnsupportedTyp,
+                    reason = IpeParseFailureReason.UnsupportedTyp,
                 ),
             )
 
         private fun expectedIpe() =
-            ItsoIpeData.UnparsedIpeData(
+            IpeData.UnparsedIpeData(
                 entryIndex = 0,
                 entry = expectedIpeEntry(),
                 payload = "AABBCCDDEEFF0000".hexToByteString(),
-                reason = ItsoIpeParseFailureReason.UnsupportedTyp,
+                reason = IpeParseFailureReason.UnsupportedTyp,
             )
 
         private fun expectedIpeEntry() =

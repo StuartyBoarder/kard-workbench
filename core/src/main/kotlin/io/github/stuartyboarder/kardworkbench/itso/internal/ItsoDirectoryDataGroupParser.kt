@@ -4,6 +4,7 @@ import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryInstanceId
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryDataGroup
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoShellEnvironmentDataGroup
+import io.github.stuartyboarder.kardworkbench.util.BitReader
 import io.github.stuartyboarder.kardworkbench.util.toPaddedHex
 import kotlinx.io.bytestring.ByteString
 import kotlinx.io.bytestring.indices

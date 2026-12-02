@@ -9,7 +9,7 @@ internal fun parseIpeTyp23(
     entryIndex: Int,
     entry: ItsoDirectoryEntry.Ipe,
     payload: ByteString,
-): IpeParseResult {
+): IpeTyp23 {
     val reader = BitReader(payload)
 
     val header = reader.readIpeHeader()
@@ -59,17 +59,15 @@ internal fun parseIpeTyp23(
             null
         }
 
-    return IpeParseResult.Success(
-        IpeTyp23(
-            entryIndex = entryIndex,
-            entry = entry,
-            partySizeAdult = partySizeAdult,
-            partySizeChild = partySizeChild,
-            partySizeConcession = partySizeConcession,
-            routeCode = routeCode,
-            origin1 = origin1,
-            destination1 = destination1,
-        ),
+    return IpeTyp23(
+        entryIndex = entryIndex,
+        entry = entry,
+        partySizeAdult = partySizeAdult,
+        partySizeChild = partySizeChild,
+        partySizeConcession = partySizeConcession,
+        routeCode = routeCode,
+        origin1 = origin1,
+        destination1 = destination1,
     )
 }
 

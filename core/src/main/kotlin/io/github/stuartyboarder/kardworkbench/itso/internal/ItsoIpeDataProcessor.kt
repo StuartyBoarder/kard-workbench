@@ -116,7 +116,7 @@ internal fun assembleIpeData(
             }
         }
 
-        ipes.add(parseIpeData(entryIndex, entry, payload.toByteString(), logWarning))
+        ipes.add(parseIpeData(entryIndex, entry, payload.toByteString()))
     }
 
     return ipes
@@ -128,43 +128,29 @@ internal fun parseIpeData(
     entryIndex: Int,
     entry: ItsoDirectoryEntry.Ipe,
     payload: ByteString,
-    logWarning: (String) -> Unit,
 ): IpeData =
-    when (entry.type) {
-        16 -> {
-            when (val parsed = parseItsoIpeTyp16(entryIndex, entry, payload)) {
-                is IpeParseResult.Success -> {
-                    parsed.ipe
-                }
-                is IpeParseResult.Failure -> {
-                    unparsedTypedIpe(entryIndex, entry, payload, logWarning, 16, parsed.reason, parsed.detail)
-                }
+    runCatching {
+        when (entry.type) {
+            16 -> {
+                parseIpeTyp16(entryIndex, entry, payload)
+            }
+            23 -> {
+                parseIpeTyp23(entryIndex, entry, payload)
+            }
+            else -> {
+                IpeData.UnparsedIpeData(
+                    entryIndex = entryIndex,
+                    entry = entry,
+                    payload = payload,
+                    reason = IpeParseFailureReason.UnsupportedTyp,
+                )
             }
         }
-        else -> {
-            IpeData.UnparsedIpeData(
-                entryIndex = entryIndex,
-                entry = entry,
-                payload = payload,
-                reason = IpeParseFailureReason.UnsupportedTyp,
-            )
-        }
+    }.getOrElse {
+        IpeData.UnparsedIpeData(
+            entryIndex = entryIndex,
+            entry = entry,
+            payload = payload,
+            reason = IpeParseFailureReason.MalformedData,
+        )
     }
-
-private fun unparsedTypedIpe(
-    entryIndex: Int,
-    entry: ItsoDirectoryEntry.Ipe,
-    payload: ByteString,
-    logWarning: (String) -> Unit,
-    typ: Int,
-    reason: IpeParseFailureReason,
-    detail: String,
-): IpeData {
-    logWarning("TYP $typ IPE $entryIndex was not parsed: $detail")
-    return IpeData.UnparsedIpeData(
-        entryIndex = entryIndex,
-        entry = entry,
-        payload = payload,
-        reason = reason,
-    )
-}

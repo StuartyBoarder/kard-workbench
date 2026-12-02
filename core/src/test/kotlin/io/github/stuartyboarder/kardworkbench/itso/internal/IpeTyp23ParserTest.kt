@@ -22,9 +22,8 @@ class IpeTyp23ParserTest {
             val result = parseTyp23(typ23Payload(0, 1, OptionalElements()))
 
             // then
-            val parsed = result.shouldBeTypeOf<IpeParseResult.Success>()
-            val ipe = parsed.ipe.shouldBeTypeOf<IpeTyp23>()
-            assertSoftly(ipe) {
+            result.shouldBeTypeOf<IpeTyp23>()
+            assertSoftly(result) {
                 partySizeAdult shouldBe 1
                 partySizeChild shouldBe 2
                 partySizeConcession shouldBe 3
@@ -48,9 +47,8 @@ class IpeTyp23ParserTest {
                 )
 
             // then
-            val parsed = result.shouldBeTypeOf<IpeParseResult.Success>()
-            val ipe = parsed.ipe.shouldBeTypeOf<IpeTyp23>()
-            assertSoftly(ipe) {
+            result.shouldBeTypeOf<IpeTyp23>()
+            assertSoftly(result) {
                 partySizeAdult shouldBe 1
                 partySizeChild shouldBe 2
                 partySizeConcession shouldBe 3
@@ -68,9 +66,8 @@ class IpeTyp23ParserTest {
             val result = parseTyp23(typ23Payload(0, 2, OptionalElements()))
 
             // then
-            val parsed = result.shouldBeTypeOf<IpeParseResult.Success>()
-            val ipe = parsed.ipe.shouldBeTypeOf<IpeTyp23>()
-            assertSoftly(ipe) {
+            result.shouldBeTypeOf<IpeTyp23>()
+            assertSoftly(result) {
                 partySizeAdult shouldBe 1
                 partySizeChild shouldBe 2
                 partySizeConcession shouldBe 3
@@ -95,9 +92,8 @@ class IpeTyp23ParserTest {
                 )
 
             // then
-            val parsed = result.shouldBeTypeOf<IpeParseResult.Success>()
-            val ipe = parsed.ipe.shouldBeTypeOf<IpeTyp23>()
-            assertSoftly(ipe) {
+            result.shouldBeTypeOf<IpeTyp23>()
+            assertSoftly(result) {
                 partySizeAdult shouldBe 1
                 partySizeChild shouldBe 2
                 partySizeConcession shouldBe 3
@@ -116,9 +112,8 @@ class IpeTyp23ParserTest {
             val result = parseTyp23(typ23Payload(0, 3, OptionalElements()))
 
             // then
-            val parsed = result.shouldBeTypeOf<IpeParseResult.Success>()
-            val ipe = parsed.ipe.shouldBeTypeOf<IpeTyp23>()
-            assertSoftly(ipe) {
+            result.shouldBeTypeOf<IpeTyp23>()
+            assertSoftly(result) {
                 partySizeAdult shouldBe 1
                 partySizeChild shouldBe 2
                 partySizeConcession shouldBe 3
@@ -143,9 +138,8 @@ class IpeTyp23ParserTest {
                 )
 
             // then
-            val parsed = result.shouldBeTypeOf<IpeParseResult.Success>()
-            val ipe = parsed.ipe.shouldBeTypeOf<IpeTyp23>()
-            assertSoftly(ipe) {
+            result.shouldBeTypeOf<IpeTyp23>()
+            assertSoftly(result) {
                 partySizeAdult shouldBe 1
                 partySizeChild shouldBe 2
                 partySizeConcession shouldBe 3

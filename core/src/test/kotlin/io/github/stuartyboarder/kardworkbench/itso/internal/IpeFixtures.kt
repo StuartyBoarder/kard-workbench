@@ -2,6 +2,7 @@ package io.github.stuartyboarder.kardworkbench.itso.internal
 
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDate
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
+import kotlinx.io.bytestring.ByteString
 import java.time.LocalDate
 
 internal fun ipeDirEntry(
@@ -18,7 +19,7 @@ internal fun ipeDirEntry(
 )
 
 internal class IpeBuilder(
-    byteLength: Int = 1024,
+    byteLength: Int = 256,
     val bytes: ByteArray = ByteArray(byteLength),
 ) {
     var bitOffset = 0
@@ -48,7 +49,7 @@ internal class IpeBuilder(
         value: Int,
         count: Int,
     ) {
-        require(value in 0 until (1 shl count))
+        require(value in 0 until (1 shl count)) { "value $value is too large to encode in $count bits" }
         repeat(count) { index ->
             val bitIndex = targetBitOffset + index
             val byteIndex = bitIndex / 8
@@ -61,3 +62,16 @@ internal class IpeBuilder(
         }
     }
 }
+
+internal fun ipeBytes(
+    length: Int,
+    endSentinel: Int = 0xAA,
+    padding: Int = 0,
+): ByteString =
+    ByteString(
+        IpeBuilder(length + padding)
+            .apply {
+                writeBitsAt(targetBitOffset = 0, value = (length - IPE_TRAILER_BYTES) / 4, count = 6)
+                bytes[length - 1] = endSentinel.toByte() // easy to spot where the data ends
+            }.bytes,
+    )

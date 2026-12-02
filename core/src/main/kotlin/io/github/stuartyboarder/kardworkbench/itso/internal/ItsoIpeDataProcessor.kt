@@ -66,7 +66,7 @@ internal fun assembleIpeData(
 
         var sectorNumber = startSector
         val visited = mutableSetOf<Int>()
-        val payload = ByteStringBuilder()
+        val ipeSectors = mutableListOf<ByteString>()
         var chainEnded = false
 
         while (!chainEnded) {
@@ -88,8 +88,7 @@ internal fun assembleIpeData(
                 return@forEachIndexed
             }
             visited.add(sectorNumber)
-            val content = sectors[sectorNumber]
-            payload.append(content)
+            ipeSectors.add(sectors[sectorNumber])
 
             when (val link = directory.sectorChainTable[sectorNumber - 1]) {
                 sectorNumber, FREE_SECTOR_MARKER, blockedEndMarker, usedEndMarker -> {
@@ -118,8 +117,8 @@ internal fun assembleIpeData(
             }
         }
 
-        // TODO vg handling
-        ipes.add(parseIpeData(entryIndex, entry, payload.toByteString()))
+        val ipeDataGroups = combineIpeSectors(ipeSectors)
+        ipes.add(parseIpeData(entryIndex, entry, ipeDataGroups[0]))
     }
 
     return ipes
@@ -145,6 +144,7 @@ internal fun combineIpeSectors(ipeSectors: List<ByteString>): List<ByteString> =
                 add(buffer.toByteString().substring(0, ipeLength))
             } else {
                 logger.warn { "Incomplete IPE data group: got ${buffer.size} of $ipeLength bytes" }
+                throw IllegalStateException("Incomplete IPE data group: got ${buffer.size} of $ipeLength bytes")
             }
         }
     }

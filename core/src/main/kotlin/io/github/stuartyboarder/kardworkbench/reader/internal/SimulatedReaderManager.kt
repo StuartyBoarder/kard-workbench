@@ -101,7 +101,7 @@ internal class SimulatedReaderManager : ReaderManager {
         }
 
     companion object {
-        private const val ITSO_SECTOR_SIZE = 36
+        private const val ITSO_SECTOR_SIZE = 128
 
         // Packed 3-bit SCT entries for sectors 1..5: [4, 5, 3, 6, 7].
         private const val SECTOR_CHAIN_TABLE_HEX = "95EE000000"

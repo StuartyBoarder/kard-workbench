@@ -344,7 +344,6 @@ internal class SimulatedReaderManagerTest {
         private val DIRECTORY_B =
             "0001048C459F3A08D067AB4C0D1488BC5D95EE0000002A53010203040011223344556677"
                 .hexToByteString()
-        private val EMPTY_ITSO_SECTOR = "00".repeat(36).hexToByteString()
 
         private fun simulatedShellEnvironment() =
             parseItsoShellEnvironmentDataGroup(CMD2_SHELL_ENVIRONMENT).shouldNotBeNull()

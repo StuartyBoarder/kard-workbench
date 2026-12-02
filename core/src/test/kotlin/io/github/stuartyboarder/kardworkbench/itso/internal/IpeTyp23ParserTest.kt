@@ -5,6 +5,7 @@ import io.github.stuartyboarder.kardworkbench.itso.api.Loc1
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Payload
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Type
 import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeTypeOf
 import kotlinx.io.bytestring.ByteString
@@ -27,6 +28,10 @@ class IpeTyp23ParserTest {
                 partySizeAdult shouldBe 1
                 partySizeChild shouldBe 2
                 partySizeConcession shouldBe 3
+                origin1.shouldBeNull()
+                destination1.shouldBeNull()
+                routeCode.shouldBeNull()
+                iin.shouldBeNull()
             }
         }
 
@@ -42,6 +47,7 @@ class IpeTyp23ParserTest {
                             OptionalGroup(""),
                             "CB0430303030",
                             "CB0431313131",
+                            iin = "633597"
                         ),
                     ),
                 )
@@ -54,6 +60,8 @@ class IpeTyp23ParserTest {
                 partySizeConcession shouldBe 3
                 origin1 shouldBe Loc1(Loc1Type.SHORT_RAIL_NLC, Loc1Payload.ShortRailNlc("0000"))
                 destination1 shouldBe Loc1(Loc1Type.SHORT_RAIL_NLC, Loc1Payload.ShortRailNlc("1111"))
+                routeCode.shouldBeNull()
+                iin shouldBe "633597"
             }
         }
     }
@@ -71,6 +79,10 @@ class IpeTyp23ParserTest {
                 partySizeAdult shouldBe 1
                 partySizeChild shouldBe 2
                 partySizeConcession shouldBe 3
+                origin1.shouldBeNull()
+                destination1.shouldBeNull()
+                routeCode.shouldBeNull()
+                iin.shouldBeNull()
             }
         }
 
@@ -87,6 +99,7 @@ class IpeTyp23ParserTest {
                             "CB0430303030",
                             "CB0431313131",
                             "0102030405",
+                            "633597"
                         ),
                     ),
                 )
@@ -100,6 +113,7 @@ class IpeTyp23ParserTest {
                 routeCode shouldBe ByteString(1, 2, 3, 4, 5)
                 origin1 shouldBe Loc1(Loc1Type.SHORT_RAIL_NLC, Loc1Payload.ShortRailNlc("0000"))
                 destination1 shouldBe Loc1(Loc1Type.SHORT_RAIL_NLC, Loc1Payload.ShortRailNlc("1111"))
+                iin shouldBe "633597"
             }
         }
     }
@@ -117,6 +131,10 @@ class IpeTyp23ParserTest {
                 partySizeAdult shouldBe 1
                 partySizeChild shouldBe 2
                 partySizeConcession shouldBe 3
+                origin1.shouldBeNull()
+                destination1.shouldBeNull()
+                routeCode.shouldBeNull()
+                iin.shouldBeNull()
             }
         }
 
@@ -133,6 +151,7 @@ class IpeTyp23ParserTest {
                             "CB0430303030",
                             "CB0431313131",
                             "0102030405",
+                            "633597"
                         ),
                     ),
                 )
@@ -146,6 +165,7 @@ class IpeTyp23ParserTest {
                 routeCode shouldBe ByteString(1, 2, 3, 4, 5)
                 origin1 shouldBe Loc1(Loc1Type.SHORT_RAIL_NLC, Loc1Payload.ShortRailNlc("0000"))
                 destination1 shouldBe Loc1(Loc1Type.SHORT_RAIL_NLC, Loc1Payload.ShortRailNlc("1111"))
+                iin shouldBe "633597"
             }
         }
     }
@@ -170,10 +190,10 @@ class IpeTyp23ParserTest {
         IpeBuilder()
             .apply {
                 if (ifr > 1) {
-                    require(
-                        (optional.routeCode == null && optional.destination1 == null && optional.origin1 == null) ||
-                            (optional.routeCode != null && optional.destination1 != null && optional.origin1 != null),
-                    )
+                    val fields = listOf(optional.routeCode, optional.destination1, optional.origin1)
+                    require(fields.all { it == null } || fields.none { it == null }) {
+                        "routeCode, destination1, and origin1 must all be present or all be null"
+                    }
                 }
                 appendBits(0, 6) // IPELength
                 appendBits(bitMap, 6) // IPEBitMap

@@ -59,6 +59,8 @@ internal fun parseIpeTyp23(
             null
         }
 
+    val iin = reader.readPaddingAndIin(header.byteLength, bitMap.iinPresent)
+
     return IpeTyp23(
         entryIndex = entryIndex,
         entry = entry,
@@ -68,6 +70,7 @@ internal fun parseIpeTyp23(
         routeCode = routeCode,
         origin1 = origin1,
         destination1 = destination1,
+        iin = iin
     )
 }
 

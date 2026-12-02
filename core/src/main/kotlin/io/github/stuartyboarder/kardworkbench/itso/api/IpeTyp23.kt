@@ -11,4 +11,5 @@ data class IpeTyp23(
     val routeCode: ByteString?,
     val origin1: Loc1?,
     val destination1: Loc1?,
+    val iin: String?
 ) : IpeData

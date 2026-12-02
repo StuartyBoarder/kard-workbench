@@ -8,7 +8,6 @@ data class IpeTyp16(
     override val entryIndex: Int,
     override val entry: ItsoDirectoryEntry.Ipe,
     val ipeHeader: IpeHeader,
-    val ipeBitMap: IpeTyp16BitMap,
     val removeDate: Int,
     val cpicc: Int,
     val idFlags: IpeTyp16IdFlags,
@@ -33,15 +32,6 @@ data class IpeTyp16(
     val validTo: Loc1?,
     val iin: String?,
 ) : IpeData
-
-data class IpeTyp16BitMap(
-    val raw: Int,
-    val iinPresent: Boolean,
-    val secondaryHolderIdPresent: Boolean,
-    val holderNamePresent: Boolean,
-    val validityAreaPresent: Boolean,
-    val validToPresent: Boolean,
-)
 
 data class IpeTyp16IdFlags(
     val raw: Int,

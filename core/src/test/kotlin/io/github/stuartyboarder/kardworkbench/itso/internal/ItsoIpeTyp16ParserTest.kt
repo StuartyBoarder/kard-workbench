@@ -38,12 +38,7 @@ class ItsoIpeTyp16ParserTest {
             entry.type shouldBe 16
             ipeHeader.formatRevision shouldBe 2
             ipeHeader.length shouldBe 17
-            ipeBitMap.raw shouldBe 0x1F
-            ipeBitMap.iinPresent shouldBe true
-            ipeBitMap.secondaryHolderIdPresent shouldBe true
-            ipeBitMap.holderNamePresent shouldBe true
-            ipeBitMap.validityAreaPresent shouldBe true
-            ipeBitMap.validToPresent shouldBe true
+            ipeHeader.bitMap shouldBe 0x1F
             removeDate shouldBe 255
             cpicc shouldBe 0x1234
             idFlags.personalised shouldBe true
@@ -100,7 +95,7 @@ class ItsoIpeTyp16ParserTest {
         assertSoftly(result) {
             ipeHeader.formatRevision shouldBe 2
             ipeHeader.length shouldBe 8
-            ipeBitMap.raw shouldBe 0
+            ipeHeader.bitMap shouldBe 0
             secondaryHolderId shouldBe null
             forename shouldBe null
             surname shouldBe null
@@ -122,7 +117,7 @@ class ItsoIpeTyp16ParserTest {
         assertSoftly(result) {
             ipeHeader.formatRevision shouldBe 1
             ipeHeader.length shouldBe 11
-            ipeBitMap.raw shouldBe 0x07
+            ipeHeader.bitMap shouldBe 0x07
             entitlementStartDate.shouldBeNull()
             entitlementExpiryDate.toString() shouldBe "2002-06-24 (07D0)"
             dateOfBirth?.localDate shouldBe LocalDate.of(1980, 5, 17)

@@ -8,7 +8,6 @@ data class IpeTyp23(
     override val entryIndex: Int,
     override val entry: ItsoDirectoryEntry.Ipe,
     val ipeHeader: IpeHeader,
-    val ipeBitMap: IpeTyp23BitMap,
     val removeDate: Int,
     val productRetailer: Int,
     val typ23Flags: Int,
@@ -36,36 +35,3 @@ data class IpeTyp23(
     val destination1: Loc1?,
     val iin: String?,
 ) : IpeData
-
-data class IpeTyp23BitMap(
-    val raw: Int,
-    val iinPresent: Boolean,
-    val destination1Present: Boolean,
-    val origin1Present: Boolean,
-    val routeCodePresent: Boolean,
-    val optionalGroupPresent: Boolean,
-) {
-    companion object {
-        internal fun decode(
-            raw: Int,
-            ifr: Int,
-        ) = IpeTyp23BitMap(
-            raw = raw,
-            iinPresent = raw and 0x01 != 0,
-            destination1Present = raw and 0x02 != 0,
-            origin1Present =
-                if (ifr == 1) {
-                    raw and 0x04 != 0
-                } else {
-                    raw and 0x02 != 0
-                },
-            routeCodePresent =
-                if (ifr == 1) {
-                    false
-                } else {
-                    raw and 0x02 != 0
-                },
-            optionalGroupPresent = raw and 0x08 != 0,
-        )
-    }
-}

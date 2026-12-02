@@ -3,7 +3,6 @@ package io.github.stuartyboarder.kardworkbench.itso.internal
 import io.github.stuartyboarder.kardworkbench.itso.api.Currency
 import io.github.stuartyboarder.kardworkbench.itso.api.Gender
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp16
-import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp16BitMap
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp16IdFlags
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.api.Language
@@ -80,7 +79,6 @@ internal fun parseIpeTyp16(
         entryIndex = entryIndex,
         entry = entry,
         ipeHeader = header,
-        ipeBitMap = bitMap,
         removeDate = removeDate,
         cpicc = cpicc,
         idFlags = idFlags,
@@ -107,9 +105,16 @@ internal fun parseIpeTyp16(
     )
 }
 
+private data class IpeTyp16BitMap(
+    val iinPresent: Boolean,
+    val secondaryHolderIdPresent: Boolean,
+    val holderNamePresent: Boolean,
+    val validityAreaPresent: Boolean,
+    val validToPresent: Boolean,
+)
+
 private fun decodeBitMap(raw: Int) =
     IpeTyp16BitMap(
-        raw = raw,
         iinPresent = raw and 0x01 != 0,
         secondaryHolderIdPresent = raw and 0x02 != 0,
         holderNamePresent = raw and 0x04 != 0,

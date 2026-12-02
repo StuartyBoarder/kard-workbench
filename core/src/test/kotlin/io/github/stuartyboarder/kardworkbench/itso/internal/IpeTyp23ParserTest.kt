@@ -72,7 +72,7 @@ class IpeTyp23ParserTest {
             result.shouldBeTypeOf<IpeTyp23>()
             assertMandatoryFields(result, ifr = 1, ipeLengthBlocks = 7)
             assertSoftly(result) {
-                ipeBitMap.raw shouldBe 0
+                ipeHeader.bitMap shouldBe 0
                 origin1.shouldBeNull()
                 destination1.shouldBeNull()
                 routeCode.shouldBeNull()
@@ -106,7 +106,7 @@ class IpeTyp23ParserTest {
             result.shouldBeTypeOf<IpeTyp23>()
             assertMandatoryFields(result, ifr = 1, ipeLengthBlocks = 12)
             assertSoftly(result) {
-                ipeBitMap.raw shouldBe 0x0F
+                ipeHeader.bitMap shouldBe 0x0F
                 typ23Mode shouldBe 3
                 maxTransfers shouldBe 4
                 timeLimit shouldBe 60
@@ -131,7 +131,7 @@ class IpeTyp23ParserTest {
             result.shouldBeTypeOf<IpeTyp23>()
             assertMandatoryFields(result, ifr = 2, ipeLengthBlocks = 8)
             assertSoftly(result) {
-                ipeBitMap.raw shouldBe 0
+                ipeHeader.bitMap shouldBe 0
                 origin1.shouldBeNull()
                 destination1.shouldBeNull()
                 routeCode.shouldBeNull()
@@ -166,7 +166,7 @@ class IpeTyp23ParserTest {
             result.shouldBeTypeOf<IpeTyp23>()
             assertMandatoryFields(result, ifr = 2, ipeLengthBlocks = 14)
             assertSoftly(result) {
-                ipeBitMap.raw shouldBe 0x0F
+                ipeHeader.bitMap shouldBe 0x0F
                 typ23Mode shouldBe 3
                 maxTransfers shouldBe 4
                 timeLimit shouldBe 60
@@ -191,7 +191,7 @@ class IpeTyp23ParserTest {
             result.shouldBeTypeOf<IpeTyp23>()
             assertMandatoryFields(result, ifr = 3, ipeLengthBlocks = 9)
             assertSoftly(result) {
-                ipeBitMap.raw shouldBe 0
+                ipeHeader.bitMap shouldBe 0
                 origin1.shouldBeNull()
                 destination1.shouldBeNull()
                 routeCode.shouldBeNull()
@@ -226,7 +226,7 @@ class IpeTyp23ParserTest {
             result.shouldBeTypeOf<IpeTyp23>()
             assertMandatoryFields(result, ifr = 3, ipeLengthBlocks = 16)
             assertSoftly(result) {
-                ipeBitMap.raw shouldBe 0x0F
+                ipeHeader.bitMap shouldBe 0x0F
                 typ23Mode shouldBe 3
                 maxTransfers shouldBe 4
                 timeLimit shouldBe 60

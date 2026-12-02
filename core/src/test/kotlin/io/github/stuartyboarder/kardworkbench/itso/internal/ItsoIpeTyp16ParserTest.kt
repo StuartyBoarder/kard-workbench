@@ -1,5 +1,6 @@
 package io.github.stuartyboarder.kardworkbench.itso.internal
 
+import io.github.stuartyboarder.kardworkbench.itso.api.Currency
 import io.github.stuartyboarder.kardworkbench.itso.api.DateOfBirth
 import io.github.stuartyboarder.kardworkbench.itso.api.Gender
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp16
@@ -7,7 +8,9 @@ import io.github.stuartyboarder.kardworkbench.itso.api.Loc1
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Payload
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Type
 import io.github.stuartyboarder.kardworkbench.itso.api.Name
+import io.github.stuartyboarder.kardworkbench.itso.api.PaymentAmount
 import io.github.stuartyboarder.kardworkbench.itso.api.PaymentMethod
+import io.github.stuartyboarder.kardworkbench.itso.api.Percentage
 import io.kotest.assertions.assertSoftly
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.nulls.shouldBeNull
@@ -33,14 +36,9 @@ class ItsoIpeTyp16ParserTest {
         assertSoftly(result) {
             entryIndex shouldBe TYP16_ENTRY_INDEX
             entry.type shouldBe 16
-            formatRevision shouldBe 2
-            ipeLengthBlocks shouldBe 17
-            ipeBitMap.raw shouldBe 0x1F
-            ipeBitMap.iinPresent shouldBe true
-            ipeBitMap.secondaryHolderIdPresent shouldBe true
-            ipeBitMap.holderNamePresent shouldBe true
-            ipeBitMap.validityAreaPresent shouldBe true
-            ipeBitMap.validToPresent shouldBe true
+            ipeHeader.formatRevision shouldBe 2
+            ipeHeader.length shouldBe 17
+            ipeHeader.bitMap shouldBe 0x1F
             removeDate shouldBe 255
             cpicc shouldBe 0x1234
             idFlags.personalised shouldBe true
@@ -61,15 +59,20 @@ class ItsoIpeTyp16ParserTest {
             roundingValueFlag shouldBe true
             entitlementStartDate.toString() shouldBe "1999-09-28 (03E8)"
             entitlementExpiryDate.toString() shouldBe "2002-06-24 (07D0)"
-            depositMethodOfPayment shouldBe PaymentMethod.Known.Cash
-            depositVatSalesTax.hundredths shouldBe 2050
-            shellDepositMethodOfPayment shouldBe PaymentMethod.Known.Cheque
-            shellDepositVatSalesTax.hundredths shouldBe 0
-            depositCurrency.type.name shouldBe "Global"
-            depositCurrency.scale.multiplier shouldBe 10
-            shellDepositCurrency.type.name shouldBe "Local"
-            depositAmount shouldBe 1234
-            shellDepositAmount shouldBe 99
+            deposit shouldBe
+                PaymentAmount(
+                    amount = 1234L,
+                    currency = Currency.fromNibble(0x05),
+                    methodOfPayment = PaymentMethod.Known.Cash,
+                    vatSalesTax = Percentage(2050),
+                )
+            shellDeposit shouldBe
+                PaymentAmount(
+                    amount = 99L,
+                    currency = Currency.fromNibble(0x00),
+                    methodOfPayment = PaymentMethod.Known.Cheque,
+                    vatSalesTax = Percentage(0),
+                )
             entitlementCode shouldBe 15
             concessionaryClass shouldBe 25
             secondaryHolderId shouldBe 0x11223344L
@@ -90,9 +93,9 @@ class ItsoIpeTyp16ParserTest {
         // then
         result.shouldBeTypeOf<IpeTyp16>()
         assertSoftly(result) {
-            formatRevision shouldBe 2
-            ipeLengthBlocks shouldBe 8
-            ipeBitMap.raw shouldBe 0
+            ipeHeader.formatRevision shouldBe 2
+            ipeHeader.length shouldBe 8
+            ipeHeader.bitMap shouldBe 0
             secondaryHolderId shouldBe null
             forename shouldBe null
             surname shouldBe null
@@ -112,9 +115,9 @@ class ItsoIpeTyp16ParserTest {
         // then
         result.shouldBeTypeOf<IpeTyp16>()
         assertSoftly(result) {
-            formatRevision shouldBe 1
-            ipeLengthBlocks shouldBe 11
-            ipeBitMap.raw shouldBe 0x07
+            ipeHeader.formatRevision shouldBe 1
+            ipeHeader.length shouldBe 11
+            ipeHeader.bitMap shouldBe 0x07
             entitlementStartDate.shouldBeNull()
             entitlementExpiryDate.toString() shouldBe "2002-06-24 (07D0)"
             dateOfBirth?.localDate shouldBe LocalDate.of(1980, 5, 17)

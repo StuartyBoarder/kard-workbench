@@ -198,3 +198,10 @@ data class Name(
     val length: Int,
     val value: String,
 )
+
+data class PaymentAmount(
+    val amount: Long,
+    val currency: Currency,
+    val methodOfPayment: PaymentMethod,
+    val vatSalesTax: Percentage,
+)

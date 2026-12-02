@@ -7,9 +7,7 @@ package io.github.stuartyboarder.kardworkbench.itso.api
 data class IpeTyp16(
     override val entryIndex: Int,
     override val entry: ItsoDirectoryEntry.Ipe,
-    val formatRevision: Int,
-    val ipeLengthBlocks: Int,
-    val ipeBitMap: IpeTyp16BitMap,
+    val ipeHeader: IpeHeader,
     val removeDate: Int,
     val cpicc: Int,
     val idFlags: IpeTyp16IdFlags,
@@ -22,14 +20,8 @@ data class IpeTyp16(
     val roundingValueFlag: Boolean,
     val entitlementStartDate: ItsoDate?,
     val entitlementExpiryDate: ItsoDate,
-    val depositMethodOfPayment: PaymentMethod,
-    val depositVatSalesTax: Percentage,
-    val shellDepositMethodOfPayment: PaymentMethod,
-    val shellDepositVatSalesTax: Percentage,
-    val depositCurrency: Currency,
-    val shellDepositCurrency: Currency,
-    val depositAmount: Int,
-    val shellDepositAmount: Int,
+    val deposit: PaymentAmount,
+    val shellDeposit: PaymentAmount,
     val entitlementCode: Int,
     val concessionaryClass: Int,
     val secondaryHolderId: Long?,
@@ -40,15 +32,6 @@ data class IpeTyp16(
     val validTo: Loc1?,
     val iin: String?,
 ) : IpeData
-
-data class IpeTyp16BitMap(
-    val raw: Int,
-    val iinPresent: Boolean,
-    val secondaryHolderIdPresent: Boolean,
-    val holderNamePresent: Boolean,
-    val validityAreaPresent: Boolean,
-    val validToPresent: Boolean,
-)
 
 data class IpeTyp16IdFlags(
     val raw: Int,

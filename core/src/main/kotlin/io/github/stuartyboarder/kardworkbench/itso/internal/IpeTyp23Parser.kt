@@ -2,8 +2,8 @@ package io.github.stuartyboarder.kardworkbench.itso.internal
 
 import io.github.stuartyboarder.kardworkbench.itso.api.Currency
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp23
-import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp23BitMap
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
+import io.github.stuartyboarder.kardworkbench.itso.api.PaymentAmount
 import io.github.stuartyboarder.kardworkbench.util.BitReader
 import kotlinx.io.bytestring.ByteString
 
@@ -16,7 +16,7 @@ internal fun parseIpeTyp23(
 
     val header = reader.readIpeHeader()
     require(header.formatRevision in 1..3) { "unsupported IPEFormatRevision ${header.formatRevision}" }
-    val bitMap = IpeTyp23BitMap.decode(header.bitMap, header.formatRevision)
+    val bitMap = decodeIpeTyp23BitMap(header.bitMap, header.formatRevision)
 
     val removeDate = reader.readBits(8)
     val productRetailer = reader.readBits(16)
@@ -39,8 +39,9 @@ internal fun parseIpeTyp23(
     val partySizeChild = reader.readBits(8)
     val partySizeConcession = reader.readBits(8)
     reader.readBits(4) // RFU
-    val amountPaidCurrencyCode = Currency.fromNibble(reader.readBits(4))
-    val amountPaid =
+
+    val amountPaidCurrency = Currency.fromNibble(reader.readBits(4))
+    val amountPaidValue =
         if (header.formatRevision == 1) {
             reader.readBits(16).toLong()
         } else {
@@ -48,6 +49,14 @@ internal fun parseIpeTyp23(
         }
     val amountPaidMethodOfPayment = reader.readPaymentMethod()
     val amountPaidVatSalesTax = reader.readPercentage()
+    val amountPaid =
+        PaymentAmount(
+            amount = amountPaidValue,
+            currency = amountPaidCurrency,
+            methodOfPayment = amountPaidMethodOfPayment,
+            vatSalesTax = amountPaidVatSalesTax,
+        )
+
     val photocardNumber = reader.readBits(32).toLong()
     val promotionCode = reader.readBits(8)
     val cpicc = reader.readBits(16)
@@ -93,9 +102,7 @@ internal fun parseIpeTyp23(
     return IpeTyp23(
         entryIndex = entryIndex,
         entry = entry,
-        formatRevision = header.formatRevision,
-        ipeLengthBlocks = header.length,
-        ipeBitMap = bitMap,
+        ipeHeader = header,
         removeDate = removeDate,
         productRetailer = productRetailer,
         typ23Flags = typ23Flags,
@@ -108,10 +115,7 @@ internal fun parseIpeTyp23(
         partySizeAdult = partySizeAdult,
         partySizeChild = partySizeChild,
         partySizeConcession = partySizeConcession,
-        amountPaidCurrencyCode = amountPaidCurrencyCode,
         amountPaid = amountPaid,
-        amountPaidMethodOfPayment = amountPaidMethodOfPayment,
-        amountPaidVatSalesTax = amountPaidVatSalesTax,
         photocardNumber = photocardNumber,
         promotionCode = promotionCode,
         cpicc = cpicc,
@@ -127,3 +131,32 @@ internal fun parseIpeTyp23(
         iin = iin,
     )
 }
+
+private data class IpeTyp23BitMap(
+    val iinPresent: Boolean,
+    val destination1Present: Boolean,
+    val origin1Present: Boolean,
+    val routeCodePresent: Boolean,
+    val optionalGroupPresent: Boolean,
+)
+
+private fun decodeIpeTyp23BitMap(
+    raw: Int,
+    ifr: Int,
+) = IpeTyp23BitMap(
+    iinPresent = raw and 0x01 != 0,
+    destination1Present = raw and 0x02 != 0,
+    origin1Present =
+        if (ifr == 1) {
+            raw and 0x04 != 0
+        } else {
+            raw and 0x02 != 0
+        },
+    routeCodePresent =
+        if (ifr == 1) {
+            false
+        } else {
+            raw and 0x02 != 0
+        },
+    optionalGroupPresent = raw and 0x08 != 0,
+)

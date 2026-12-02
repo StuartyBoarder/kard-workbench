@@ -6,6 +6,7 @@ import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDateTime
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Payload
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Type
+import io.github.stuartyboarder.kardworkbench.itso.api.PaymentAmount
 import io.github.stuartyboarder.kardworkbench.itso.api.PaymentMethod
 import io.github.stuartyboarder.kardworkbench.itso.api.Percentage
 import io.kotest.assertions.assertSoftly
@@ -26,8 +27,8 @@ private fun assertMandatoryFields(
     ipeLengthBlocks: Int,
 ) {
     assertSoftly(result) {
-        formatRevision shouldBe ifr
-        this.ipeLengthBlocks shouldBe ipeLengthBlocks
+        ipeHeader.formatRevision shouldBe ifr
+        ipeHeader.length shouldBe ipeLengthBlocks
         removeDate shouldBe 0x13
         productRetailer shouldBe 0x1234
         typ23Flags shouldBe 0x02
@@ -39,10 +40,13 @@ private fun assertMandatoryFields(
         partySizeAdult shouldBe 1
         partySizeChild shouldBe 2
         partySizeConcession shouldBe 3
-        amountPaidCurrencyCode shouldBe Currency.fromNibble(0x05)
-        amountPaid shouldBe if (ifr == 1) 0x1234L else 0x01020304L
-        amountPaidMethodOfPayment shouldBe PaymentMethod.Known.Cash
-        amountPaidVatSalesTax shouldBe Percentage(0x123)
+        amountPaid shouldBe
+            PaymentAmount(
+                amount = if (ifr == 1) 0x1234L else 0x01020304L,
+                currency = Currency.fromNibble(0x05),
+                methodOfPayment = PaymentMethod.Known.Cash,
+                vatSalesTax = Percentage(0x123),
+            )
         photocardNumber shouldBe 0x0A0B0C0DL
         promotionCode shouldBe 0x22
         cpicc shouldBe 0xBEEF
@@ -62,13 +66,13 @@ class IpeTyp23ParserTest {
         @Test
         fun `parses a typ 23 ifr 1 with no optional fields`() {
             // when
-            val result = parseTyp23(typ23Payload(0, 1, OptionalElements()))
+            val result = parseTyp23(typ23Payload(1, OptionalElements()))
 
             // then
             result.shouldBeTypeOf<IpeTyp23>()
             assertMandatoryFields(result, ifr = 1, ipeLengthBlocks = 7)
             assertSoftly(result) {
-                ipeBitMap.raw shouldBe 0
+                ipeHeader.bitMap shouldBe 0
                 origin1.shouldBeNull()
                 destination1.shouldBeNull()
                 routeCode.shouldBeNull()
@@ -87,7 +91,6 @@ class IpeTyp23ParserTest {
             val result =
                 parseTyp23(
                     typ23Payload(
-                        0x0F,
                         1,
                         OptionalElements(
                             OptionalGroup,
@@ -102,7 +105,7 @@ class IpeTyp23ParserTest {
             result.shouldBeTypeOf<IpeTyp23>()
             assertMandatoryFields(result, ifr = 1, ipeLengthBlocks = 12)
             assertSoftly(result) {
-                ipeBitMap.raw shouldBe 0x0F
+                ipeHeader.bitMap shouldBe 0x0F
                 typ23Mode shouldBe 3
                 maxTransfers shouldBe 4
                 timeLimit shouldBe 60
@@ -121,13 +124,13 @@ class IpeTyp23ParserTest {
         @Test
         fun `parses a typ 23 ifr 2 with no optional fields`() {
             // when
-            val result = parseTyp23(typ23Payload(0, 2, OptionalElements()))
+            val result = parseTyp23(typ23Payload(2, OptionalElements()))
 
             // then
             result.shouldBeTypeOf<IpeTyp23>()
             assertMandatoryFields(result, ifr = 2, ipeLengthBlocks = 8)
             assertSoftly(result) {
-                ipeBitMap.raw shouldBe 0
+                ipeHeader.bitMap shouldBe 0
                 origin1.shouldBeNull()
                 destination1.shouldBeNull()
                 routeCode.shouldBeNull()
@@ -146,7 +149,6 @@ class IpeTyp23ParserTest {
             val result =
                 parseTyp23(
                     typ23Payload(
-                        0x0F,
                         2,
                         OptionalElements(
                             OptionalGroup,
@@ -162,7 +164,7 @@ class IpeTyp23ParserTest {
             result.shouldBeTypeOf<IpeTyp23>()
             assertMandatoryFields(result, ifr = 2, ipeLengthBlocks = 14)
             assertSoftly(result) {
-                ipeBitMap.raw shouldBe 0x0F
+                ipeHeader.bitMap shouldBe 0x0B
                 typ23Mode shouldBe 3
                 maxTransfers shouldBe 4
                 timeLimit shouldBe 60
@@ -181,13 +183,13 @@ class IpeTyp23ParserTest {
         @Test
         fun `parses a typ 23 ifr 3 with no optional fields`() {
             // when
-            val result = parseTyp23(typ23Payload(0, 3, OptionalElements()))
+            val result = parseTyp23(typ23Payload(3, OptionalElements()))
 
             // then
             result.shouldBeTypeOf<IpeTyp23>()
             assertMandatoryFields(result, ifr = 3, ipeLengthBlocks = 9)
             assertSoftly(result) {
-                ipeBitMap.raw shouldBe 0
+                ipeHeader.bitMap shouldBe 0
                 origin1.shouldBeNull()
                 destination1.shouldBeNull()
                 routeCode.shouldBeNull()
@@ -206,7 +208,6 @@ class IpeTyp23ParserTest {
             val result =
                 parseTyp23(
                     typ23Payload(
-                        0x0F,
                         3,
                         OptionalElements(
                             OptionalGroup,
@@ -222,7 +223,7 @@ class IpeTyp23ParserTest {
             result.shouldBeTypeOf<IpeTyp23>()
             assertMandatoryFields(result, ifr = 3, ipeLengthBlocks = 16)
             assertSoftly(result) {
-                ipeBitMap.raw shouldBe 0x0F
+                ipeHeader.bitMap shouldBe 0x0B
                 typ23Mode shouldBe 3
                 maxTransfers shouldBe 4
                 timeLimit shouldBe 60
@@ -239,7 +240,7 @@ class IpeTyp23ParserTest {
     @Test
     fun `reads party sizes as unsigned bytes`() {
         // when
-        val result = parseTyp23(typ23Payload(0, 1, OptionalElements(), partySizeAdult = 200))
+        val result = parseTyp23(typ23Payload(1, OptionalElements(), partySizeAdult = 200))
 
         // then
         result.shouldBeTypeOf<IpeTyp23>()
@@ -249,7 +250,7 @@ class IpeTyp23ParserTest {
     @Test
     fun `reports an unsupported format revision`() {
         // given
-        val bytes = typ23Payload(0, 1, OptionalElements()).toByteArray()
+        val bytes = typ23Payload(1, OptionalElements()).toByteArray()
         bytes[1] = ((bytes[1].toInt() and 0xF0) or 0x04).toByte()
 
         // expect
@@ -263,7 +264,7 @@ class IpeTyp23ParserTest {
     @Test
     fun `reports non-zero padding`() {
         // given
-        val bytes = typ23Payload(0, 1, OptionalElements()).toByteArray()
+        val bytes = typ23Payload(1, OptionalElements()).toByteArray()
         bytes[27] = 0x01
 
         // expect
@@ -285,22 +286,34 @@ class IpeTyp23ParserTest {
     private object OptionalGroup
 
     private fun typ23Payload(
-        bitMap: Int,
         ifr: Int,
         optional: OptionalElements,
         partySizeAdult: Int = 1,
     ): ByteString {
+        if (ifr > 1) {
+            val fields = listOf(optional.routeCode, optional.destination1, optional.origin1)
+            require(fields.all { it == null } || fields.none { it == null }) {
+                "routeCode, destination1, and origin1 must all be present or all be null"
+            }
+        } else {
+            require(optional.routeCode == null) { "routeCode is not present in IFR 1" }
+        }
+
+        var bitMap = 0
+        if (optional.iin != null) bitMap = bitMap or 0x01
+        if (ifr == 1) {
+            if (optional.destination1 != null) bitMap = bitMap or 0x02
+            if (optional.origin1 != null) bitMap = bitMap or 0x04
+        } else if (optional.routeCode != null) {
+            bitMap = bitMap or 0x02
+        }
+        if (optional.optionalGroup != null) bitMap = bitMap or 0x08
+
         val amountPaid = if (ifr == 1) 0x1234 else 0x01020304
         val valueOfRideJourney = if (ifr == 3) 0x01020304 else 0x0BB8
         return ByteString(
             IpeBuilder()
                 .apply {
-                    if (ifr > 1) {
-                        val fields = listOf(optional.routeCode, optional.destination1, optional.origin1)
-                        require(fields.all { it == null } || fields.none { it == null }) {
-                            "routeCode, destination1, and origin1 must all be present or all be null"
-                        }
-                    }
                     appendBits(0, 6) // IPELength, rewritten below
                     appendBits(bitMap, 6) // IPEBitMap
                     appendBits(ifr, 4) // IPEFormatRevision

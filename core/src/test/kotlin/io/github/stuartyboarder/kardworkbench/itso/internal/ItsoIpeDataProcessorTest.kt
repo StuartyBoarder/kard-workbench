@@ -16,7 +16,6 @@ import io.kotest.assertions.assertSoftly
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeTypeOf
 import kotlinx.io.bytestring.ByteString
 import kotlinx.io.bytestring.hexToByteString
@@ -169,24 +168,20 @@ class ItsoIpeDataProcessorTest {
         val shell = shellEnvironment()
         val directory = directory(listOf(ipe(0x123)), listOf(9, 2, 3))
         val sectors = sectors(shell)
-        val logged = mutableListOf<String>()
 
         // when
-        val result = assembleIpeData(shell, directory, sectors) { logged.add(it) }
+        val result = assembleIpeData(shell, directory, sectors)
 
         // then
-        assertSoftly {
-            result shouldContainExactly
-                listOf(
-                    IpeData.Failure(
-                        0,
-                        ipe(0x123),
-                        IpeFailureReason.OutOfRangeSector,
-                        "invalid sector 9",
-                    ),
-                )
-            logged.single() shouldContain "sector 9"
-        }
+        result shouldContainExactly
+            listOf(
+                IpeData.Failure(
+                    0,
+                    ipe(0x123),
+                    IpeFailureReason.OutOfRangeSector,
+                    "invalid sector 9",
+                ),
+            )
     }
 
     @Test

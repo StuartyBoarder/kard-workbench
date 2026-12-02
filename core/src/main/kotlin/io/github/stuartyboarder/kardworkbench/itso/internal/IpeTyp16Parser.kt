@@ -2,7 +2,6 @@ package io.github.stuartyboarder.kardworkbench.itso.internal
 
 import io.github.stuartyboarder.kardworkbench.itso.api.Currency
 import io.github.stuartyboarder.kardworkbench.itso.api.Gender
-import io.github.stuartyboarder.kardworkbench.itso.api.IpeParseFailureReason
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp16
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp16BitMap
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp16IdFlags
@@ -13,24 +12,11 @@ import kotlinx.io.bytestring.ByteString
 
 private const val HOLDER_ID_MASK = 0xFFFFFFFFL
 
-internal fun parseItsoIpeTyp16(
+internal fun parseIpeTyp16(
     entryIndex: Int,
     entry: ItsoDirectoryEntry.Ipe,
     payload: ByteString,
-): IpeTyp16ParseResult =
-    try {
-        parseItsoIpeTyp16Unchecked(entryIndex, entry, payload)
-    } catch (exception: IllegalArgumentException) {
-        malformed(exception.message ?: "malformed TYP 16 IPE")
-    } catch (_: IndexOutOfBoundsException) {
-        malformed("TYP 16 IPE is shorter than its declared data")
-    }
-
-private fun parseItsoIpeTyp16Unchecked(
-    entryIndex: Int,
-    entry: ItsoDirectoryEntry.Ipe,
-    payload: ByteString,
-): IpeTyp16ParseResult {
+): IpeTyp16 {
     val reader = BitReader(payload)
 
     val header = reader.readIpeHeader()
@@ -75,44 +61,41 @@ private fun parseItsoIpeTyp16Unchecked(
     val validTo = if (bitMap.validToPresent) reader.readLoc1() else null
     val iin = reader.readPaddingAndIin(header.byteLength, bitMap.iinPresent)
 
-    return IpeTyp16ParseResult.Success(
-        ipe =
-            IpeTyp16(
-                entryIndex = entryIndex,
-                entry = entry,
-                formatRevision = header.formatRevision,
-                ipeLengthBlocks = header.length,
-                ipeBitMap = bitMap,
-                removeDate = removeDate,
-                cpicc = cpicc,
-                idFlags = idFlags,
-                roundingFlagsEnable = roundingFlagsEnable,
-                passbackTimeMinutes = passbackTimeMinutes,
-                dateOfBirth = dateOfBirth,
-                language = language,
-                holderId = holderId,
-                roundingFlag = roundingFlag,
-                roundingValueFlag = roundingValueFlag,
-                entitlementStartDate = entitlementStartDate,
-                entitlementExpiryDate = entitlementExpiryDate,
-                depositMethodOfPayment = depositMethodOfPayment,
-                depositVatSalesTax = depositVatSalesTax,
-                shellDepositMethodOfPayment = shellDepositMethodOfPayment,
-                shellDepositVatSalesTax = shellDepositVatSalesTax,
-                depositCurrency = depositCurrency,
-                shellDepositCurrency = shellDepositCurrency,
-                depositAmount = depositAmount,
-                shellDepositAmount = shellDepositAmount,
-                entitlementCode = entitlementCode,
-                concessionaryClass = concessionaryClass,
-                secondaryHolderId = secondaryHolderId,
-                forename = forename,
-                surname = surname,
-                halfDayOfWeek = halfDayOfWeek,
-                validAtOrFrom = validAtOrFrom,
-                validTo = validTo,
-                iin = iin,
-            ),
+    return IpeTyp16(
+        entryIndex = entryIndex,
+        entry = entry,
+        formatRevision = header.formatRevision,
+        ipeLengthBlocks = header.length,
+        ipeBitMap = bitMap,
+        removeDate = removeDate,
+        cpicc = cpicc,
+        idFlags = idFlags,
+        roundingFlagsEnable = roundingFlagsEnable,
+        passbackTimeMinutes = passbackTimeMinutes,
+        dateOfBirth = dateOfBirth,
+        language = language,
+        holderId = holderId,
+        roundingFlag = roundingFlag,
+        roundingValueFlag = roundingValueFlag,
+        entitlementStartDate = entitlementStartDate,
+        entitlementExpiryDate = entitlementExpiryDate,
+        depositMethodOfPayment = depositMethodOfPayment,
+        depositVatSalesTax = depositVatSalesTax,
+        shellDepositMethodOfPayment = shellDepositMethodOfPayment,
+        shellDepositVatSalesTax = shellDepositVatSalesTax,
+        depositCurrency = depositCurrency,
+        shellDepositCurrency = shellDepositCurrency,
+        depositAmount = depositAmount,
+        shellDepositAmount = shellDepositAmount,
+        entitlementCode = entitlementCode,
+        concessionaryClass = concessionaryClass,
+        secondaryHolderId = secondaryHolderId,
+        forename = forename,
+        surname = surname,
+        halfDayOfWeek = halfDayOfWeek,
+        validAtOrFrom = validAtOrFrom,
+        validTo = validTo,
+        iin = iin,
     )
 }
 
@@ -137,5 +120,3 @@ private fun decodeIdFlags(raw: Int) =
         depositRefundable = raw and 0x02 != 0,
         shellDepositRefundable = raw and 0x01 != 0,
     )
-
-private fun malformed(detail: String) = IpeTyp16ParseResult.Failure(IpeParseFailureReason.MalformedData, detail)

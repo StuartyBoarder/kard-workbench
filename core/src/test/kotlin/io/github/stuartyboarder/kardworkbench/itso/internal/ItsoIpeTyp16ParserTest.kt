@@ -2,13 +2,14 @@ package io.github.stuartyboarder.kardworkbench.itso.internal
 
 import io.github.stuartyboarder.kardworkbench.itso.api.DateOfBirth
 import io.github.stuartyboarder.kardworkbench.itso.api.Gender
-import io.github.stuartyboarder.kardworkbench.itso.api.IpeParseFailureReason
+import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp16
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Payload
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Type
 import io.github.stuartyboarder.kardworkbench.itso.api.Name
 import io.github.stuartyboarder.kardworkbench.itso.api.PaymentMethod
 import io.kotest.assertions.assertSoftly
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeTypeOf
@@ -19,7 +20,7 @@ import org.junit.jupiter.params.provider.CsvSource
 import java.time.LocalDate
 
 private fun parseTyp16(payload: ByteString) =
-    parseItsoIpeTyp16(entryIndex = TYP16_ENTRY_INDEX, entry = typ16IpeEntry(), payload = payload)
+    parseIpeTyp16(entryIndex = TYP16_ENTRY_INDEX, entry = typ16IpeEntry(), payload = payload)
 
 class ItsoIpeTyp16ParserTest {
     @Test
@@ -28,8 +29,8 @@ class ItsoIpeTyp16ParserTest {
         val result = parseTyp16(typ16Ifr2AllOptional())
 
         // then
-        val parsed = result.shouldBeTypeOf<IpeTyp16ParseResult.Success>().ipe
-        assertSoftly(parsed) {
+        result.shouldBeTypeOf<IpeTyp16>()
+        assertSoftly(result) {
             entryIndex shouldBe TYP16_ENTRY_INDEX
             entry.type shouldBe 16
             formatRevision shouldBe 2
@@ -87,8 +88,8 @@ class ItsoIpeTyp16ParserTest {
         val result = parseTyp16(typ16Ifr2NoOptional())
 
         // then
-        val parsed = result.shouldBeTypeOf<IpeTyp16ParseResult.Success>().ipe
-        assertSoftly(parsed) {
+        result.shouldBeTypeOf<IpeTyp16>()
+        assertSoftly(result) {
             formatRevision shouldBe 2
             ipeLengthBlocks shouldBe 8
             ipeBitMap.raw shouldBe 0
@@ -109,8 +110,8 @@ class ItsoIpeTyp16ParserTest {
         val result = parseTyp16(typ16Ifr1IinAndNames())
 
         // then
-        val parsed = result.shouldBeTypeOf<IpeTyp16ParseResult.Success>().ipe
-        assertSoftly(parsed) {
+        result.shouldBeTypeOf<IpeTyp16>()
+        assertSoftly(result) {
             formatRevision shouldBe 1
             ipeLengthBlocks shouldBe 11
             ipeBitMap.raw shouldBe 0x07
@@ -130,10 +131,12 @@ class ItsoIpeTyp16ParserTest {
 
     @Test
     fun `treats language as absent when the uri flag is set`() {
-        // expect
-        val parsed = (parseTyp16(typ16Ifr1IinAndNames()) as IpeTyp16ParseResult.Success).ipe
+        // when
+        val result = parseTyp16(typ16Ifr1IinAndNames())
 
-        parsed.language shouldBe null
+        // then
+        result.shouldBeTypeOf<IpeTyp16>()
+        result.language shouldBe null
     }
 
     @ParameterizedTest
@@ -151,39 +154,33 @@ class ItsoIpeTyp16ParserTest {
         val result = parseTyp16(typ16Ifr2NoOptional(idFlags = rawFlags))
 
         // then
-        val parsed = result.shouldBeTypeOf<IpeTyp16ParseResult.Success>().ipe
-        assertSoftly(parsed) {
+        result.shouldBeTypeOf<IpeTyp16>()
+        assertSoftly(result) {
             idFlags.gender shouldBe expected
         }
     }
 
     @Test
-    fun `reports an unsupported format revision as a structured failure`() {
+    fun `reports an unsupported format revision`() {
         // given
         val bytes = typ16Ifr1IinAndNames().toByteArray()
         bytes[1] = ((bytes[1].toInt() and 0xF0) or 0x03).toByte()
 
-        // when
-        val result = parseTyp16(ByteString(*bytes))
-
-        // then
-        val failure = result.shouldBeTypeOf<IpeTyp16ParseResult.Failure>()
-        assertSoftly(failure) {
-            reason shouldBe IpeParseFailureReason.MalformedData
-            detail shouldBe "unsupported IPEFormatRevision 3"
-        }
+        // expect
+        val result =
+            shouldThrow<IllegalArgumentException> {
+                parseTyp16(ByteString(*bytes))
+            }
+        result.message shouldBe "unsupported IPEFormatRevision 3"
     }
 
     @Test
-    fun `reports an invalid birth date as a structured failure`() {
-        // when
-        val result = parseTyp16(typ16Ifr2InvalidDateOfBirth())
-
-        // then
-        val failure = result.shouldBeTypeOf<IpeTyp16ParseResult.Failure>()
-        assertSoftly(failure) {
-            reason shouldBe IpeParseFailureReason.MalformedData
-            detail shouldBe "invalid DateOfBirth 19800017"
-        }
+    fun `reports an invalid birth date`() {
+        // expect
+        val result =
+            shouldThrow<IllegalArgumentException> {
+                parseTyp16(typ16Ifr2InvalidDateOfBirth())
+            }
+        result.message shouldBe "invalid DateOfBirth 19800017"
     }
 }

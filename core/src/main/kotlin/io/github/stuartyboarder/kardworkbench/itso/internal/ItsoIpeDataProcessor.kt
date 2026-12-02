@@ -1,5 +1,6 @@
 package io.github.stuartyboarder.kardworkbench.itso.internal
 
+import io.github.oshai.kotlinlogging.KotlinLogging
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeData
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeFailureReason
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeParseFailureReason
@@ -20,11 +21,12 @@ private const val FREE_SECTOR_MARKER = 0
 private const val BLOCKED_END_MARKER_OFFSET = 2
 private const val USED_END_MARKER_OFFSET = 1
 
+private val logger = KotlinLogging.logger {}
+
 internal fun assembleIpeData(
     shellEnvironment: ItsoShellEnvironmentDataGroup,
     directory: ItsoDirectoryDataGroup,
     sectors: List<ByteString>,
-    logWarning: (String) -> Unit = {},
 ): List<IpeData> {
     val ipes = mutableListOf<IpeData>()
 
@@ -34,7 +36,7 @@ internal fun assembleIpeData(
         reason: IpeFailureReason,
         detail: String,
     ): IpeData.Failure {
-        logWarning("ITSO IPE entry $entryIndex: $detail")
+        logger.warn { "ITSO IPE entry $entryIndex: $detail" }
         return IpeData.Failure(entryIndex, entry, reason, detail)
     }
 
@@ -116,7 +118,7 @@ internal fun assembleIpeData(
             }
         }
 
-        ipes.add(parseIpeData(entryIndex, entry, payload.toByteString(), logWarning))
+        ipes.add(parseIpeData(entryIndex, entry, payload.toByteString()))
     }
 
     return ipes
@@ -128,43 +130,31 @@ internal fun parseIpeData(
     entryIndex: Int,
     entry: ItsoDirectoryEntry.Ipe,
     payload: ByteString,
-    logWarning: (String) -> Unit,
 ): IpeData =
-    when (entry.type) {
-        16 -> {
-            when (val parsed = parseItsoIpeTyp16(entryIndex, entry, payload)) {
-                is IpeTyp16ParseResult.Success -> {
-                    parsed.ipe
-                }
-                is IpeTyp16ParseResult.Failure -> {
-                    unparsedTypedIpe(entryIndex, entry, payload, logWarning, 16, parsed.reason, parsed.detail)
-                }
+    runCatching {
+        when (entry.type) {
+            16 -> {
+                parseIpeTyp16(entryIndex, entry, payload)
+            }
+            23 -> {
+                parseIpeTyp23(entryIndex, entry, payload)
+            }
+            else -> {
+                logger.warn { "Unknown IPE type: ${entry.type}" }
+                IpeData.UnparsedIpeData(
+                    entryIndex = entryIndex,
+                    entry = entry,
+                    payload = payload,
+                    reason = IpeParseFailureReason.UnsupportedTyp,
+                )
             }
         }
-        else -> {
-            IpeData.UnparsedIpeData(
-                entryIndex = entryIndex,
-                entry = entry,
-                payload = payload,
-                reason = IpeParseFailureReason.UnsupportedTyp,
-            )
-        }
+    }.getOrElse {
+        logger.error { "Error parsing IpeData: $it" }
+        IpeData.UnparsedIpeData(
+            entryIndex = entryIndex,
+            entry = entry,
+            payload = payload,
+            reason = IpeParseFailureReason.MalformedData,
+        )
     }
-
-private fun unparsedTypedIpe(
-    entryIndex: Int,
-    entry: ItsoDirectoryEntry.Ipe,
-    payload: ByteString,
-    logWarning: (String) -> Unit,
-    typ: Int,
-    reason: IpeParseFailureReason,
-    detail: String,
-): IpeData {
-    logWarning("TYP $typ IPE $entryIndex was not parsed: $detail")
-    return IpeData.UnparsedIpeData(
-        entryIndex = entryIndex,
-        entry = entry,
-        payload = payload,
-        reason = reason,
-    )
-}

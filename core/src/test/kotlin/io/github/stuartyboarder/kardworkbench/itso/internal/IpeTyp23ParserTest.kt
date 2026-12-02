@@ -1,0 +1,368 @@
+package io.github.stuartyboarder.kardworkbench.itso.internal
+
+import io.github.stuartyboarder.kardworkbench.itso.api.Currency
+import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp23
+import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDateTime
+import io.github.stuartyboarder.kardworkbench.itso.api.Loc1
+import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Payload
+import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Type
+import io.github.stuartyboarder.kardworkbench.itso.api.PaymentMethod
+import io.github.stuartyboarder.kardworkbench.itso.api.Percentage
+import io.kotest.assertions.assertSoftly
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeTypeOf
+import kotlinx.io.bytestring.ByteString
+import org.junit.jupiter.api.Nested
+import org.junit.jupiter.api.Test
+import java.time.LocalDateTime
+
+private fun parseTyp23(payload: ByteString) = parseIpeTyp23(entryIndex = 1, entry = ipeDirEntry(23), payload = payload)
+
+private fun assertMandatoryFields(
+    result: IpeTyp23,
+    ifr: Int,
+    ipeLengthBlocks: Int,
+) {
+    assertSoftly(result) {
+        formatRevision shouldBe ifr
+        this.ipeLengthBlocks shouldBe ipeLengthBlocks
+        removeDate shouldBe 0x13
+        productRetailer shouldBe 0x1234
+        typ23Flags shouldBe 0x02
+        passbackTimeMinutes shouldBe 15
+        issueDate.toString() shouldBe "1999-09-28 (03E8)"
+        validityCode shouldBe 7
+        expiryTime shouldBe 900
+        classCode shouldBe 5
+        partySizeAdult shouldBe 1
+        partySizeChild shouldBe 2
+        partySizeConcession shouldBe 3
+        amountPaidCurrencyCode shouldBe Currency.fromNibble(0x05)
+        amountPaid shouldBe if (ifr == 1) 0x1234L else 0x01020304L
+        amountPaidMethodOfPayment shouldBe PaymentMethod.Known.Cash
+        amountPaidVatSalesTax shouldBe Percentage(0x123)
+        photocardNumber shouldBe 0x0A0B0C0DL
+        promotionCode shouldBe 0x22
+        cpicc shouldBe 0xBEEF
+        autoRenewQuantity shouldBe if (ifr == 3) 6 else null
+        validityStartDts shouldBe
+            if (ifr == 3) {
+                ItsoDateTime.Valid(LocalDateTime.of(2028, 11, 24, 20, 17), rawBits = 1)
+            } else {
+                null
+            }
+    }
+}
+
+class IpeTyp23ParserTest {
+    @Nested
+    inner class IpeTyp23FormatRevision1 {
+        @Test
+        fun `parses a typ 23 ifr 1 with no optional fields`() {
+            // when
+            val result = parseTyp23(typ23Payload(0, 1, OptionalElements()))
+
+            // then
+            result.shouldBeTypeOf<IpeTyp23>()
+            assertMandatoryFields(result, ifr = 1, ipeLengthBlocks = 7)
+            assertSoftly(result) {
+                ipeBitMap.raw shouldBe 0
+                origin1.shouldBeNull()
+                destination1.shouldBeNull()
+                routeCode.shouldBeNull()
+                typ23Mode.shouldBeNull()
+                maxTransfers.shouldBeNull()
+                timeLimit.shouldBeNull()
+                valueOfRideJourney.shouldBeNull()
+                valueOfRideJourneyCurrencyCode.shouldBeNull()
+                iin.shouldBeNull()
+            }
+        }
+
+        @Test
+        fun `parses a typ 23 ifr 1 with all optional fields`() {
+            // when
+            val result =
+                parseTyp23(
+                    typ23Payload(
+                        0x0F,
+                        1,
+                        OptionalElements(
+                            OptionalGroup,
+                            "CB0430303030",
+                            "CB0431313131",
+                            iin = "633597",
+                        ),
+                    ),
+                )
+
+            // then
+            result.shouldBeTypeOf<IpeTyp23>()
+            assertMandatoryFields(result, ifr = 1, ipeLengthBlocks = 12)
+            assertSoftly(result) {
+                ipeBitMap.raw shouldBe 0x0F
+                typ23Mode shouldBe 3
+                maxTransfers shouldBe 4
+                timeLimit shouldBe 60
+                valueOfRideJourney shouldBe 0x0BB8L
+                valueOfRideJourneyCurrencyCode shouldBe Currency.fromNibble(0x0A)
+                origin1 shouldBe Loc1(Loc1Type.SHORT_RAIL_NLC, Loc1Payload.ShortRailNlc("0000"))
+                destination1 shouldBe Loc1(Loc1Type.SHORT_RAIL_NLC, Loc1Payload.ShortRailNlc("1111"))
+                routeCode.shouldBeNull()
+                iin shouldBe "633597"
+            }
+        }
+    }
+
+    @Nested
+    inner class IpeTyp23FormatRevision2 {
+        @Test
+        fun `parses a typ 23 ifr 2 with no optional fields`() {
+            // when
+            val result = parseTyp23(typ23Payload(0, 2, OptionalElements()))
+
+            // then
+            result.shouldBeTypeOf<IpeTyp23>()
+            assertMandatoryFields(result, ifr = 2, ipeLengthBlocks = 8)
+            assertSoftly(result) {
+                ipeBitMap.raw shouldBe 0
+                origin1.shouldBeNull()
+                destination1.shouldBeNull()
+                routeCode.shouldBeNull()
+                typ23Mode.shouldBeNull()
+                maxTransfers.shouldBeNull()
+                timeLimit.shouldBeNull()
+                valueOfRideJourney.shouldBeNull()
+                valueOfRideJourneyCurrencyCode.shouldBeNull()
+                iin.shouldBeNull()
+            }
+        }
+
+        @Test
+        fun `parses a typ 23 ifr 2 with all optional fields`() {
+            // when
+            val result =
+                parseTyp23(
+                    typ23Payload(
+                        0x0F,
+                        2,
+                        OptionalElements(
+                            OptionalGroup,
+                            "CB0430303030",
+                            "CB0431313131",
+                            "0102030405",
+                            "633597",
+                        ),
+                    ),
+                )
+
+            // then
+            result.shouldBeTypeOf<IpeTyp23>()
+            assertMandatoryFields(result, ifr = 2, ipeLengthBlocks = 14)
+            assertSoftly(result) {
+                ipeBitMap.raw shouldBe 0x0F
+                typ23Mode shouldBe 3
+                maxTransfers shouldBe 4
+                timeLimit shouldBe 60
+                valueOfRideJourney shouldBe 0x0BB8L
+                valueOfRideJourneyCurrencyCode shouldBe Currency.fromNibble(0x0A)
+                routeCode shouldBe ByteString(1, 2, 3, 4, 5)
+                origin1 shouldBe Loc1(Loc1Type.SHORT_RAIL_NLC, Loc1Payload.ShortRailNlc("0000"))
+                destination1 shouldBe Loc1(Loc1Type.SHORT_RAIL_NLC, Loc1Payload.ShortRailNlc("1111"))
+                iin shouldBe "633597"
+            }
+        }
+    }
+
+    @Nested
+    inner class IpeTyp23FormatRevision3 {
+        @Test
+        fun `parses a typ 23 ifr 3 with no optional fields`() {
+            // when
+            val result = parseTyp23(typ23Payload(0, 3, OptionalElements()))
+
+            // then
+            result.shouldBeTypeOf<IpeTyp23>()
+            assertMandatoryFields(result, ifr = 3, ipeLengthBlocks = 9)
+            assertSoftly(result) {
+                ipeBitMap.raw shouldBe 0
+                origin1.shouldBeNull()
+                destination1.shouldBeNull()
+                routeCode.shouldBeNull()
+                typ23Mode.shouldBeNull()
+                maxTransfers.shouldBeNull()
+                timeLimit.shouldBeNull()
+                valueOfRideJourney.shouldBeNull()
+                valueOfRideJourneyCurrencyCode.shouldBeNull()
+                iin.shouldBeNull()
+            }
+        }
+
+        @Test
+        fun `parses a typ 23 ifr 3 with all optional fields`() {
+            // when
+            val result =
+                parseTyp23(
+                    typ23Payload(
+                        0x0F,
+                        3,
+                        OptionalElements(
+                            OptionalGroup,
+                            "CB0430303030",
+                            "CB0431313131",
+                            "0102030405",
+                            "633597",
+                        ),
+                    ),
+                )
+
+            // then
+            result.shouldBeTypeOf<IpeTyp23>()
+            assertMandatoryFields(result, ifr = 3, ipeLengthBlocks = 16)
+            assertSoftly(result) {
+                ipeBitMap.raw shouldBe 0x0F
+                typ23Mode shouldBe 3
+                maxTransfers shouldBe 4
+                timeLimit shouldBe 60
+                valueOfRideJourney shouldBe 0x01020304L
+                valueOfRideJourneyCurrencyCode shouldBe Currency.fromNibble(0x0A)
+                routeCode shouldBe ByteString(1, 2, 3, 4, 5)
+                origin1 shouldBe Loc1(Loc1Type.SHORT_RAIL_NLC, Loc1Payload.ShortRailNlc("0000"))
+                destination1 shouldBe Loc1(Loc1Type.SHORT_RAIL_NLC, Loc1Payload.ShortRailNlc("1111"))
+                iin shouldBe "633597"
+            }
+        }
+    }
+
+    @Test
+    fun `reads party sizes as unsigned bytes`() {
+        // when
+        val result = parseTyp23(typ23Payload(0, 1, OptionalElements(), partySizeAdult = 200))
+
+        // then
+        result.shouldBeTypeOf<IpeTyp23>()
+        result.partySizeAdult shouldBe 200
+    }
+
+    @Test
+    fun `reports an unsupported format revision`() {
+        // given
+        val bytes = typ23Payload(0, 1, OptionalElements()).toByteArray()
+        bytes[1] = ((bytes[1].toInt() and 0xF0) or 0x04).toByte()
+
+        // expect
+        val result =
+            shouldThrow<IllegalArgumentException> {
+                parseTyp23(ByteString(*bytes))
+            }
+        result.message shouldBe "unsupported IPEFormatRevision 4"
+    }
+
+    @Test
+    fun `reports non-zero padding`() {
+        // given
+        val bytes = typ23Payload(0, 1, OptionalElements()).toByteArray()
+        bytes[27] = 0x01
+
+        // expect
+        val result =
+            shouldThrow<IllegalArgumentException> {
+                parseTyp23(ByteString(*bytes))
+            }
+        result.message shouldBe "Non-zero padding byte in 01"
+    }
+
+    private data class OptionalElements(
+        val optionalGroup: OptionalGroup? = null,
+        val origin1: String? = null,
+        val destination1: String? = null,
+        val routeCode: String? = null,
+        val iin: String? = null,
+    )
+
+    private object OptionalGroup
+
+    private fun typ23Payload(
+        bitMap: Int,
+        ifr: Int,
+        optional: OptionalElements,
+        partySizeAdult: Int = 1,
+    ): ByteString {
+        val amountPaid = if (ifr == 1) 0x1234 else 0x01020304
+        val valueOfRideJourney = if (ifr == 3) 0x01020304 else 0x0BB8
+        return ByteString(
+            IpeBuilder()
+                .apply {
+                    if (ifr > 1) {
+                        val fields = listOf(optional.routeCode, optional.destination1, optional.origin1)
+                        require(fields.all { it == null } || fields.none { it == null }) {
+                            "routeCode, destination1, and origin1 must all be present or all be null"
+                        }
+                    }
+                    appendBits(0, 6) // IPELength, rewritten below
+                    appendBits(bitMap, 6) // IPEBitMap
+                    appendBits(ifr, 4) // IPEFormatRevision
+                    appendBits(0x13, 8) // RemoveDate
+                    appendBits(0x1234, 16) // ProductRetailer
+                    appendBits(0x02, 8) // TYP23Flags
+                    appendBits(0, 2) // RFU
+                    appendBits(15, 6) // PassbackTime
+                    appendBits(0, 2) // RFU
+                    appendBits(0x03E8, 14) // IssueDate
+                    if (ifr == 3) {
+                        appendBits(1, 24) // ValidityStartDTS
+                    }
+                    appendBits(7, 5) // ValidityCode
+                    appendBits(900, 11) // ExpiryTime
+                    appendBits(0, 5) // RFU
+                    appendBits(5, 3) // Class
+                    appendBits(partySizeAdult, 8) // PartySizeAdult
+                    appendBits(2, 8) // PartySizeChild
+                    appendBits(3, 8) // PartySizeConcession
+                    appendBits(0, 4) // RFU
+                    appendBits(0x05, 4) // AmountPaidCurrencyCode
+                    if (ifr == 1) {
+                        appendBits(amountPaid, 16)
+                    } else {
+                        appendWord(amountPaid.toLong()) // AmountPaid
+                    }
+                    appendBits(0x01, 4) // AmountPaidMethodOfPayment
+                    appendBits(0x123, 12) // AmountPaidVATSalesTax
+                    appendWord(0x0A0B0C0D) // PhotocardNumber
+                    appendBits(0x22, 8) // PromotionCode
+                    appendBits(0xBEEF, 16) // CPICC
+                    if (ifr == 3) {
+                        appendBits(6, 8) // AutoRenewQuantity
+                    }
+                    optional.optionalGroup?.let {
+                        appendBits(0, 4) // RFU
+                        appendBits(3, 4) // TYP23Mode
+                        appendBits(4, 8) // MaxTransfers
+                        appendBits(60, 8) // TimeLimit
+                        if (ifr == 3) {
+                            appendWord(valueOfRideJourney.toLong()) // ValueOfRideJourney
+                        } else {
+                            appendBits(valueOfRideJourney, 16) // ValueOfRideJourney
+                        }
+                        appendBits(0, 4) // RFU
+                        appendBits(0x0A, 4) // ValueOfRideJourneyCurrencyCode
+                    }
+                    optional.routeCode?.let { appendHex(it) }
+                    optional.origin1?.let { appendHex(it) }
+                    optional.destination1?.let { appendHex(it) }
+
+                    val bodyBytes = (bitOffset + 7) / 8
+                    val unpaddedBytes = bodyBytes + if (optional.iin != null) 3 else 0
+                    val totalBytes = (unpaddedBytes + 3) / 4 * 4
+                    this.bitOffset = (totalBytes - 3) * 8
+
+                    optional.iin?.let { appendHex(it) }
+
+                    val ipeLength = totalBytes / 4
+                    writeBitsAt(targetBitOffset = 0, value = ipeLength, count = 6)
+                }.bytes,
+        )
+    }
+}

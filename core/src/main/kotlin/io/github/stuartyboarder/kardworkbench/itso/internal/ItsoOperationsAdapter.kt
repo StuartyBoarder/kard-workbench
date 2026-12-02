@@ -122,10 +122,8 @@ internal class ItsoOperationsAdapter(
                 }
 
                 directory?.let { selectedDirectory ->
-                    val ipes =
-                        assembleIpeData(shellEnvironment, selectedDirectory, sectors) { message ->
-                            logger.warn { message }
-                        }
+                    // TODO tidy this up!
+                    val ipes = assembleIpeData(shellEnvironment, selectedDirectory, sectors)
                     ReadItsoShellResult.Success(
                         shellEnvironment = shellEnvironment,
                         directory = selectedDirectory,

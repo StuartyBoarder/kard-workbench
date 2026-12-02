@@ -4,7 +4,7 @@ import kotlinx.io.bytestring.ByteString
 
 internal const val TYP16_ENTRY_INDEX = 3
 
-internal fun typ16IpeEntry() = ipeDirEntry(16)
+internal fun typ16IpeEntry() = ipeDirEntry(typ = 16)
 
 internal fun typ16Ifr2AllOptional(): ByteString =
     buildTyp16Ipe(

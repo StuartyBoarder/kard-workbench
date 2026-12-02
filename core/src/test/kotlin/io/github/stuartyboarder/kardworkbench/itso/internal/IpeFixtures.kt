@@ -4,10 +4,10 @@ import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDate
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
 import java.time.LocalDate
 
-internal fun ipeDirEntry(typ: Int) =
+internal fun ipeDirEntry(oid: Int = 123, typ: Int = 2) =
     ItsoDirectoryEntry.Ipe(
         oidExtensionFlag = false,
-        oid = 0x123,
+        oid = oid,
         type = typ,
         subType = 5,
         valueGroupPresent = false,
@@ -16,7 +16,8 @@ internal fun ipeDirEntry(typ: Int) =
     )
 
 internal class IpeBuilder(
-    val bytes: ByteArray = ByteArray(1024),
+    byteLength: Int = 1024,
+    val bytes: ByteArray = ByteArray(byteLength),
 ) {
     var bitOffset = 0
 

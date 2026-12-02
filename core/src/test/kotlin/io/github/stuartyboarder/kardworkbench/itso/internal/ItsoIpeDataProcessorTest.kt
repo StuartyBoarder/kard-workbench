@@ -19,6 +19,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeTypeOf
 import kotlinx.io.bytestring.ByteString
 import kotlinx.io.bytestring.hexToByteString
+import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import java.time.LocalDate
 
@@ -27,7 +28,7 @@ class ItsoIpeDataProcessorTest {
     fun `assembles a single-sector ipe payload`() {
         // given
         val shell = shellEnvironment()
-        val directory = directory(listOf(ipe(0x123)), listOf(1, 2, 3))
+        val directory = directory(listOf(ipeDirEntry(0x123)), listOf(1, 2, 3))
         val sectors = sectors(shell, 1 to "AABBCCDDEEFF0000")
 
         // when
@@ -38,7 +39,7 @@ class ItsoIpeDataProcessorTest {
             listOf(
                 IpeData.UnparsedIpeData(
                     0,
-                    ipe(0x123),
+                    ipeDirEntry(0x123),
                     "AABBCCDDEEFF0000".hexToByteString(),
                     IpeParseFailureReason.UnsupportedTyp,
                 ),
@@ -49,7 +50,7 @@ class ItsoIpeDataProcessorTest {
     fun `assembles sectors of a multi-sector chain in order`() {
         // given
         val shell = shellEnvironment()
-        val directory = directory(listOf(ipe(0x123)), listOf(3, 0, 5))
+        val directory = directory(listOf(ipeDirEntry(0x123)), listOf(3, 0, 5))
         val sectors =
             sectors(
                 shell,
@@ -65,7 +66,7 @@ class ItsoIpeDataProcessorTest {
             listOf(
                 IpeData.UnparsedIpeData(
                     entryIndex = 0,
-                    entry = ipe(0x123),
+                    entry = ipeDirEntry(0x123),
                     payload = "11223344556677008899AABBCCDDEE00".hexToByteString(),
                     reason = IpeParseFailureReason.UnsupportedTyp,
                 ),
@@ -76,7 +77,7 @@ class ItsoIpeDataProcessorTest {
     fun `ends a chain at the blocked sector marker`() {
         // given
         val shell = shellEnvironment()
-        val directory = directory(listOf(ipe(0x123)), listOf(4, 2, 3))
+        val directory = directory(listOf(ipeDirEntry(0x123)), listOf(4, 2, 3))
         val sectors = sectors(shell, 1 to "AABBCCDDEEFF0000")
 
         // when
@@ -87,7 +88,7 @@ class ItsoIpeDataProcessorTest {
             listOf(
                 IpeData.UnparsedIpeData(
                     0,
-                    ipe(0x123),
+                    ipeDirEntry(0x123),
                     "AABBCCDDEEFF0000".hexToByteString(),
                     IpeParseFailureReason.UnsupportedTyp,
                 ),
@@ -98,7 +99,7 @@ class ItsoIpeDataProcessorTest {
     fun `ends a chain at a free sector marker`() {
         // given
         val shell = shellEnvironment()
-        val directory = directory(listOf(ipe(0x123)), listOf(2, 0, 3))
+        val directory = directory(listOf(ipeDirEntry(0x123)), listOf(2, 0, 3))
         val sectors =
             sectors(
                 shell,
@@ -114,7 +115,7 @@ class ItsoIpeDataProcessorTest {
             listOf(
                 IpeData.UnparsedIpeData(
                     entryIndex = 0,
-                    entry = ipe(0x123),
+                    entry = ipeDirEntry(0x123),
                     payload = "11223344556677008899AABBCCDDEE00".hexToByteString(),
                     reason = IpeParseFailureReason.UnsupportedTyp,
                 ),
@@ -131,7 +132,7 @@ class ItsoIpeDataProcessorTest {
             )
         val directory =
             directory(
-                listOf(ipe(0x111), ItsoDirectoryEntry.Empty, log(), ipe(0x222)),
+                listOf(ipeDirEntry(0x111), ItsoDirectoryEntry.Empty, log(), ipeDirEntry(0x222)),
                 listOf(1, 0, 0, 4, 0, 0, 0),
             )
         val sectors =
@@ -149,13 +150,13 @@ class ItsoIpeDataProcessorTest {
             listOf(
                 IpeData.UnparsedIpeData(
                     0,
-                    ipe(0x111),
+                    ipeDirEntry(0x111),
                     "AABBCCDDEEFF0000".hexToByteString(),
                     IpeParseFailureReason.UnsupportedTyp,
                 ),
                 IpeData.UnparsedIpeData(
                     3,
-                    ipe(0x222),
+                    ipeDirEntry(0x222),
                     "0011223344556600".hexToByteString(),
                     IpeParseFailureReason.UnsupportedTyp,
                 ),
@@ -166,7 +167,7 @@ class ItsoIpeDataProcessorTest {
     fun `reports an out-of-range sector number`() {
         // given
         val shell = shellEnvironment()
-        val directory = directory(listOf(ipe(0x123)), listOf(9, 2, 3))
+        val directory = directory(listOf(ipeDirEntry(0x123)), listOf(9, 2, 3))
         val sectors = sectors(shell)
 
         // when
@@ -177,7 +178,7 @@ class ItsoIpeDataProcessorTest {
             listOf(
                 IpeData.Failure(
                     0,
-                    ipe(0x123),
+                    ipeDirEntry(0x123),
                     IpeFailureReason.OutOfRangeSector,
                     "invalid sector 9",
                 ),
@@ -188,7 +189,7 @@ class ItsoIpeDataProcessorTest {
     fun `skips an ipe with a free start sector`() {
         // given
         val shell = shellEnvironment()
-        val directory = directory(listOf(ipe(0x123)), listOf(0, 2, 3))
+        val directory = directory(listOf(ipeDirEntry(0x123)), listOf(0, 2, 3))
         val sectors = sectors(shell)
 
         // when
@@ -202,7 +203,7 @@ class ItsoIpeDataProcessorTest {
     fun `reports a cycle in a sector chain`() {
         // given
         val shell = shellEnvironment()
-        val directory = directory(listOf(ipe(0x123)), listOf(2, 1, 0))
+        val directory = directory(listOf(ipeDirEntry(0x123)), listOf(2, 1, 0))
         val sectors =
             sectors(
                 shell,
@@ -218,7 +219,7 @@ class ItsoIpeDataProcessorTest {
             listOf(
                 IpeData.Failure(
                     0,
-                    ipe(0x123),
+                    ipeDirEntry(0x123),
                     IpeFailureReason.Cycle,
                     "sector 1 revisited",
                 ),
@@ -230,7 +231,7 @@ class ItsoIpeDataProcessorTest {
         // given
         val shell = shellEnvironment()
         val directory =
-            directory(listOf(ipe(0x111), ipe(0x222), ipe(0x333), ipe(0x444)), listOf(1, 2, 3))
+            directory(listOf(ipeDirEntry(0x111), ipeDirEntry(0x222), ipeDirEntry(0x333), ipeDirEntry(0x444)), listOf(1, 2, 3))
         val sectors = sectors(shell)
 
         // when
@@ -265,6 +266,104 @@ class ItsoIpeDataProcessorTest {
             entry.type shouldBe 16
             entitlementExpiryDate.toString() shouldBe "2002-06-24 (07D0)"
         }
+    }
+
+    @Nested
+    inner class CombineIpeSectorsTest {
+
+        @Test
+        fun `handles an ipe that fits in a single sector`() {
+            // given
+            val ipeBytes = ipeBytes(32)
+            val sectors = listOf(ipeBytes)
+
+            // when
+            val result = combineIpeSectors(sectors)
+
+            // then
+            result shouldContainExactly listOf(ipeBytes)
+        }
+
+        @Test
+        fun `handles an ipe that spans multiple sectors`() {
+            // given
+            val ipeBytes = ipeBytes(32)
+            val sectors = listOf(ipeBytes.substring(0, 16), ipeBytes.substring(16))
+
+            // when
+            val result = combineIpeSectors(sectors)
+
+            // then
+            result shouldContainExactly listOf(ipeBytes)
+        }
+
+        @Test
+        fun `truncates padding`() {
+            // given
+            val ipeBytes = ipeBytes(32, endSentinel = 0x0A, padding = 12)
+            val sectors = listOf(ipeBytes)
+
+            // when
+            val result = combineIpeSectors(sectors)
+
+            // then
+            result shouldContainExactly listOf(ipeBytes.substring(0, 32))
+            result[0][31] shouldBe 0x0A.toByte()
+        }
+
+        @Test
+        fun `handles an ipe with single vrdg that fits in a single sector`() {
+            // given
+            val ipeBytes = ipeBytes(32, endSentinel = 0x0A)
+            val vrdgBytes = ipeBytes(32, endSentinel = 0x0B)
+            val sectors = listOf(ipeBytes, vrdgBytes)
+
+            // when
+            val result = combineIpeSectors(sectors)
+
+            // then
+            result shouldContainExactly listOf(ipeBytes, vrdgBytes)
+            result[0][31] shouldBe 0x0A.toByte()
+            result[1][31] shouldBe 0x0B.toByte()
+        }
+
+        @Test
+        fun `handles an ipe with single vrdg that spans multiple sectors`() {
+            // given
+            val ipeBytes = ipeBytes(32, endSentinel = 0x0A)
+            val vrdgBytes = ipeBytes(32, endSentinel = 0x0B)
+            val sectors = listOf(ipeBytes, vrdgBytes.substring(0, 12), vrdgBytes.substring(12))
+
+            // when
+            val result = combineIpeSectors(sectors)
+
+            // then
+            result shouldContainExactly listOf(ipeBytes, vrdgBytes)
+            result[0][31] shouldBe 0x0A.toByte()
+            result[1][31] shouldBe 0x0B.toByte()
+        }
+
+        @Test
+        fun `drops an incomplete trailing group`() {
+            // given
+            val complete = ipeBytes(32, endSentinel = 0x0A)
+            val truncated = ipeBytes(32, endSentinel = 0x0B).substring(0, 16)
+
+            // when
+            val result = combineIpeSectors(listOf(complete, truncated))
+
+            // then
+            result shouldContainExactly listOf(complete)
+        }
+
+        private val IPE_TRAILER_BYTES = 16
+
+        fun ipeBytes(length: Int, endSentinel: Int = 0xAA, padding: Int = 0): ByteString = ByteString(
+            IpeBuilder(length + padding).apply {
+                writeBitsAt(targetBitOffset = 0, value = (length - IPE_TRAILER_BYTES) / 4, count = 6)
+                bytes[length -1] = endSentinel.toByte() // easy to spot where the data ends
+            }.bytes
+        )
     }
 
     private fun shellEnvironment(
@@ -305,17 +404,6 @@ class ItsoIpeDataProcessorTest {
         instanceId = DirectoryInstanceId(5, 3, "01020304"),
         seal = "0011223344556677",
     )
-
-    private fun ipe(oid: Int) =
-        ItsoDirectoryEntry.Ipe(
-            oidExtensionFlag = false,
-            oid = oid,
-            type = 2,
-            subType = 5,
-            valueGroupPresent = true,
-            iinInIpeDataset = false,
-            expiryDate = ItsoDate.Invalid(0),
-        )
 
     private fun log() =
         ItsoDirectoryEntry.Log(

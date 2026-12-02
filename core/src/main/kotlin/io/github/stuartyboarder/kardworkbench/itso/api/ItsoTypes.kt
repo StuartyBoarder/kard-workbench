@@ -199,9 +199,9 @@ data class Name(
     val value: String,
 )
 
-data class AmountPaid(
+data class PaymentAmount(
+    val amount: Long,
+    val currency: Currency,
     val methodOfPayment: PaymentMethod,
     val vatSalesTax: Percentage,
-    val currency: Currency,
-    val amount: Long,
 )

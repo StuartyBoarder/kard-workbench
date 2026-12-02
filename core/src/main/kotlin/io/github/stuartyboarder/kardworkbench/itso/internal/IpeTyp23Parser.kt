@@ -1,10 +1,10 @@
 package io.github.stuartyboarder.kardworkbench.itso.internal
 
-import io.github.stuartyboarder.kardworkbench.itso.api.AmountPaid
 import io.github.stuartyboarder.kardworkbench.itso.api.Currency
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp23
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp23BitMap
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
+import io.github.stuartyboarder.kardworkbench.itso.api.PaymentAmount
 import io.github.stuartyboarder.kardworkbench.util.BitReader
 import kotlinx.io.bytestring.ByteString
 
@@ -51,9 +51,9 @@ internal fun parseIpeTyp23(
     val amountPaidMethodOfPayment = reader.readPaymentMethod()
     val amountPaidVatSalesTax = reader.readPercentage()
     val amountPaid =
-        AmountPaid(
-            currency = amountPaidCurrency,
+        PaymentAmount(
             amount = amountPaidValue,
+            currency = amountPaidCurrency,
             methodOfPayment = amountPaidMethodOfPayment,
             vatSalesTax = amountPaidVatSalesTax,
         )

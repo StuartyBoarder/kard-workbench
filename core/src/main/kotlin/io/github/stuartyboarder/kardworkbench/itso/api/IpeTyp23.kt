@@ -22,7 +22,7 @@ data class IpeTyp23(
     val partySizeAdult: Int,
     val partySizeChild: Int,
     val partySizeConcession: Int,
-    val amountPaid: AmountPaid,
+    val amountPaid: PaymentAmount,
     val photocardNumber: Long,
     val promotionCode: Int,
     val cpicc: Int,

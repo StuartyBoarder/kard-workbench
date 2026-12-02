@@ -1,6 +1,5 @@
 package io.github.stuartyboarder.kardworkbench.itso.internal
 
-import io.github.stuartyboarder.kardworkbench.itso.api.AmountPaid
 import io.github.stuartyboarder.kardworkbench.itso.api.Currency
 import io.github.stuartyboarder.kardworkbench.itso.api.Gender
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp16
@@ -8,6 +7,7 @@ import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp16BitMap
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp16IdFlags
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.api.Language
+import io.github.stuartyboarder.kardworkbench.itso.api.PaymentAmount
 import io.github.stuartyboarder.kardworkbench.util.BitReader
 import kotlinx.io.bytestring.ByteString
 
@@ -49,9 +49,20 @@ internal fun parseIpeTyp16(
     val shellDepositCurrency = Currency.fromNibble(reader.readBits(4))
     val depositAmount = reader.readBits(16).toLong()
     val shellDepositAmount = reader.readBits(16).toLong()
-    val deposit = AmountPaid(depositMethodOfPayment, depositVatSalesTax, depositCurrency, depositAmount)
+    val deposit =
+        PaymentAmount(
+            amount = depositAmount,
+            currency = depositCurrency,
+            methodOfPayment = depositMethodOfPayment,
+            vatSalesTax = depositVatSalesTax,
+        )
     val shellDeposit =
-        AmountPaid(shellDepositMethodOfPayment, shellDepositVatSalesTax, shellDepositCurrency, shellDepositAmount)
+        PaymentAmount(
+            amount = shellDepositAmount,
+            currency = shellDepositCurrency,
+            methodOfPayment = shellDepositMethodOfPayment,
+            vatSalesTax = shellDepositVatSalesTax,
+        )
 
     val entitlementCode = reader.readBits(8)
     val concessionaryClass = reader.readBits(8)

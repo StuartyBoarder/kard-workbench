@@ -1,12 +1,12 @@
 package io.github.stuartyboarder.kardworkbench.itso.internal
 
-import io.github.stuartyboarder.kardworkbench.itso.api.AmountPaid
 import io.github.stuartyboarder.kardworkbench.itso.api.Currency
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp23
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDateTime
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Payload
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Type
+import io.github.stuartyboarder.kardworkbench.itso.api.PaymentAmount
 import io.github.stuartyboarder.kardworkbench.itso.api.PaymentMethod
 import io.github.stuartyboarder.kardworkbench.itso.api.Percentage
 import io.kotest.assertions.assertSoftly
@@ -41,11 +41,11 @@ private fun assertMandatoryFields(
         partySizeChild shouldBe 2
         partySizeConcession shouldBe 3
         amountPaid shouldBe
-            AmountPaid(
-                PaymentMethod.Known.Cash,
-                Percentage(0x123),
-                Currency.fromNibble(0x05),
-                if (ifr == 1) 0x1234L else 0x01020304L,
+            PaymentAmount(
+                amount = if (ifr == 1) 0x1234L else 0x01020304L,
+                currency = Currency.fromNibble(0x05),
+                methodOfPayment = PaymentMethod.Known.Cash,
+                vatSalesTax = Percentage(0x123),
             )
         photocardNumber shouldBe 0x0A0B0C0DL
         promotionCode shouldBe 0x22

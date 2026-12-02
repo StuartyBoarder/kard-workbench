@@ -9,7 +9,6 @@ internal fun typ16IpeEntry() = ipeDirEntry(16)
 internal fun typ16Ifr2AllOptional(): ByteString =
     buildTyp16Ipe(
         revision = 2,
-        bitMap = 0x1F,
         idFlags = 0xCA,
         optional =
             OptionalElements(
@@ -23,13 +22,11 @@ internal fun typ16Ifr2AllOptional(): ByteString =
             ),
     )
 
-internal fun typ16Ifr2NoOptional(idFlags: Int = 0xCA): ByteString =
-    buildTyp16Ipe(revision = 2, bitMap = 0, idFlags = idFlags)
+internal fun typ16Ifr2NoOptional(idFlags: Int = 0xCA): ByteString = buildTyp16Ipe(revision = 2, idFlags = idFlags)
 
 internal fun typ16Ifr1IinAndNames(): ByteString =
     buildTyp16Ipe(
         revision = 1,
-        bitMap = 0x07,
         idFlags = 0x30,
         optional =
             OptionalElements(
@@ -40,8 +37,7 @@ internal fun typ16Ifr1IinAndNames(): ByteString =
             ),
     )
 
-internal fun typ16Ifr2InvalidDateOfBirth(): ByteString =
-    buildTyp16Ipe(revision = 2, bitMap = 0, idFlags = 0xCA, dob = "19800017")
+internal fun typ16Ifr2InvalidDateOfBirth(): ByteString = buildTyp16Ipe(revision = 2, idFlags = 0xCA, dob = "19800017")
 
 private data class OptionalElements(
     val secondaryHolderId: Long? = null,
@@ -55,11 +51,24 @@ private data class OptionalElements(
 
 private fun buildTyp16Ipe(
     revision: Int,
-    bitMap: Int,
     idFlags: Int,
     dob: String = "19800517",
     optional: OptionalElements = OptionalElements(),
 ): ByteString {
+    require((optional.forename == null) == (optional.surname == null)) {
+        "forename and surname must be present or absent together"
+    }
+    require((optional.halfDayOfWeek == null) == (optional.validAtOrFrom == null)) {
+        "halfDayOfWeek and validAtOrFrom must be present or absent together"
+    }
+
+    var bitMap = 0
+    if (optional.secondaryHolderId != null) bitMap = bitMap or 0x02
+    if (optional.forename != null) bitMap = bitMap or 0x04
+    if (optional.halfDayOfWeek != null) bitMap = bitMap or 0x08
+    if (optional.validTo != null) bitMap = bitMap or 0x10
+    if (optional.iin != null) bitMap = bitMap or 0x01
+
     val builder =
         IpeBuilder().apply {
             appendBits(value = 0, count = 6) // Placeholder

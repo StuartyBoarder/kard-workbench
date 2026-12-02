@@ -1,5 +1,6 @@
 package io.github.stuartyboarder.kardworkbench.itso.internal
 
+import io.github.stuartyboarder.kardworkbench.itso.api.AmountPaid
 import io.github.stuartyboarder.kardworkbench.itso.api.Currency
 import io.github.stuartyboarder.kardworkbench.itso.api.Gender
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp16
@@ -44,11 +45,14 @@ internal fun parseIpeTyp16(
     val depositVatSalesTax = reader.readPercentage()
     val shellDepositMethodOfPayment = reader.readPaymentMethod()
     val shellDepositVatSalesTax = reader.readPercentage()
-    val currencyByte = reader.readBits(8)
-    val depositCurrency = Currency.fromNibble(currencyByte shr 4)
-    val shellDepositCurrency = Currency.fromNibble(currencyByte and 0x0F)
-    val depositAmount = reader.readBits(16)
-    val shellDepositAmount = reader.readBits(16)
+    val depositCurrency = Currency.fromNibble(reader.readBits(4))
+    val shellDepositCurrency = Currency.fromNibble(reader.readBits(4))
+    val depositAmount = reader.readBits(16).toLong()
+    val shellDepositAmount = reader.readBits(16).toLong()
+    val deposit = AmountPaid(depositMethodOfPayment, depositVatSalesTax, depositCurrency, depositAmount)
+    val shellDeposit =
+        AmountPaid(shellDepositMethodOfPayment, shellDepositVatSalesTax, shellDepositCurrency, shellDepositAmount)
+
     val entitlementCode = reader.readBits(8)
     val concessionaryClass = reader.readBits(8)
 
@@ -79,14 +83,8 @@ internal fun parseIpeTyp16(
         roundingValueFlag = roundingValueFlag,
         entitlementStartDate = entitlementStartDate,
         entitlementExpiryDate = entitlementExpiryDate,
-        depositMethodOfPayment = depositMethodOfPayment,
-        depositVatSalesTax = depositVatSalesTax,
-        shellDepositMethodOfPayment = shellDepositMethodOfPayment,
-        shellDepositVatSalesTax = shellDepositVatSalesTax,
-        depositCurrency = depositCurrency,
-        shellDepositCurrency = shellDepositCurrency,
-        depositAmount = depositAmount,
-        shellDepositAmount = shellDepositAmount,
+        deposit = deposit,
+        shellDeposit = shellDeposit,
         entitlementCode = entitlementCode,
         concessionaryClass = concessionaryClass,
         secondaryHolderId = secondaryHolderId,

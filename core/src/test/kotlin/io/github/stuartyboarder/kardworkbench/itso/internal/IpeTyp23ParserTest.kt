@@ -1,5 +1,6 @@
 package io.github.stuartyboarder.kardworkbench.itso.internal
 
+import io.github.stuartyboarder.kardworkbench.itso.api.AmountPaid
 import io.github.stuartyboarder.kardworkbench.itso.api.Currency
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp23
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDateTime
@@ -39,10 +40,13 @@ private fun assertMandatoryFields(
         partySizeAdult shouldBe 1
         partySizeChild shouldBe 2
         partySizeConcession shouldBe 3
-        amountPaidCurrencyCode shouldBe Currency.fromNibble(0x05)
-        amountPaid shouldBe if (ifr == 1) 0x1234L else 0x01020304L
-        amountPaidMethodOfPayment shouldBe PaymentMethod.Known.Cash
-        amountPaidVatSalesTax shouldBe Percentage(0x123)
+        amountPaid shouldBe
+            AmountPaid(
+                PaymentMethod.Known.Cash,
+                Percentage(0x123),
+                Currency.fromNibble(0x05),
+                if (ifr == 1) 0x1234L else 0x01020304L,
+            )
         photocardNumber shouldBe 0x0A0B0C0DL
         promotionCode shouldBe 0x22
         cpicc shouldBe 0xBEEF

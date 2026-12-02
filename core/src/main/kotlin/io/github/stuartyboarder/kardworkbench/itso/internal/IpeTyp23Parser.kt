@@ -1,5 +1,6 @@
 package io.github.stuartyboarder.kardworkbench.itso.internal
 
+import io.github.stuartyboarder.kardworkbench.itso.api.AmountPaid
 import io.github.stuartyboarder.kardworkbench.itso.api.Currency
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp23
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp23BitMap
@@ -39,8 +40,9 @@ internal fun parseIpeTyp23(
     val partySizeChild = reader.readBits(8)
     val partySizeConcession = reader.readBits(8)
     reader.readBits(4) // RFU
-    val amountPaidCurrencyCode = Currency.fromNibble(reader.readBits(4))
-    val amountPaid =
+
+    val amountPaidCurrency = Currency.fromNibble(reader.readBits(4))
+    val amountPaidValue =
         if (header.formatRevision == 1) {
             reader.readBits(16).toLong()
         } else {
@@ -48,6 +50,14 @@ internal fun parseIpeTyp23(
         }
     val amountPaidMethodOfPayment = reader.readPaymentMethod()
     val amountPaidVatSalesTax = reader.readPercentage()
+    val amountPaid =
+        AmountPaid(
+            currency = amountPaidCurrency,
+            amount = amountPaidValue,
+            methodOfPayment = amountPaidMethodOfPayment,
+            vatSalesTax = amountPaidVatSalesTax,
+        )
+
     val photocardNumber = reader.readBits(32).toLong()
     val promotionCode = reader.readBits(8)
     val cpicc = reader.readBits(16)
@@ -108,10 +118,7 @@ internal fun parseIpeTyp23(
         partySizeAdult = partySizeAdult,
         partySizeChild = partySizeChild,
         partySizeConcession = partySizeConcession,
-        amountPaidCurrencyCode = amountPaidCurrencyCode,
         amountPaid = amountPaid,
-        amountPaidMethodOfPayment = amountPaidMethodOfPayment,
-        amountPaidVatSalesTax = amountPaidVatSalesTax,
         photocardNumber = photocardNumber,
         promotionCode = promotionCode,
         cpicc = cpicc,

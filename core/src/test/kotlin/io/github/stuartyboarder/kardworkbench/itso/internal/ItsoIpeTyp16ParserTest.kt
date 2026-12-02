@@ -1,5 +1,7 @@
 package io.github.stuartyboarder.kardworkbench.itso.internal
 
+import io.github.stuartyboarder.kardworkbench.itso.api.AmountPaid
+import io.github.stuartyboarder.kardworkbench.itso.api.Currency
 import io.github.stuartyboarder.kardworkbench.itso.api.DateOfBirth
 import io.github.stuartyboarder.kardworkbench.itso.api.Gender
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp16
@@ -8,6 +10,7 @@ import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Payload
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Type
 import io.github.stuartyboarder.kardworkbench.itso.api.Name
 import io.github.stuartyboarder.kardworkbench.itso.api.PaymentMethod
+import io.github.stuartyboarder.kardworkbench.itso.api.Percentage
 import io.kotest.assertions.assertSoftly
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.nulls.shouldBeNull
@@ -61,15 +64,20 @@ class ItsoIpeTyp16ParserTest {
             roundingValueFlag shouldBe true
             entitlementStartDate.toString() shouldBe "1999-09-28 (03E8)"
             entitlementExpiryDate.toString() shouldBe "2002-06-24 (07D0)"
-            depositMethodOfPayment shouldBe PaymentMethod.Known.Cash
-            depositVatSalesTax.hundredths shouldBe 2050
-            shellDepositMethodOfPayment shouldBe PaymentMethod.Known.Cheque
-            shellDepositVatSalesTax.hundredths shouldBe 0
-            depositCurrency.type.name shouldBe "Global"
-            depositCurrency.scale.multiplier shouldBe 10
-            shellDepositCurrency.type.name shouldBe "Local"
-            depositAmount shouldBe 1234
-            shellDepositAmount shouldBe 99
+            deposit shouldBe
+                AmountPaid(
+                    methodOfPayment = PaymentMethod.Known.Cash,
+                    vatSalesTax = Percentage(2050),
+                    currency = Currency.fromNibble(0x05),
+                    amount = 1234L,
+                )
+            shellDeposit shouldBe
+                AmountPaid(
+                    methodOfPayment = PaymentMethod.Known.Cheque,
+                    vatSalesTax = Percentage(0),
+                    currency = Currency.fromNibble(0x00),
+                    amount = 99L,
+                )
             entitlementCode shouldBe 15
             concessionaryClass shouldBe 25
             secondaryHolderId shouldBe 0x11223344L

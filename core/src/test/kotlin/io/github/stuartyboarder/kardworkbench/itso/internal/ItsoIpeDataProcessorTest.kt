@@ -231,7 +231,10 @@ class ItsoIpeDataProcessorTest {
         // given
         val shell = shellEnvironment()
         val directory =
-            directory(listOf(ipeDirEntry(0x111), ipeDirEntry(0x222), ipeDirEntry(0x333), ipeDirEntry(0x444)), listOf(1, 2, 3))
+            directory(
+                listOf(ipeDirEntry(0x111), ipeDirEntry(0x222), ipeDirEntry(0x333), ipeDirEntry(0x444)),
+                listOf(1, 2, 3),
+            )
         val sectors = sectors(shell)
 
         // when
@@ -270,7 +273,6 @@ class ItsoIpeDataProcessorTest {
 
     @Nested
     inner class CombineIpeSectorsTest {
-
         @Test
         fun `handles an ipe that fits in a single sector`() {
             // given
@@ -356,14 +358,18 @@ class ItsoIpeDataProcessorTest {
             result shouldContainExactly listOf(complete)
         }
 
-        private val IPE_TRAILER_BYTES = 16
-
-        fun ipeBytes(length: Int, endSentinel: Int = 0xAA, padding: Int = 0): ByteString = ByteString(
-            IpeBuilder(length + padding).apply {
-                writeBitsAt(targetBitOffset = 0, value = (length - IPE_TRAILER_BYTES) / 4, count = 6)
-                bytes[length -1] = endSentinel.toByte() // easy to spot where the data ends
-            }.bytes
-        )
+        fun ipeBytes(
+            length: Int,
+            endSentinel: Int = 0xAA,
+            padding: Int = 0,
+        ): ByteString =
+            ByteString(
+                IpeBuilder(length + padding)
+                    .apply {
+                        writeBitsAt(targetBitOffset = 0, value = (length - IPE_TRAILER_BYTES) / 4, count = 6)
+                        bytes[length - 1] = endSentinel.toByte() // easy to spot where the data ends
+                    }.bytes,
+            )
     }
 
     private fun shellEnvironment(

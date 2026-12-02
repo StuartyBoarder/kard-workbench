@@ -125,25 +125,26 @@ internal fun assembleIpeData(
     return ipes
 }
 
-private const val IPE_TRAILER_BYTES = 16
+internal const val IPE_TRAILER_BYTES = 16
 
-internal fun combineIpeSectors(ipeSectors: List<ByteString>): List<ByteString> = buildList {
-    val iterator = ipeSectors.iterator()
-    while (iterator.hasNext()) {
-        var block = iterator.next()
-        val ipeLength = BitReader(block).readIpeHeader().byteLength + IPE_TRAILER_BYTES
+internal fun combineIpeSectors(ipeSectors: List<ByteString>): List<ByteString> =
+    buildList {
+        val iterator = ipeSectors.iterator()
+        while (iterator.hasNext()) {
+            var block = iterator.next()
+            val ipeLength = BitReader(block).readIpeHeader().byteLength + IPE_TRAILER_BYTES
 
-        val buffer = ByteStringBuilder()
-        buffer.append(block)
-        while (buffer.size < ipeLength && iterator.hasNext()) {
-            block = iterator.next()
+            val buffer = ByteStringBuilder()
             buffer.append(block)
-        }
+            while (buffer.size < ipeLength && iterator.hasNext()) {
+                block = iterator.next()
+                buffer.append(block)
+            }
 
-        if (buffer.size >= ipeLength) {
-            add(buffer.toByteString().substring(0, ipeLength))
-        } else {
-            logger.warn { "Incomplete IPE data group: got ${buffer.size} of $ipeLength bytes" }
+            if (buffer.size >= ipeLength) {
+                add(buffer.toByteString().substring(0, ipeLength))
+            } else {
+                logger.warn { "Incomplete IPE data group: got ${buffer.size} of $ipeLength bytes" }
+            }
         }
     }
-}

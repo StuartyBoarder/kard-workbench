@@ -36,8 +36,8 @@ class ItsoIpeTyp16ParserTest {
         assertSoftly(result) {
             entryIndex shouldBe TYP16_ENTRY_INDEX
             entry.type shouldBe 16
-            formatRevision shouldBe 2
-            ipeLengthBlocks shouldBe 17
+            ipeHeader.formatRevision shouldBe 2
+            ipeHeader.length shouldBe 17
             ipeBitMap.raw shouldBe 0x1F
             ipeBitMap.iinPresent shouldBe true
             ipeBitMap.secondaryHolderIdPresent shouldBe true
@@ -98,8 +98,8 @@ class ItsoIpeTyp16ParserTest {
         // then
         result.shouldBeTypeOf<IpeTyp16>()
         assertSoftly(result) {
-            formatRevision shouldBe 2
-            ipeLengthBlocks shouldBe 8
+            ipeHeader.formatRevision shouldBe 2
+            ipeHeader.length shouldBe 8
             ipeBitMap.raw shouldBe 0
             secondaryHolderId shouldBe null
             forename shouldBe null
@@ -120,8 +120,8 @@ class ItsoIpeTyp16ParserTest {
         // then
         result.shouldBeTypeOf<IpeTyp16>()
         assertSoftly(result) {
-            formatRevision shouldBe 1
-            ipeLengthBlocks shouldBe 11
+            ipeHeader.formatRevision shouldBe 1
+            ipeHeader.length shouldBe 11
             ipeBitMap.raw shouldBe 0x07
             entitlementStartDate.shouldBeNull()
             entitlementExpiryDate.toString() shouldBe "2002-06-24 (07D0)"

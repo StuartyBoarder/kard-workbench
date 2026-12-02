@@ -27,8 +27,8 @@ private fun assertMandatoryFields(
     ipeLengthBlocks: Int,
 ) {
     assertSoftly(result) {
-        formatRevision shouldBe ifr
-        this.ipeLengthBlocks shouldBe ipeLengthBlocks
+        ipeHeader.formatRevision shouldBe ifr
+        ipeHeader.length shouldBe ipeLengthBlocks
         removeDate shouldBe 0x13
         productRetailer shouldBe 0x1234
         typ23Flags shouldBe 0x02

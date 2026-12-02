@@ -103,8 +103,7 @@ internal fun parseIpeTyp23(
     return IpeTyp23(
         entryIndex = entryIndex,
         entry = entry,
-        formatRevision = header.formatRevision,
-        ipeLengthBlocks = header.length,
+        ipeHeader = header,
         ipeBitMap = bitMap,
         removeDate = removeDate,
         productRetailer = productRetailer,

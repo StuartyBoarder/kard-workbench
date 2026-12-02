@@ -7,8 +7,7 @@ import kotlinx.io.bytestring.ByteString
 data class IpeTyp23(
     override val entryIndex: Int,
     override val entry: ItsoDirectoryEntry.Ipe,
-    val formatRevision: Int,
-    val ipeLengthBlocks: Int,
+    val ipeHeader: IpeHeader,
     val ipeBitMap: IpeTyp23BitMap,
     val removeDate: Int,
     val productRetailer: Int,

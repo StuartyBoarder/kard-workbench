@@ -7,8 +7,7 @@ package io.github.stuartyboarder.kardworkbench.itso.api
 data class IpeTyp16(
     override val entryIndex: Int,
     override val entry: ItsoDirectoryEntry.Ipe,
-    val formatRevision: Int,
-    val ipeLengthBlocks: Int,
+    val ipeHeader: IpeHeader,
     val ipeBitMap: IpeTyp16BitMap,
     val removeDate: Int,
     val cpicc: Int,

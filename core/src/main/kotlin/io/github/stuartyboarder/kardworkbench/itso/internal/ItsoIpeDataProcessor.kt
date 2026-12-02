@@ -1,5 +1,6 @@
 package io.github.stuartyboarder.kardworkbench.itso.internal
 
+import io.github.oshai.kotlinlogging.KotlinLogging
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeData
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeFailureReason
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeParseFailureReason
@@ -20,11 +21,12 @@ private const val FREE_SECTOR_MARKER = 0
 private const val BLOCKED_END_MARKER_OFFSET = 2
 private const val USED_END_MARKER_OFFSET = 1
 
+private val logger = KotlinLogging.logger {}
+
 internal fun assembleIpeData(
     shellEnvironment: ItsoShellEnvironmentDataGroup,
     directory: ItsoDirectoryDataGroup,
     sectors: List<ByteString>,
-    logWarning: (String) -> Unit = {},
 ): List<IpeData> {
     val ipes = mutableListOf<IpeData>()
 
@@ -34,7 +36,7 @@ internal fun assembleIpeData(
         reason: IpeFailureReason,
         detail: String,
     ): IpeData.Failure {
-        logWarning("ITSO IPE entry $entryIndex: $detail")
+        logger.warn { "ITSO IPE entry $entryIndex: $detail" }
         return IpeData.Failure(entryIndex, entry, reason, detail)
     }
 
@@ -138,6 +140,7 @@ internal fun parseIpeData(
                 parseIpeTyp23(entryIndex, entry, payload)
             }
             else -> {
+                logger.warn { "Unknown IPE type: ${entry.type}" }
                 IpeData.UnparsedIpeData(
                     entryIndex = entryIndex,
                     entry = entry,
@@ -147,6 +150,7 @@ internal fun parseIpeData(
             }
         }
     }.getOrElse {
+        logger.error { "Error parsing IpeData: $it" }
         IpeData.UnparsedIpeData(
             entryIndex = entryIndex,
             entry = entry,

@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test
 import java.time.LocalDateTime
 
 private fun parseTyp23(payload: ByteString) =
-    parseIpeTyp23(entryIndex = 1, entry = ipeDirEntry(typ = 23), payload = payload)
+    parseIpeTyp23(entryIndex = 1, entry = ipeDirEntry(typ = 23), payload = listOf(payload))
 
 private fun assertMandatoryFields(
     result: IpeTyp23,

@@ -118,7 +118,7 @@ internal fun assembleIpeData(
         }
 
         val ipeDataGroups = combineIpeSectors(ipeSectors)
-        ipes.add(parseIpeData(entryIndex, entry, ipeDataGroups[0]))
+        ipes.add(parseIpeData(entryIndex, entry, ipeDataGroups))
     }
 
     return ipes

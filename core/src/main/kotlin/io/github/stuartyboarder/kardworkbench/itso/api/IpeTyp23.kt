@@ -34,4 +34,16 @@ data class IpeTyp23(
     val origin1: Loc1?,
     val destination1: Loc1?,
     val iin: String?,
+    var valueRecordDataGroups: List<ValueRecordDataGroup>?,
 ) : IpeData
+
+data class IpeTyp23ValueRecord(
+    val transactionType: Int,
+    val transactionSequenceNumber: Int,
+    val dateTimeStamp: ItsoDateTime,
+    val isamIdModifier: ByteString,
+    val actionSequenceNumber: Int,
+    val countRemainingRidesJourneys: Int,
+    val countTransfers: Int,
+    val typ23ValueFlags: Int,
+) : ValueRecord

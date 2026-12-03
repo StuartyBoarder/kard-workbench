@@ -3,6 +3,7 @@ package io.github.stuartyboarder.kardworkbench.itso.internal
 import io.github.stuartyboarder.kardworkbench.itso.api.DateOfBirth
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeHeader
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDate
+import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDateTime
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Payload
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Type
@@ -21,6 +22,8 @@ internal fun BitReader.readIpeHeader() =
     )
 
 internal fun BitReader.readItsoDate(): ItsoDate = ItsoDateDecoder.decodeDate(readBits(14))
+
+internal fun BitReader.readItsoDateTime(): ItsoDateTime = ItsoDateDecoder.decodeDateTime(readBits(24))
 
 internal fun BitReader.readDateOfBirth(): DateOfBirth? {
     val raw = readBcdDigits(8)

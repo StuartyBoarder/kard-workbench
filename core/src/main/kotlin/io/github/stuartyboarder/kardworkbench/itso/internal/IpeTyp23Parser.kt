@@ -2,17 +2,20 @@ package io.github.stuartyboarder.kardworkbench.itso.internal
 
 import io.github.stuartyboarder.kardworkbench.itso.api.Currency
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp23
+import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp23ValueRecord
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.api.PaymentAmount
+import io.github.stuartyboarder.kardworkbench.itso.api.ValueRecord
+import io.github.stuartyboarder.kardworkbench.itso.api.ValueRecordDataGroup
 import io.github.stuartyboarder.kardworkbench.util.BitReader
 import kotlinx.io.bytestring.ByteString
 
 internal fun parseIpeTyp23(
     entryIndex: Int,
     entry: ItsoDirectoryEntry.Ipe,
-    payload: ByteString,
+    payload: List<ByteString>,
 ): IpeTyp23 {
-    val reader = BitReader(payload)
+    val reader = BitReader(payload.first())
 
     val header = reader.readIpeHeader()
     require(header.formatRevision in 1..3) { "unsupported IPEFormatRevision ${header.formatRevision}" }
@@ -99,6 +102,17 @@ internal fun parseIpeTyp23(
 
     val iin = reader.readPaddingAndIin(header.byteLength, bitMap.iinPresent)
 
+    val valueRecordDataGroups =
+        if (entry.valueGroupPresent) {
+            val valueRecordDataGroups = mutableListOf<ValueRecordDataGroup>()
+            payload.drop(1).forEach {
+                valueRecordDataGroups.add(parseValueRecordDataGroup(entry, it))
+            }
+            valueRecordDataGroups
+        } else {
+            null
+        }
+
     return IpeTyp23(
         entryIndex = entryIndex,
         entry = entry,
@@ -129,6 +143,30 @@ internal fun parseIpeTyp23(
         origin1 = origin1,
         destination1 = destination1,
         iin = iin,
+        valueRecordDataGroups = valueRecordDataGroups,
+    )
+}
+
+internal fun parseIpeTyp23ValueRecord(data: ByteString): ValueRecord {
+    val reader = BitReader(data)
+    val transactionType = reader.readBits(4)
+    val transactionSequenceNumber = reader.readBits(12)
+    val dateTimeStamp = reader.readItsoDateTime()
+    val isamIdModifier = reader.readBytes(4)
+    val actionSequenceNumber = reader.readByte().toInt()
+    val countRemainingRidesJourneys = reader.readByte().toInt()
+    val countTransfers = reader.readByte().toInt()
+    val typ23ValueFlags = reader.readByte().toInt()
+
+    return IpeTyp23ValueRecord(
+        transactionType = transactionType,
+        transactionSequenceNumber = transactionSequenceNumber,
+        dateTimeStamp = dateTimeStamp,
+        isamIdModifier = isamIdModifier,
+        actionSequenceNumber = actionSequenceNumber,
+        countRemainingRidesJourneys = countRemainingRidesJourneys,
+        countTransfers = countTransfers,
+        typ23ValueFlags = typ23ValueFlags,
     )
 }
 

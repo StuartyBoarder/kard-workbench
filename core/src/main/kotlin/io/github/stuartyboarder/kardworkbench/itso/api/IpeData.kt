@@ -23,6 +23,17 @@ sealed interface IpeData {
     ) : IpeData
 }
 
+data class ValueRecordDataGroup(
+    val header: IpeHeader,
+    val valueRecords: List<ValueRecord>,
+)
+
+sealed interface ValueRecord {
+    data class UnparsedValueRecord(
+        val data: ByteString,
+    ) : ValueRecord
+}
+
 enum class IpeFailureReason {
     MissingTableEntry,
     OutOfRangeSector,

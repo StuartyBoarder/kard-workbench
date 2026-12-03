@@ -2,6 +2,7 @@ package io.github.stuartyboarder.kardworkbench.itso.internal
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.github.stuartyboarder.kardworkbench.api.CardLog
+import io.github.stuartyboarder.kardworkbench.api.LogItem
 import io.github.stuartyboarder.kardworkbench.api.types.StatusWord
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryDataGroup
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoOperations
@@ -15,21 +16,7 @@ internal class ItsoOperationsAdapter(
     private val log: CardLog,
     private val readerManager: ReaderManager = ReaderManagerFactory.readerManager(log),
 ) : ItsoOperations {
-    override fun readShellCmd2() = readCmd2Content().also(::logShellResult)
-
-    override fun readShellCmd7() = readCmd7Content().also(::logShellResult)
-
-    private fun logShellResult(result: ReadItsoShellResult) {
-        if (result is ReadItsoShellResult.Success) {
-            log.log {
-                line("ISRN: ${result.shellEnvironment.isrn.value}")
-                line("Shell EXP: ${result.shellEnvironment.expiryDate}")
-                addAll(result.directory.entries)
-            }
-        }
-    }
-
-    private fun readCmd2Content(): ReadItsoShellResult =
+    override fun readShellCmd2() =
         when (selectCmd2Application()) {
             SelectCmd2ApplicationResult.Error -> {
                 ReadItsoShellResult.Failure
@@ -39,6 +26,19 @@ internal class ItsoOperationsAdapter(
             }
             is SelectCmd2ApplicationResult.Found -> {
                 readShell(::readCmd2Sector, DirectoryCopies.SoftwareAntiTear)
+            }
+        }
+
+    override fun readShellCmd7() =
+        when (selectCmd7Application()) {
+            SelectCmd7ApplicationResult.Error -> {
+                ReadItsoShellResult.Failure
+            }
+            SelectCmd7ApplicationResult.NotFound -> {
+                ReadItsoShellResult.NoItsoApplication
+            }
+            is SelectCmd7ApplicationResult.Found -> {
+                readShell(::readCmd7Sector, DirectoryCopies.HardwareAntiTear)
             }
         }
 
@@ -86,6 +86,7 @@ internal class ItsoOperationsAdapter(
                 val shellEnvironment =
                     parseItsoShellEnvironmentDataGroup(content)
                         ?: return ReadItsoShellResult.Failure
+                log.logIf(LogItem.ITSO) { line("Shell environment: $shellEnvironment") }
                 if (shellEnvironment.sectorCount < 3) {
                     return ReadItsoShellResult.Failure
                 }
@@ -120,10 +121,13 @@ internal class ItsoOperationsAdapter(
                         directory = parsed
                     }
                 }
+                log.logIf(LogItem.ITSO) { line("Directory: $directory") }
 
                 directory?.let { selectedDirectory ->
-                    // TODO tidy this up!
                     val ipes = assembleIpeData(shellEnvironment, selectedDirectory, sectors)
+                    ipes.forEach {
+                        log.logIf(LogItem.ITSO) { line("IPE: $it") }
+                    }
                     ReadItsoShellResult.Success(
                         shellEnvironment = shellEnvironment,
                         directory = selectedDirectory,
@@ -158,19 +162,6 @@ internal class ItsoOperationsAdapter(
             }
         }
     }
-
-    private fun readCmd7Content(): ReadItsoShellResult =
-        when (selectCmd7Application()) {
-            SelectCmd7ApplicationResult.Error -> {
-                ReadItsoShellResult.Failure
-            }
-            SelectCmd7ApplicationResult.NotFound -> {
-                ReadItsoShellResult.NoItsoApplication
-            }
-            is SelectCmd7ApplicationResult.Found -> {
-                readShell(::readCmd7Sector, DirectoryCopies.HardwareAntiTear)
-            }
-        }
 
     private sealed interface SelectCmd7ApplicationResult {
         data object Found : SelectCmd7ApplicationResult

@@ -2,21 +2,26 @@ package io.github.stuartyboarder.kardworkbench.itso.internal
 
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDate
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
+import kotlinx.io.bytestring.ByteString
 import java.time.LocalDate
 
-internal fun ipeDirEntry(typ: Int) =
-    ItsoDirectoryEntry.Ipe(
-        oidExtensionFlag = false,
-        oid = 0x123,
-        type = typ,
-        subType = 5,
-        valueGroupPresent = false,
-        iinInIpeDataset = false,
-        expiryDate = ItsoDate.Valid(date = LocalDate.of(2002, 6, 24), rawBits = 0x07D0),
-    )
+internal fun ipeDirEntry(
+    oid: Int = 123,
+    typ: Int = 2,
+    valueGroupPresent: Boolean = false,
+) = ItsoDirectoryEntry.Ipe(
+    oidExtensionFlag = false,
+    oid = oid,
+    type = typ,
+    subType = 5,
+    valueGroupPresent = valueGroupPresent,
+    iinInIpeDataset = false,
+    expiryDate = ItsoDate.Valid(date = LocalDate.of(2002, 6, 24), rawBits = 0x07D0),
+)
 
 internal class IpeBuilder(
-    val bytes: ByteArray = ByteArray(1024),
+    byteLength: Int = 256,
+    val bytes: ByteArray = ByteArray(byteLength),
 ) {
     var bitOffset = 0
 
@@ -45,7 +50,7 @@ internal class IpeBuilder(
         value: Int,
         count: Int,
     ) {
-        require(value in 0 until (1 shl count))
+        require(value in 0 until (1 shl count)) { "value $value is too large to encode in $count bits" }
         repeat(count) { index ->
             val bitIndex = targetBitOffset + index
             val byteIndex = bitIndex / 8
@@ -58,3 +63,16 @@ internal class IpeBuilder(
         }
     }
 }
+
+internal fun ipeBytes(
+    length: Int,
+    endSentinel: Int = 0xAA,
+    padding: Int = 0,
+): ByteString =
+    ByteString(
+        IpeBuilder(length + padding)
+            .apply {
+                writeBitsAt(targetBitOffset = 0, value = (length - IPE_TRAILER_BYTES) / 4, count = 6)
+                bytes[length - 1] = endSentinel.toByte() // easy to spot where the data ends
+            }.bytes,
+    )

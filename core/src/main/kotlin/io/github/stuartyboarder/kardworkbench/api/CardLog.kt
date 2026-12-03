@@ -7,6 +7,7 @@ enum class LogItem {
     ATR,
     APDU,
     EMV,
+    ITSO,
 }
 
 fun interface LogSink {
@@ -55,6 +56,7 @@ interface CardLog {
                 LogItem.ATR to true,
                 LogItem.APDU to true,
                 LogItem.EMV to true,
+                LogItem.ITSO to true,
             )
     }
 }

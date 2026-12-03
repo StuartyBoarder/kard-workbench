@@ -3,12 +3,14 @@ package io.github.stuartyboarder.kardworkbench.itso.internal
 import io.github.stuartyboarder.kardworkbench.itso.api.DateOfBirth
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeHeader
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDate
+import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDateTime
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Payload
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Type
 import io.github.stuartyboarder.kardworkbench.itso.api.Name
 import io.github.stuartyboarder.kardworkbench.itso.api.PaymentMethod
 import io.github.stuartyboarder.kardworkbench.itso.api.Percentage
+import io.github.stuartyboarder.kardworkbench.itso.api.ValueGroupHeader
 import io.github.stuartyboarder.kardworkbench.util.BitReader
 import io.github.stuartyboarder.kardworkbench.util.toHex
 import kotlinx.io.bytestring.decodeToString
@@ -20,7 +22,16 @@ internal fun BitReader.readIpeHeader() =
         readBits(4),
     )
 
+internal fun BitReader.readValueGroupHeader() =
+    ValueGroupHeader(
+        readBits(6),
+        readBits(6),
+        readBits(4),
+    )
+
 internal fun BitReader.readItsoDate(): ItsoDate = ItsoDateDecoder.decodeDate(readBits(14))
+
+internal fun BitReader.readItsoDateTime(): ItsoDateTime = ItsoDateDecoder.decodeDateTime(readBits(24))
 
 internal fun BitReader.readDateOfBirth(): DateOfBirth? {
     val raw = readBcdDigits(8)

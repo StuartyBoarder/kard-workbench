@@ -13,6 +13,16 @@ data class IpeHeader(
     val byteLength = length * BLOCK_SIZE
 }
 
+// ITSO TS 1000-2:2025-03, clause 7.2, Table 13: the value header shared by every Value Record
+// Data Group. VGLength and VGFormatRevision have different meanings from their IPE counterparts.
+data class ValueGroupHeader(
+    val length: Int,
+    val bitMap: Int,
+    val formatRevision: Int,
+) {
+    val byteLength = length * BLOCK_SIZE
+}
+
 enum class Gender {
     NotKnown,
     Male,

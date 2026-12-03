@@ -2,6 +2,7 @@ package io.github.stuartyboarder.kardworkbench.itso.internal
 
 import io.github.stuartyboarder.kardworkbench.itso.api.Currency
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp23
+import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp23ValueRecord
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDateTime
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Payload
@@ -9,17 +10,78 @@ import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Type
 import io.github.stuartyboarder.kardworkbench.itso.api.PaymentAmount
 import io.github.stuartyboarder.kardworkbench.itso.api.PaymentMethod
 import io.github.stuartyboarder.kardworkbench.itso.api.Percentage
+import io.github.stuartyboarder.kardworkbench.itso.api.ValueRecordDataGroup
+import io.github.stuartyboarder.kardworkbench.itso.api.ValueRecordParseFailureReason
 import io.kotest.assertions.assertSoftly
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeTypeOf
 import kotlinx.io.bytestring.ByteString
+import kotlinx.io.bytestring.hexToByteString
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import java.time.LocalDateTime
 
-private fun parseTyp23(payload: ByteString) = parseIpeTyp23(entryIndex = 1, entry = ipeDirEntry(23), payload = payload)
+private fun parseTyp23(payload: ByteString) =
+    parseIpeTyp23(entryIndex = 1, entry = ipeDirEntry(typ = 23), payload = listOf(payload))
+
+private fun parseTyp23WithValueGroups(
+    ipe: ByteString,
+    valueGroups: List<ByteString>,
+) = parseIpeTyp23(
+    entryIndex = 1,
+    entry = ipeDirEntry(typ = 23, valueGroupPresent = true),
+    payload = listOf(ipe) + valueGroups,
+)
+
+private fun valueRecordDataGroup(
+    ifr: Int,
+    records: List<ByteString>,
+    vgFormatRevision: Int = ifr + 8,
+): ByteString {
+    require(records.size in 0..5) { "VGBitMap supports 0 to 5 value records" }
+    val datasetBytes = 2 + records.size * 15
+    val paddedBytes = (datasetBytes + 3) / 4 * 4
+    val vgLength = paddedBytes / 4
+    val presence = ((1 shl records.size) - 1) shl (6 - records.size)
+    return ByteString(
+        IpeBuilder(paddedBytes)
+            .apply {
+                appendBits(vgLength, 6) // VGLength
+                appendBits(presence, 6) // VGBitMap
+                appendBits(vgFormatRevision, 4) // VGFormatRevision
+                records.forEach { record ->
+                    record.toByteArray().forEach { appendByte(it.toInt() and 0xFF) }
+                }
+            }.bytes,
+    )
+}
+
+private fun typ23ValueRecord(
+    transactionType: Int = 0x1,
+    transactionSequenceNumber: Int = 0x222,
+    dateTimeStamp: Int = 0x333333,
+    isamIdModifier: Int = 0x44444444,
+    actionSequenceNumber: Int = 0x55,
+    countRemainingRidesJourneys: Int = 0x66,
+    countTransfers: Int = 0x77,
+    typ23ValueFlags: Int = 0x88,
+) = ByteString(
+    IpeBuilder(15)
+        .apply {
+            appendBits(transactionType, 4)
+            appendBits(transactionSequenceNumber, 12)
+            appendBits(dateTimeStamp, 24)
+            appendWord(isamIdModifier.toLong())
+            appendByte(actionSequenceNumber)
+            appendByte(countRemainingRidesJourneys)
+            appendByte(countTransfers)
+            appendByte(typ23ValueFlags)
+            // Offsets 13-14 are RFU and remain zero.
+        }.bytes,
+)
 
 private fun assertMandatoryFields(
     result: IpeTyp23,
@@ -234,6 +296,153 @@ class IpeTyp23ParserTest {
                 destination1 shouldBe Loc1(Loc1Type.SHORT_RAIL_NLC, Loc1Payload.ShortRailNlc("1111"))
                 iin shouldBe "633597"
             }
+        }
+    }
+
+    @Nested
+    inner class IpeTyp23ValueRecordParsing {
+        @Test
+        fun `parses a typ23 value record`() {
+            // given
+            val valueRecord = typ23ValueRecord()
+
+            // when
+            val result = parseIpeTyp23ValueRecord(valueRecord)
+
+            // then
+            result.shouldBeTypeOf<IpeTyp23ValueRecord>()
+            assertSoftly(result) {
+                transactionType shouldBe 0x1
+                transactionSequenceNumber shouldBe 0x222
+                dateTimeStamp shouldBe ItsoDateDecoder.decodeDateTime(0x333333)
+                isamIdModifier shouldBe "44444444".hexToByteString()
+                actionSequenceNumber shouldBe 0x55
+                countRemainingRidesJourneys shouldBe 0x66
+                countTransfers shouldBe 0x77
+                typ23ValueFlags shouldBe 0x88
+            }
+        }
+    }
+
+    @Nested
+    inner class IpeTyp23ValueRecordDataGroupParsing {
+        @Test
+        fun `parses a typ 23 ipe with a value record data group`() {
+            // given
+            val ipe = typ23Payload(1, OptionalElements())
+            val group =
+                valueRecordDataGroup(
+                    1,
+                    listOf(
+                        typ23ValueRecord(transactionSequenceNumber = 1, countRemainingRidesJourneys = 3),
+                        typ23ValueRecord(transactionSequenceNumber = 2, countRemainingRidesJourneys = 2),
+                    ),
+                )
+
+            // when
+            val result = parseTyp23WithValueGroups(ipe, listOf(group))
+
+            // then
+            val parsed =
+                result.valueRecordDataGroups
+                    .shouldNotBeNull()
+                    .single()
+                    .shouldBeTypeOf<ValueRecordDataGroup.Parsed>()
+            parsed.header.formatRevision shouldBe 9
+            parsed.header.length shouldBe 8
+            parsed.valueRecords.map { (it as IpeTyp23ValueRecord).countRemainingRidesJourneys } shouldBe listOf(3, 2)
+        }
+
+        @Test
+        fun `parses the maximum number of value records`() {
+            // given
+            val group =
+                valueRecordDataGroup(
+                    1,
+                    (1..5).map { typ23ValueRecord(transactionSequenceNumber = it) },
+                )
+
+            // when
+            val result = parseTyp23WithValueGroups(typ23Payload(1, OptionalElements()), listOf(group))
+
+            // then
+            val parsed =
+                result.valueRecordDataGroups
+                    .shouldNotBeNull()
+                    .single()
+                    .shouldBeTypeOf<ValueRecordDataGroup.Parsed>()
+            parsed.valueRecords.map { (it as IpeTyp23ValueRecord).transactionSequenceNumber } shouldBe
+                listOf(1, 2, 3, 4, 5)
+        }
+
+        @Test
+        fun `leaves value groups null when the directory entry has none`() {
+            // when
+            val result = parseTyp23(typ23Payload(1, OptionalElements()))
+
+            // then
+            result.valueRecordDataGroups.shouldBeNull()
+        }
+
+        @Test
+        fun `parses both copies of a value record data group`() {
+            // given
+            val ipe = typ23Payload(1, OptionalElements())
+            val groupA = valueRecordDataGroup(1, listOf(typ23ValueRecord(transactionSequenceNumber = 1)))
+            val groupB = valueRecordDataGroup(1, listOf(typ23ValueRecord(transactionSequenceNumber = 2)))
+
+            // when
+            val result = parseTyp23WithValueGroups(ipe, listOf(groupA, groupB))
+
+            // then
+            val groups = result.valueRecordDataGroups.shouldNotBeNull()
+            groups.size shouldBe 2
+            groups.forEach { it.shouldBeTypeOf<ValueRecordDataGroup.Parsed>() }
+            (groups[0] as ValueRecordDataGroup.Parsed)
+                .valueRecords
+                .single()
+                .shouldBeTypeOf<IpeTyp23ValueRecord>()
+                .transactionSequenceNumber shouldBe 1
+            (groups[1] as ValueRecordDataGroup.Parsed)
+                .valueRecords
+                .single()
+                .shouldBeTypeOf<IpeTyp23ValueRecord>()
+                .transactionSequenceNumber shouldBe 2
+        }
+
+        @Test
+        fun `keeps the ipe when a value group has an unsupported format revision`() {
+            // given
+            val group = valueRecordDataGroup(1, listOf(typ23ValueRecord()), vgFormatRevision = 10)
+
+            // when
+            val result = parseTyp23WithValueGroups(typ23Payload(1, OptionalElements()), listOf(group))
+
+            // then
+            val unparsed =
+                result.valueRecordDataGroups
+                    .shouldNotBeNull()
+                    .single()
+                    .shouldBeTypeOf<ValueRecordDataGroup.Unparsed>()
+            unparsed.reason shouldBe ValueRecordParseFailureReason.MalformedData
+        }
+
+        @Test
+        fun `keeps the ipe when a value group is malformed`() {
+            // given
+            val group = valueRecordDataGroup(1, listOf(typ23ValueRecord())).substring(0, 10)
+
+            // when
+            val result = parseTyp23WithValueGroups(typ23Payload(1, OptionalElements()), listOf(group))
+
+            // then
+            val unparsed =
+                result.valueRecordDataGroups
+                    .shouldNotBeNull()
+                    .single()
+                    .shouldBeTypeOf<ValueRecordDataGroup.Unparsed>()
+            unparsed.reason shouldBe ValueRecordParseFailureReason.MalformedData
+            unparsed.payload shouldBe group
         }
     }
 

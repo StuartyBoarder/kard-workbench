@@ -2,6 +2,7 @@ package io.github.stuartyboarder.kardworkbench.itso.internal
 
 import io.github.stuartyboarder.kardworkbench.itso.api.Currency
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp23
+import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp23ValueRecord
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDateTime
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Payload
@@ -15,6 +16,7 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeTypeOf
 import kotlinx.io.bytestring.ByteString
+import kotlinx.io.bytestring.hexToByteString
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import java.time.LocalDateTime
@@ -236,6 +238,45 @@ class IpeTyp23ParserTest {
                 iin shouldBe "633597"
             }
         }
+    }
+
+    @Nested
+    inner class IpeTyp23ValueRecordParsing {
+        @Test
+        fun `parses a typ23 value record`() {
+            // given
+            val valueRecord = ipeTyp23ValueRecord()
+
+            // when
+            val result = parseIpeTyp23ValueRecord(valueRecord)
+
+            // then
+            result.shouldBeTypeOf<IpeTyp23ValueRecord>()
+            assertSoftly(result) {
+                transactionType shouldBe 0x1
+                transactionSequenceNumber shouldBe 0x222
+                dateTimeStamp shouldBe ItsoDateDecoder.decodeDateTime(0x333333)
+                isamIdModifier shouldBe "44444444".hexToByteString()
+                actionSequenceNumber shouldBe 0x55
+                countRemainingRidesJourneys shouldBe 0x66
+                countTransfers shouldBe 0x77
+                typ23ValueFlags shouldBe 0x88
+            }
+        }
+
+        private fun ipeTyp23ValueRecord() = ByteString(
+            IpeBuilder(15)
+                .apply {
+                    appendBits(0x1, 4) // IPELength, rewritten below
+                    appendBits(0x222, 12) // IPEBitMap
+                    appendBits(0x333333, 24) // IPEFormatRevision
+                    appendBytes(0x44, 0x44, 0x44, 0x44)
+                    appendBits(0x55, 8) // ProductRetailer
+                    appendBits(0x66, 8) // TYP23Flags
+                    appendBits(0x77, 8) // RFU
+                    appendBits(0x88, 8) // PassbackTime
+                }.bytes,
+        )
     }
 
     @Test

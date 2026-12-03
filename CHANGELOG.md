@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.2.0](https://github.com/StuartyBoarder/kard-workbench/compare/v1.1.0...v1.2.0) (2026-12-03)
+
+
+### Features
+
+* **itso:** implement TYP23 value record data group parsing ([#70](https://github.com/StuartyBoarder/kard-workbench/issues/70)) ([6d34dd4](https://github.com/StuartyBoarder/kard-workbench/commit/6d34dd46f9ec57489f1559be31395027b849f761))
+* **itso:** introduce PaymentAmount in place of individual fields ([#67](https://github.com/StuartyBoarder/kard-workbench/issues/67)) ([23ae4e8](https://github.com/StuartyBoarder/kard-workbench/commit/23ae4e8881884ff30e6d264e18c80f9cc1b9dd4b))
+* **itso:** parse TYP 23 IPE data group ([#64](https://github.com/StuartyBoarder/kard-workbench/issues/64)) ([b5e278e](https://github.com/StuartyBoarder/kard-workbench/commit/b5e278e11d17e9d523ec20214044c08b937d8125))
+
 ## [1.1.0](https://github.com/StuartyBoarder/kard-workbench/compare/v1.0.0...v1.1.0) (2026-12-01)
 
 

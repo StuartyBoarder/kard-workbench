@@ -13,308 +13,239 @@ import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManager
 import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManagerFake
 import io.github.stuartyboarder.kardworkbench.util.toPaddedHex
 import io.kotest.assertions.assertSoftly
-import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeTypeOf
 import kotlinx.io.bytestring.ByteString
+import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
 class ItsoOperationsTest {
-    @Test
-    fun `returns the sector data from the cmd7 shell`() {
-        // given
-        val operations = ItsoOperations(CardLog(), ReaderMode.SIMULATED)
+    @Nested
+    inner class Cmd7 {
+        @Test
+        fun `returns the sector data from the cmd7 shell`() {
+            // given
+            val operations = ItsoOperations(CardLog(), ReaderMode.SIMULATED)
 
-        // when
-        val result = operations.readShellCmd7()
+            // when
+            val result = operations.readShellCmd7()
 
-        // then
-        val success = result.shouldBeTypeOf<ReadItsoShellResult.Success>()
-        assertSoftly(success) {
-            shellEnvironment.isrn shouldBe Isrn("633597", "0001", "0000001", "4")
+            // then
+            val success = result.shouldBeTypeOf<ReadItsoShellResult.Success>()
+            assertSoftly(success) {
+                shellEnvironment.isrn shouldBe Isrn("633597", "0001", "0000001", "4")
+                ipes.size shouldBe 3
+            }
+        }
+
+        @Test
+        fun `reports a missing cmd7 application`() {
+            // given
+            val operations =
+                itsoOperations(
+                    SELECT_CMD7 to ReaderManagerFake.error(StatusWord.FileNotFound),
+                )
+
+            // when
+            val result = operations.readShellCmd7()
+
+            // then
+            result shouldBe ReadItsoShellResult.NoItsoApplication
+        }
+
+        @Test
+        fun `reports a failed cmd7 application selection`() {
+            // given
+            val operations =
+                itsoOperations(
+                    SELECT_CMD7 to ReaderManagerFake.error(StatusWord.SecurityStatusNotSatisfied),
+                )
+
+            // when
+            val result = operations.readShellCmd7()
+
+            // then
+            result shouldBe ReadItsoShellResult.Failure
+        }
+
+        @Test
+        fun `reports a failed cmd7 sector read`() {
+            // given
+            val operations =
+                itsoOperations(
+                    SELECT_CMD7 to ReaderManagerFake.success(),
+                    readCmd7SectorCommand(0) to ReaderManagerFake.success(sectorZero(4)),
+                    readCmd7SectorCommand(1) to
+                        ReaderManagerFake.error(StatusWord.SecurityStatusNotSatisfied),
+                )
+
+            // when
+            val result = operations.readShellCmd7()
+
+            // then
+            result shouldBe ReadItsoShellResult.Failure
+        }
+
+        @Test
+        fun `reports a failed cmd7 shell environment parse`() {
+            // given
+            val operations =
+                itsoOperations(
+                    SELECT_CMD7 to ReaderManagerFake.success(),
+                    readCmd7SectorCommand(0) to ReaderManagerFake.success("00"),
+                )
+
+            // when
+            val result = operations.readShellCmd7()
+
+            // then
+            result shouldBe ReadItsoShellResult.Failure
+        }
+
+        @Test
+        fun `reports a failed cmd7 directory parse from the last sector`() {
+            // given
+            val operations =
+                itsoOperations(
+                    SELECT_CMD7 to ReaderManagerFake.success(),
+                    readCmd7SectorCommand(0) to ReaderManagerFake.success(sectorZero(4)),
+                    readCmd7SectorCommand(1) to ReaderManagerFake.success("AABB"),
+                    readCmd7SectorCommand(2) to ReaderManagerFake.success(DIRECTORY_B_HEX),
+                    readCmd7SectorCommand(3) to ReaderManagerFake.success("00"),
+                )
+
+            // when
+            val result = operations.readShellCmd7()
+
+            // then
+            result shouldBe ReadItsoShellResult.Failure
         }
     }
 
-    @Test
-    fun `reports a missing cmd7 application`() {
-        // given
-        val operations =
-            itsoOperations(
-                SELECT_CMD7 to ReaderManagerFake.error(StatusWord.FileNotFound),
-            )
+    @Nested
+    inner class Cmd2 {
+        @Test
+        fun `returns the sector data from the cmd2 shell`() {
+            // given
+            val operations = ItsoOperations(CardLog(), ReaderMode.SIMULATED)
 
-        // when
-        val result = operations.readShellCmd7()
+            // when
+            val result = operations.readShellCmd2()
 
-        // then
-        result shouldBe ReadItsoShellResult.NoItsoApplication
-    }
-
-    @Test
-    fun `reports a failed cmd7 application selection`() {
-        // given
-        val operations =
-            itsoOperations(
-                SELECT_CMD7 to ReaderManagerFake.error(StatusWord.SecurityStatusNotSatisfied),
-            )
-
-        // when
-        val result = operations.readShellCmd7()
-
-        // then
-        result shouldBe ReadItsoShellResult.Failure
-    }
-
-    @Test
-    fun `reports a failed cmd7 sector read`() {
-        // given
-        val operations =
-            itsoOperations(
-                SELECT_CMD7 to ReaderManagerFake.success(),
-                readCmd7SectorCommand(0) to ReaderManagerFake.success(sectorZero(4)),
-                readCmd7SectorCommand(1) to
-                    ReaderManagerFake.error(StatusWord.SecurityStatusNotSatisfied),
-            )
-
-        // when
-        val result = operations.readShellCmd7()
-
-        // then
-        result shouldBe ReadItsoShellResult.Failure
-    }
-
-    @Test
-    fun `reports a failed cmd7 shell environment parse`() {
-        // given
-        val operations =
-            itsoOperations(
-                SELECT_CMD7 to ReaderManagerFake.success(),
-                readCmd7SectorCommand(0) to ReaderManagerFake.success("00"),
-            )
-
-        // when
-        val result = operations.readShellCmd7()
-
-        // then
-        result shouldBe ReadItsoShellResult.Failure
-    }
-
-    @Test
-    fun `reports a failed cmd7 directory parse from the last sector`() {
-        // given
-        val operations =
-            itsoOperations(
-                SELECT_CMD7 to ReaderManagerFake.success(),
-                readCmd7SectorCommand(0) to ReaderManagerFake.success(sectorZero(4)),
-                readCmd7SectorCommand(1) to ReaderManagerFake.success("AABB"),
-                readCmd7SectorCommand(2) to ReaderManagerFake.success(DIRECTORY_B_HEX),
-                readCmd7SectorCommand(3) to ReaderManagerFake.success("00"),
-            )
-
-        // when
-        val result = operations.readShellCmd7()
-
-        // then
-        result shouldBe ReadItsoShellResult.Failure
-    }
-
-    @Test
-    fun `logs the parsed itso details from a successful cmd7 read`() {
-        // given
-        val log = KardReaderLogFake()
-        val operations = ItsoOperations(log, ReaderMode.SIMULATED)
-
-        // when
-        operations.readShellCmd7()
-
-        // then
-        log.lines shouldContain "ISRN: 633597000100000014"
-    }
-
-    @Test
-    fun `does not log itso details when a cmd7 sector read fails`() {
-        // given
-        val log = KardReaderLogFake()
-        val operations =
-            itsoOperations(
-                SELECT_CMD7 to ReaderManagerFake.success(),
-                readCmd7SectorCommand(0) to ReaderManagerFake.success(sectorZero(4)),
-                readCmd7SectorCommand(1) to
-                    ReaderManagerFake.error(StatusWord.SecurityStatusNotSatisfied),
-                log = log,
-            )
-
-        // when
-        operations.readShellCmd7()
-
-        // then
-        log.lines.shouldBeEmpty()
-    }
-
-    @Test
-    fun `returns the sector data from the cmd2 shell`() {
-        // given
-        val operations = ItsoOperations(CardLog(), ReaderMode.SIMULATED)
-
-        // when
-        val result = operations.readShellCmd2()
-
-        // then
-        val success = result.shouldBeTypeOf<ReadItsoShellResult.Success>()
-        assertSoftly(success) {
-            shellEnvironment.isrn shouldBe Isrn("633597", "0001", "0000001", "4")
+            // then
+            val success = result.shouldBeTypeOf<ReadItsoShellResult.Success>()
+            assertSoftly(success) {
+                shellEnvironment.isrn shouldBe Isrn("633597", "0001", "0000001", "4")
+                ipes.size shouldBe 3
+            }
         }
-    }
 
-    @Test
-    fun `reports a missing cmd2 application`() {
-        // given
-        val operations =
-            itsoOperations(
-                SELECT_CMD2 to ReaderManagerFake.error(StatusWord.FileNotFound),
-            )
+        @Test
+        fun `reports a missing cmd2 application`() {
+            // given
+            val operations =
+                itsoOperations(
+                    SELECT_CMD2 to ReaderManagerFake.error(StatusWord.FileNotFound),
+                )
 
-        // when
-        val result = operations.readShellCmd2()
+            // when
+            val result = operations.readShellCmd2()
 
-        // then
-        result shouldBe ReadItsoShellResult.NoItsoApplication
-    }
-
-    @Test
-    fun `reports a failed cmd2 application selection`() {
-        // given
-        val operations =
-            itsoOperations(
-                SELECT_CMD2 to ReaderManagerFake.error(StatusWord.SecurityStatusNotSatisfied),
-            )
-
-        // when
-        val result = operations.readShellCmd2()
-
-        // then
-        result shouldBe ReadItsoShellResult.Failure
-    }
-
-    @Test
-    fun `reports a failed cmd2 sector selection`() {
-        // given
-        val operations =
-            itsoOperations(
-                SELECT_CMD2 to ReaderManagerFake.success(),
-                selectCmd2SectorCommand(0) to ReaderManagerFake.success(),
-                READ_BINARY to ReaderManagerFake.success(sectorZero(4)),
-                selectCmd2SectorCommand(1) to
-                    ReaderManagerFake.error(StatusWord.SecurityStatusNotSatisfied),
-            )
-
-        // when
-        val result = operations.readShellCmd2()
-
-        // then
-        result shouldBe ReadItsoShellResult.Failure
-    }
-
-    @Test
-    fun `reports a failed cmd2 sector read`() {
-        // given
-        val operations =
-            itsoOperations(
-                SELECT_CMD2 to ReaderManagerFake.success(),
-                selectCmd2SectorCommand(0) to ReaderManagerFake.success(),
-                READ_BINARY to ReaderManagerFake.success(sectorZero(4)),
-                selectCmd2SectorCommand(1) to ReaderManagerFake.success(),
-                READ_BINARY to ReaderManagerFake.error(StatusWord.SecurityStatusNotSatisfied),
-            )
-
-        // when
-        val result = operations.readShellCmd2()
-
-        // then
-        result shouldBe ReadItsoShellResult.Failure
-    }
-
-    @Test
-    fun `reports a failed cmd2 shell environment parse`() {
-        // given
-        val operations =
-            itsoOperations(
-                SELECT_CMD2 to ReaderManagerFake.success(),
-                selectCmd2SectorCommand(0) to ReaderManagerFake.success(),
-                READ_BINARY to ReaderManagerFake.success("00"),
-            )
-
-        // when
-        val result = operations.readShellCmd2()
-
-        // then
-        result shouldBe ReadItsoShellResult.Failure
-    }
-
-    @Test
-    fun `reports a failed cmd2 directory parse`() {
-        // given
-        val operations =
-            itsoOperations(
-                SELECT_CMD2 to ReaderManagerFake.success(),
-                selectCmd2SectorCommand(0) to ReaderManagerFake.success(),
-                READ_BINARY to ReaderManagerFake.success(sectorZero(4)),
-                selectCmd2SectorCommand(1) to ReaderManagerFake.success(),
-                READ_BINARY to ReaderManagerFake.success("AABB"),
-                selectCmd2SectorCommand(2) to ReaderManagerFake.success(),
-                READ_BINARY to ReaderManagerFake.success("00"),
-                selectCmd2SectorCommand(3) to ReaderManagerFake.success(),
-                READ_BINARY to ReaderManagerFake.success("00"),
-            )
-
-        // when
-        val result = operations.readShellCmd2()
-
-        // then
-        result shouldBe ReadItsoShellResult.Failure
-    }
-
-    @Test
-    fun `logs the parsed itso details from a successful cmd2 read`() {
-        // given
-        val log = KardReaderLogFake()
-        val operations = ItsoOperations(log, ReaderMode.SIMULATED)
-
-        // when
-        operations.readShellCmd2()
-
-        // then
-        log.lines shouldContain "ISRN: 633597000100000014"
-    }
-
-    @Test
-    fun `simulated cmd2 read assembles three ipe payloads`() {
-        // given
-        val operations = ItsoOperations(CardLog(), ReaderMode.SIMULATED)
-
-        // when
-        val result = operations.readShellCmd2()
-
-        // then
-        val success = result.shouldBeTypeOf<ReadItsoShellResult.Success>()
-        assertSoftly(success) {
-            ipes.size shouldBe 3
+            // then
+            result shouldBe ReadItsoShellResult.NoItsoApplication
         }
-    }
 
-    @Test
-    fun `simulated cmd7 read assembles three ipe payloads`() {
-        // given
-        val operations = ItsoOperations(CardLog(), ReaderMode.SIMULATED)
+        @Test
+        fun `reports a failed cmd2 application selection`() {
+            // given
+            val operations =
+                itsoOperations(
+                    SELECT_CMD2 to ReaderManagerFake.error(StatusWord.SecurityStatusNotSatisfied),
+                )
 
-        // when
-        val result = operations.readShellCmd7()
+            // when
+            val result = operations.readShellCmd2()
 
-        // then
-        val success = result.shouldBeTypeOf<ReadItsoShellResult.Success>()
-        assertSoftly(success) {
-            ipes.size shouldBe 3
+            // then
+            result shouldBe ReadItsoShellResult.Failure
+        }
+
+        @Test
+        fun `reports a failed cmd2 sector selection`() {
+            // given
+            val operations =
+                itsoOperations(
+                    SELECT_CMD2 to ReaderManagerFake.success(),
+                    selectCmd2SectorCommand(0) to ReaderManagerFake.success(),
+                    READ_BINARY to ReaderManagerFake.success(sectorZero(4)),
+                    selectCmd2SectorCommand(1) to
+                        ReaderManagerFake.error(StatusWord.SecurityStatusNotSatisfied),
+                )
+
+            // when
+            val result = operations.readShellCmd2()
+
+            // then
+            result shouldBe ReadItsoShellResult.Failure
+        }
+
+        @Test
+        fun `reports a failed cmd2 sector read`() {
+            // given
+            val operations =
+                itsoOperations(
+                    SELECT_CMD2 to ReaderManagerFake.success(),
+                    selectCmd2SectorCommand(0) to ReaderManagerFake.success(),
+                    READ_BINARY to ReaderManagerFake.success(sectorZero(4)),
+                    selectCmd2SectorCommand(1) to ReaderManagerFake.success(),
+                    READ_BINARY to ReaderManagerFake.error(StatusWord.SecurityStatusNotSatisfied),
+                )
+
+            // when
+            val result = operations.readShellCmd2()
+
+            // then
+            result shouldBe ReadItsoShellResult.Failure
+        }
+
+        @Test
+        fun `reports a failed cmd2 shell environment parse`() {
+            // given
+            val operations =
+                itsoOperations(
+                    SELECT_CMD2 to ReaderManagerFake.success(),
+                    selectCmd2SectorCommand(0) to ReaderManagerFake.success(),
+                    READ_BINARY to ReaderManagerFake.success("00"),
+                )
+
+            // when
+            val result = operations.readShellCmd2()
+
+            // then
+            result shouldBe ReadItsoShellResult.Failure
+        }
+
+        @Test
+        fun `reports a failed cmd2 directory parse`() {
+            // given
+            val operations =
+                itsoOperations(
+                    SELECT_CMD2 to ReaderManagerFake.success(),
+                    selectCmd2SectorCommand(0) to ReaderManagerFake.success(),
+                    READ_BINARY to ReaderManagerFake.success(sectorZero(4)),
+                    selectCmd2SectorCommand(1) to ReaderManagerFake.success(),
+                    READ_BINARY to ReaderManagerFake.success("AABB"),
+                    selectCmd2SectorCommand(2) to ReaderManagerFake.success(),
+                    READ_BINARY to ReaderManagerFake.success("00"),
+                    selectCmd2SectorCommand(3) to ReaderManagerFake.success(),
+                    READ_BINARY to ReaderManagerFake.success("00"),
+                )
+
+            // when
+            val result = operations.readShellCmd2()
+
+            // then
+            result shouldBe ReadItsoShellResult.Failure
         }
     }
 

@@ -8,12 +8,13 @@ import java.time.LocalDate
 internal fun ipeDirEntry(
     oid: Int = 123,
     typ: Int = 2,
+    valueGroupPresent: Boolean = false,
 ) = ItsoDirectoryEntry.Ipe(
     oidExtensionFlag = false,
     oid = oid,
     type = typ,
     subType = 5,
-    valueGroupPresent = false,
+    valueGroupPresent = valueGroupPresent,
     iinInIpeDataset = false,
     expiryDate = ItsoDate.Valid(date = LocalDate.of(2002, 6, 24), rawBits = 0x07D0),
 )

@@ -6,7 +6,6 @@ import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp23ValueRecord
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.api.PaymentAmount
 import io.github.stuartyboarder.kardworkbench.itso.api.ValueRecord
-import io.github.stuartyboarder.kardworkbench.itso.api.ValueRecordDataGroup
 import io.github.stuartyboarder.kardworkbench.util.BitReader
 import kotlinx.io.bytestring.ByteString
 
@@ -104,11 +103,9 @@ internal fun parseIpeTyp23(
 
     val valueRecordDataGroups =
         if (entry.valueGroupPresent) {
-            val valueRecordDataGroups = mutableListOf<ValueRecordDataGroup>()
-            payload.drop(1).forEach {
-                valueRecordDataGroups.add(parseValueRecordDataGroup(entry, it))
+            payload.drop(1).map {
+                parseValueRecordDataGroup(entry, header.formatRevision + 8, it)
             }
-            valueRecordDataGroups
         } else {
             null
         }

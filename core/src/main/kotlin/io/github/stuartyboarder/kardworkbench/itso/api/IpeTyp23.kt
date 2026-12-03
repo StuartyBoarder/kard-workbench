@@ -34,7 +34,7 @@ data class IpeTyp23(
     val origin1: Loc1?,
     val destination1: Loc1?,
     val iin: String?,
-    var valueRecordDataGroups: List<ValueRecordDataGroup>?,
+    val valueRecordDataGroups: List<ValueRecordDataGroup>?,
 ) : IpeData
 
 data class IpeTyp23ValueRecord(

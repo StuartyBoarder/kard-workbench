@@ -6,6 +6,7 @@ import io.github.stuartyboarder.kardworkbench.itso.api.IpeParseFailureReason
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.api.ValueRecord
 import io.github.stuartyboarder.kardworkbench.itso.api.ValueRecordDataGroup
+import io.github.stuartyboarder.kardworkbench.itso.api.ValueRecordParseFailureReason
 import io.github.stuartyboarder.kardworkbench.util.BitReader
 import kotlinx.io.bytestring.ByteString
 
@@ -48,21 +49,32 @@ internal fun parseIpeData(
 
 internal fun parseValueRecordDataGroup(
     entry: ItsoDirectoryEntry.Ipe,
+    expectedFormatRevision: Int,
     payload: ByteString,
-): ValueRecordDataGroup {
-    val reader = BitReader(payload)
-    val header = reader.readIpeHeader()
-    val bitMap = ValueRecordBitMap.fromInt(header.bitMap)
-    val valueRecords = mutableListOf<ValueRecord>()
-    repeat(bitMap.numValueRecord) {
-        val valueRecordData = reader.readBytes(15)
-        valueRecords.add(parseValueRecord(entry, valueRecordData))
+): ValueRecordDataGroup =
+    runCatching {
+        val reader = BitReader(payload)
+        val header = reader.readValueGroupHeader()
+        require(header.formatRevision == expectedFormatRevision) {
+            "unsupported VGFormatRevision ${header.formatRevision}"
+        }
+        val bitMap = ValueRecordBitMap.fromInt(header.bitMap)
+        val valueRecords =
+            buildList {
+                repeat(bitMap.numValueRecord) {
+                    add(parseValueRecord(entry, reader.readBytes(15)))
+                }
+            }
+        ValueRecordDataGroup.Parsed(
+            header = header,
+            valueRecords = valueRecords,
+        )
+    }.getOrElse {
+        ValueRecordDataGroup.Unparsed(
+            payload = payload,
+            reason = ValueRecordParseFailureReason.MalformedData,
+        )
     }
-    return ValueRecordDataGroup(
-        header = header,
-        valueRecords = valueRecords,
-    )
-}
 
 internal fun parseValueRecord(
     entry: ItsoDirectoryEntry.Ipe,

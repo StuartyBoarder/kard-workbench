@@ -10,12 +10,20 @@ import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Type
 import io.github.stuartyboarder.kardworkbench.itso.api.Name
 import io.github.stuartyboarder.kardworkbench.itso.api.PaymentMethod
 import io.github.stuartyboarder.kardworkbench.itso.api.Percentage
+import io.github.stuartyboarder.kardworkbench.itso.api.ValueGroupHeader
 import io.github.stuartyboarder.kardworkbench.util.BitReader
 import io.github.stuartyboarder.kardworkbench.util.toHex
 import kotlinx.io.bytestring.decodeToString
 
 internal fun BitReader.readIpeHeader() =
     IpeHeader(
+        readBits(6),
+        readBits(6),
+        readBits(4),
+    )
+
+internal fun BitReader.readValueGroupHeader() =
+    ValueGroupHeader(
         readBits(6),
         readBits(6),
         readBits(4),

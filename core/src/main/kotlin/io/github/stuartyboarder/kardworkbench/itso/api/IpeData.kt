@@ -23,10 +23,21 @@ sealed interface IpeData {
     ) : IpeData
 }
 
-data class ValueRecordDataGroup(
-    val header: IpeHeader,
-    val valueRecords: List<ValueRecord>,
-)
+sealed interface ValueRecordDataGroup {
+    data class Parsed(
+        val header: ValueGroupHeader,
+        val valueRecords: List<ValueRecord>,
+    ) : ValueRecordDataGroup
+
+    data class Unparsed(
+        val payload: ByteString,
+        val reason: ValueRecordParseFailureReason,
+    ) : ValueRecordDataGroup
+}
+
+enum class ValueRecordParseFailureReason {
+    MalformedData,
+}
 
 sealed interface ValueRecord {
     data class UnparsedValueRecord(

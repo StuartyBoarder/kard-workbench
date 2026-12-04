@@ -9,12 +9,13 @@ internal object ReaderManagerFactory {
 
     internal fun readerManager(
         log: CardLog,
-        mode: ReaderMode = ReaderMode.SIMULATED,
+        mode: () -> ReaderMode = { ReaderMode.SIMULATED },
         simulated: ReaderManager = simulatedReaderManager,
         real: ReaderManager = realReaderManager,
     ): ReaderManager =
-        when (mode) {
-            ReaderMode.SIMULATED -> LoggingReaderManager(simulated, log)
-            ReaderMode.REAL -> LoggingReaderManager(real, log)
-        }
+        ModeSelectingReaderManager(
+            mode = mode,
+            simulated = LoggingReaderManager(simulated, log),
+            real = LoggingReaderManager(real, log),
+        )
 }

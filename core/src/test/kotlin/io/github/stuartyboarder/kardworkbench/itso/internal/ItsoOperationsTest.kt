@@ -25,7 +25,7 @@ class ItsoOperationsTest {
         @Test
         fun `returns the sector data from the cmd7 shell`() {
             // given
-            val operations = ItsoOperations(CardLog(), ReaderMode.SIMULATED)
+            val operations = ItsoOperations(CardLog()) { ReaderMode.SIMULATED }
 
             // when
             val result = operations.readShellCmd7()
@@ -127,7 +127,7 @@ class ItsoOperationsTest {
         @Test
         fun `returns the sector data from the cmd2 shell`() {
             // given
-            val operations = ItsoOperations(CardLog(), ReaderMode.SIMULATED)
+            val operations = ItsoOperations(CardLog()) { ReaderMode.SIMULATED }
 
             // when
             val result = operations.readShellCmd2()

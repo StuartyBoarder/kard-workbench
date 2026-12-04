@@ -1,6 +1,7 @@
 package io.github.stuartyboarder.kardworkbench.ui
 
 import io.github.stuartyboarder.kardworkbench.api.LogItem
+import io.github.stuartyboarder.kardworkbench.api.ReaderMode
 
 /**
  * One entry per user interaction, handled by [KardReaderViewModel].
@@ -48,6 +49,10 @@ sealed interface KardReaderIntent {
     data object ReadShellCmd7 : Action
 
     data object ReadEmvCard : Action
+
+    data class SetReaderMode(
+        val mode: ReaderMode,
+    ) : Update
 
     data class SelectReader(
         val name: String,

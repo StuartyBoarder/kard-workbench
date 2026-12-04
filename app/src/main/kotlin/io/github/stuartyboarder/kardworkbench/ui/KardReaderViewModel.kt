@@ -32,12 +32,12 @@ import kotlinx.coroutines.launch
  */
 class KardReaderViewModel(
     private val log: CardLog = CardLog(),
-    private val mode: ReaderMode = ReaderMode.SIMULATED,
-    private val readerOperations: ReaderOperations = ReaderOperations(log, mode),
-    private val iso7816Operations: Iso7816Operations = Iso7816Operations(log, mode),
-    private val itsoOperations: ItsoOperations = ItsoOperations(log, mode),
-    private val emvOperations: EmvOperations = EmvOperations(log, mode),
-    private val scriptOperations: ScriptOperations = ScriptOperations(iso7816Operations, log, mode),
+    mode: ReaderMode = ReaderMode.SIMULATED,
+    readerOperations: ReaderOperations? = null,
+    iso7816Operations: Iso7816Operations? = null,
+    itsoOperations: ItsoOperations? = null,
+    emvOperations: EmvOperations? = null,
+    scriptOperations: ScriptOperations? = null,
     private val storedApduList: List<StoredApdu> =
         resolveStoredApduFile()?.let { file ->
             when (val result = file.readStoredApduList()) {
@@ -55,6 +55,13 @@ class KardReaderViewModel(
             ),
         )
     val uiState: StateFlow<KardReaderUiState> = _uiState.asStateFlow()
+
+    private val modeProvider: () -> ReaderMode = { _uiState.value.readerState.mode }
+    private val readerOperations = readerOperations ?: ReaderOperations(log, modeProvider)
+    private val iso7816Operations = iso7816Operations ?: Iso7816Operations(log, modeProvider)
+    private val itsoOperations = itsoOperations ?: ItsoOperations(log, modeProvider)
+    private val emvOperations = emvOperations ?: EmvOperations(log, modeProvider)
+    private val scriptOperations = scriptOperations ?: ScriptOperations(this.iso7816Operations, log, modeProvider)
 
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
 
@@ -78,7 +85,11 @@ class KardReaderViewModel(
         if (update is KardReaderIntent.SetLogSetting) {
             log.setEnabled(update.item, update.enabled)
         }
+        val previousMode = _uiState.value.readerState.mode
         _uiState.update { it.reduce(update, storedApduList) }
+        if (update is KardReaderIntent.SetReaderMode && update.mode != previousMode) {
+            runWithBusyState("Could not obtain reader list") { refreshReaders() }
+        }
     }
 
     private fun handleAction(action: KardReaderIntent.Action) {
@@ -230,7 +241,9 @@ class KardReaderViewModel(
                     state.readerState.copy(
                         readers = readers,
                         selectedName =
-                            readerWithCard ?: readers.firstOrNull() ?: state.readerState.selectedName,
+                            readerWithCard
+                                ?: state.readerState.selectedName.takeIf { it in readers }
+                                ?: readers.firstOrNull().orEmpty(),
                     ),
             )
         }

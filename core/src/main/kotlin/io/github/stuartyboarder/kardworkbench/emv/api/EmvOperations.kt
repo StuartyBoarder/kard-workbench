@@ -7,7 +7,7 @@ import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManagerFacto
 
 fun EmvOperations(
     log: CardLog,
-    mode: ReaderMode = ReaderMode.SIMULATED,
+    mode: () -> ReaderMode = { ReaderMode.SIMULATED },
 ): EmvOperations =
     EmvOperationsAdapter(
         log = log,

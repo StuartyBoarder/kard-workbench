@@ -11,6 +11,10 @@ import io.github.stuartyboarder.kardworkbench.iso7816.api.SelectResult
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoOperations
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
 import io.github.stuartyboarder.kardworkbench.script.api.ScriptOperations
+import io.github.stuartyboarder.kardworkbench.ui.storedapdu.ReadStoredApduListResult
+import io.github.stuartyboarder.kardworkbench.ui.storedapdu.StoredApdu
+import io.github.stuartyboarder.kardworkbench.ui.storedapdu.readStoredApduList
+import io.github.stuartyboarder.kardworkbench.ui.storedapdu.resolveStoredApduFile
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,8 +25,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-
-private const val MAX_SCRIPT_LINE_LENGTH = 40
 
 /**
  * MVI store: receives [KardReaderIntent]s, drives the domain model and exposes one
@@ -48,8 +50,8 @@ class KardReaderViewModel(
     private val _uiState =
         MutableStateFlow(
             KardReaderUiState(
-                readerMode = mode,
-                storedApduNames = storedApduList.map { it.name },
+                readerState = ReaderState(mode),
+                apduState = ApduState(storedApduList.map { it.name }),
             ),
         )
     val uiState: StateFlow<KardReaderUiState> = _uiState.asStateFlow()
@@ -63,24 +65,44 @@ class KardReaderViewModel(
 
     fun onIntent(intent: KardReaderIntent) {
         when (intent) {
+            is KardReaderIntent.Update -> handleUpdate(intent)
+            is KardReaderIntent.Action -> handleAction(intent)
+        }
+    }
+
+    fun close() {
+        scope.cancel()
+    }
+
+    private fun handleUpdate(update: KardReaderIntent.Update) {
+        if (update is KardReaderIntent.SetLogSetting) {
+            log.setEnabled(update.item, update.enabled)
+        }
+        _uiState.update { it.reduce(update, storedApduList) }
+    }
+
+    private fun handleAction(action: KardReaderIntent.Action) {
+        when (action) {
             KardReaderIntent.RefreshReaders -> {
                 runWithBusyState("Could not obtain reader list") { refreshReaders() }
             }
             is KardReaderIntent.LoadScript -> {
                 perform("Load Script") {
-                    scriptOperations.loadScript(intent.path)
-                    ActionResult.ScriptLoaded(intent.path, scriptOperations.currentLine)
+                    scriptOperations.loadScript(action.path)
+                    ActionResult.ScriptLoaded(action.path, scriptOperations.currentLine)
                 }
             }
             KardReaderIntent.Connect -> {
                 perform("Connect") {
-                    readerOperations.waitForCardInsert(it.selectedReaderName, 5000L)
+                    readerOperations.waitForCardInsert(it.readerState.selectedName, 5000L)
                     ActionResult.None
                 }
             }
             KardReaderIntent.SendApdu -> {
                 perform("SendApdu") {
-                    iso7816Operations.sendApdu(it.cla, it.ins, it.p1, it.p2, it.data, it.le)
+                    with(it.apduState) {
+                        iso7816Operations.sendApdu(cla, ins, p1, p2, data, le)
+                    }
                     ActionResult.None
                 }
             }
@@ -101,7 +123,7 @@ class KardReaderViewModel(
             }
             KardReaderIntent.SelectFile -> {
                 perform("SelectFile") {
-                    when (iso7816Operations.selectFile(it.fidSelect)) {
+                    when (iso7816Operations.selectFile(it.selectFileState.fid)) {
                         SelectResult.Success -> ActionResult.RecordNumberReset
                         else -> ActionResult.None
                     }
@@ -109,13 +131,19 @@ class KardReaderViewModel(
             }
             KardReaderIntent.ReadBinary -> {
                 perform("ReadBinary") {
-                    iso7816Operations.readBinary(it.p1p2.hexToInt(), it.quickLe.hexToInt())
+                    with(it.readBinaryState) {
+                        iso7816Operations.readBinary(p1p2.hexToInt(), le.hexToInt())
+                    }
                     ActionResult.None
                 }
             }
             KardReaderIntent.ReadRecord -> {
                 perform("ReadRecord") {
-                    when (iso7816Operations.readRecord(it.record.decimalToInt(), it.sfi.decimalToInt())) {
+                    when (
+                        with(
+                            it.readRecordState,
+                        ) { iso7816Operations.readRecord(record.decimalToInt(), sfi.decimalToInt()) }
+                    ) {
                         is ReadRecordResult.Success -> ActionResult.RecordNumberIncremented
                         is ReadRecordResult.Failure -> ActionResult.None
                     }
@@ -123,16 +151,18 @@ class KardReaderViewModel(
             }
             KardReaderIntent.ReadBinaryFile -> {
                 perform("ReadBinaryFile") {
-                    iso7816Operations.readBinaryFile(it.binaryFileId)
+                    iso7816Operations.readBinaryFile(it.readFileState.binaryFileId)
                     ActionResult.None
                 }
             }
             KardReaderIntent.ReadRecordFile -> {
                 perform("ReadRecordFile") {
-                    if (it.recordFileId.isNotEmpty()) {
-                        iso7816Operations.readAllRecords(it.recordFileId)
-                    } else {
-                        iso7816Operations.readAllRecords(it.recordFileSfi.decimalToInt())
+                    with(it.readFileState) {
+                        if (recordFileId.isNotEmpty()) {
+                            iso7816Operations.readAllRecords(recordFileId)
+                        } else {
+                            iso7816Operations.readAllRecords(recordFileSfi.decimalToInt())
+                        }
                     }
                     ActionResult.None
                 }
@@ -149,14 +179,7 @@ class KardReaderViewModel(
                     ActionResult.None
                 }
             }
-            else -> {
-                reduce(intent)
-            }
         }
-    }
-
-    fun close() {
-        scope.cancel()
     }
 
     private fun runWithBusyState(
@@ -180,7 +203,8 @@ class KardReaderViewModel(
         block: (KardReaderUiState) -> ActionResult,
     ) {
         runWithBusyState("Action failed: $label") {
-            reduce(block(_uiState.value))
+            val result = block(_uiState.value)
+            _uiState.update { it.reduce(result) }
         }
     }
 
@@ -202,104 +226,13 @@ class KardReaderViewModel(
         val readerWithCard = readerOperations.readerWithCard
         _uiState.update { state ->
             state.copy(
-                readers = readers,
-                selectedReaderName = readerWithCard ?: readers.firstOrNull() ?: state.selectedReaderName,
+                readerState =
+                    state.readerState.copy(
+                        readers = readers,
+                        selectedName =
+                            readerWithCard ?: readers.firstOrNull() ?: state.readerState.selectedName,
+                    ),
             )
-        }
-    }
-
-    private fun reduce(intent: KardReaderIntent) {
-        when (intent) {
-            is KardReaderIntent.SelectReader -> {
-                _uiState.update { it.copy(selectedReaderName = intent.name) }
-            }
-            is KardReaderIntent.SetApduField -> {
-                _uiState.update { state ->
-                    when (intent.field) {
-                        ApduField.CLA -> state.copy(cla = intent.value)
-                        ApduField.INS -> state.copy(ins = intent.value)
-                        ApduField.P1 -> state.copy(p1 = intent.value)
-                        ApduField.P2 -> state.copy(p2 = intent.value)
-                        ApduField.DATA -> state.copy(data = intent.value)
-                        ApduField.LE -> state.copy(le = intent.value)
-                    }
-                }
-            }
-            is KardReaderIntent.SetQuickField -> {
-                _uiState.update { state ->
-                    when (intent.field) {
-                        QuickFieldId.FID_SELECT -> state.copy(fidSelect = intent.value)
-                        QuickFieldId.P1P2 -> state.copy(p1p2 = intent.value)
-                        QuickFieldId.QUICK_LE -> state.copy(quickLe = intent.value)
-                        QuickFieldId.RECORD -> state.copy(record = intent.value)
-                        QuickFieldId.SFI -> state.copy(sfi = intent.value)
-                        QuickFieldId.BINARY_FILE_ID -> state.copy(binaryFileId = intent.value)
-                        QuickFieldId.RECORD_FILE_ID -> state.copy(recordFileId = intent.value)
-                        QuickFieldId.RECORD_FILE_SFI -> state.copy(recordFileSfi = intent.value)
-                    }
-                }
-            }
-            is KardReaderIntent.ApplyStoredApdu -> {
-                _uiState.update { state ->
-                    val stored = storedApduList.firstOrNull { it.name == intent.name } ?: return@update state
-                    state.copy(
-                        selectedStoredApdu = stored.name,
-                        cla = stored.cla,
-                        ins = stored.ins,
-                        p1 = stored.p1,
-                        p2 = stored.p2,
-                        data = stored.data.orEmpty(),
-                        le = stored.le.orEmpty(),
-                    )
-                }
-            }
-            is KardReaderIntent.SetLogSetting -> {
-                log.setEnabled(intent.item, intent.enabled)
-                _uiState.update {
-                    it.copy(logSettings = it.logSettings + (intent.item to intent.enabled))
-                }
-            }
-            KardReaderIntent.DismissError -> {
-                _uiState.update { it.copy(errorMessage = null) }
-            }
-            KardReaderIntent.OpenAbout -> {
-                _uiState.update { it.copy(isAboutVisible = true) }
-            }
-            KardReaderIntent.DismissAbout -> {
-                _uiState.update { it.copy(isAboutVisible = false) }
-            }
-            else -> {
-            }
-        }
-    }
-
-    private fun reduce(result: ActionResult) {
-        when (result) {
-            ActionResult.None -> {
-            }
-            ActionResult.RecordNumberReset -> {
-                _uiState.update { it.copy(record = "1") }
-            }
-            ActionResult.RecordNumberIncremented -> {
-                _uiState.update { it.copy(record = (it.record.decimalToInt(default = 1) + 1).toString()) }
-            }
-            ActionResult.LogCleared -> {
-                _uiState.update { it.copy(logMessages = emptyList()) }
-            }
-            is ActionResult.ScriptLoaded -> {
-                _uiState.update {
-                    it.copy(
-                        scriptFile = result.path,
-                        scriptLine = result.line.take(MAX_SCRIPT_LINE_LENGTH),
-                    )
-                }
-            }
-            is ActionResult.ScriptLineChanged -> {
-                _uiState.update { it.copy(scriptLine = result.line.take(MAX_SCRIPT_LINE_LENGTH)) }
-            }
-            is ActionResult.ItsoShellResultLoaded -> {
-                _uiState.update { it.copy(itsoShellResult = result.result) }
-            }
         }
     }
 
@@ -320,7 +253,3 @@ class KardReaderViewModel(
         }
     }
 }
-
-private fun String.hexToInt(default: Int = 0): Int = trim().takeIf { it.isNotEmpty() }?.toIntOrNull(16) ?: default
-
-private fun String.decimalToInt(default: Int = 0): Int = trim().takeIf { it.isNotEmpty() }?.toIntOrNull() ?: default

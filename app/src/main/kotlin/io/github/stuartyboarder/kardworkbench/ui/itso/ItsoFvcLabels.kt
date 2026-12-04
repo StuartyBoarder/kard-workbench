@@ -1,4 +1,4 @@
-package io.github.stuartyboarder.kardworkbench.ui
+package io.github.stuartyboarder.kardworkbench.ui.itso
 
 // Media names derived from ITSO TS 1000-10:2025-03 for the CMDs this app supports.
 internal fun String.itsoFvcLabel(): String =

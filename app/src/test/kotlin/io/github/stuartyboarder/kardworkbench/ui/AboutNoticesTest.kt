@@ -1,5 +1,6 @@
 package io.github.stuartyboarder.kardworkbench.ui
 
+import io.github.stuartyboarder.kardworkbench.ui.dialog.OpenSourceLicenses
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldStartWith

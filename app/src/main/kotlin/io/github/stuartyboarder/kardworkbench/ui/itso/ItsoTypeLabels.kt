@@ -1,4 +1,4 @@
-package io.github.stuartyboarder.kardworkbench.ui
+package io.github.stuartyboarder.kardworkbench.ui.itso
 
 // Short labels derived from ITSO TS 1000-5:2025-03, Table 1 (Definition of TYP codes).
 internal fun Int.itsoTypeLabel(): String =

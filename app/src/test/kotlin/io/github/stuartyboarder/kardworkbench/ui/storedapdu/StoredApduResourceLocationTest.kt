@@ -1,5 +1,6 @@
-package io.github.stuartyboarder.kardworkbench.ui
+package io.github.stuartyboarder.kardworkbench.ui.storedapdu
 
+import io.github.stuartyboarder.kardworkbench.ui.KardReaderViewModel
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
@@ -17,7 +18,7 @@ class StoredApduResourceLocationTest {
             withSystemProperty(COMPOSE_RESOURCES_DIR_PROPERTY, resources.toString()) {
                 val model = KardReaderViewModel(dispatcher = Dispatchers.Unconfined)
                 try {
-                    model.uiState.value.storedApduNames shouldBe listOf("BUNDLED APDU")
+                    model.uiState.value.apduState.storedApduNames shouldBe listOf("BUNDLED APDU")
                 } finally {
                     model.close()
                 }
@@ -39,7 +40,7 @@ class StoredApduResourceLocationTest {
                 withSystemProperty(COMPOSE_RESOURCES_DIR_PROPERTY, resources.toString()) {
                     val model = KardReaderViewModel(dispatcher = Dispatchers.Unconfined)
                     try {
-                        model.uiState.value.storedApduNames shouldBe listOf("USER APDU")
+                        model.uiState.value.apduState.storedApduNames shouldBe listOf("USER APDU")
                     } finally {
                         model.close()
                     }

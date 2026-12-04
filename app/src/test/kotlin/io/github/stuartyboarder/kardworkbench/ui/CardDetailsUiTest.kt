@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDate
+import io.github.stuartyboarder.kardworkbench.ui.card.cardDetailsCard
 import io.kotest.matchers.booleans.shouldBeTrue
 import org.junit.jupiter.api.Test
 import java.time.LocalDate
@@ -25,7 +26,7 @@ class CardDetailsUiTest {
         runComposeUiTest {
             val state = KardReaderUiState(itsoShellResult = successfulItsoRead())
 
-            setContent { MaterialTheme { cardDetailsCard(state) } }
+            setContent { MaterialTheme { cardDetailsCard(state.itsoShellResult) } }
 
             onNodeWithText(ISRN).assertIsDisplayed()
             onNodeWithText("Generic micro-processor").assertIsDisplayed()
@@ -38,7 +39,7 @@ class CardDetailsUiTest {
         runComposeUiTest {
             val state = KardReaderUiState(itsoShellResult = successfulItsoRead())
 
-            setContent { MaterialTheme { cardDetailsCard(state) } }
+            setContent { MaterialTheme { cardDetailsCard(state.itsoShellResult) } }
 
             val isrnBottom = onNodeWithTag("detail-row-ISRN").getBoundsInRoot().bottom.value
             val fvcBounds = onNodeWithTag("detail-row-FVC").getBoundsInRoot()
@@ -73,7 +74,7 @@ class CardDetailsUiTest {
                         ),
                 )
 
-            setContent { MaterialTheme { cardDetailsCard(state) } }
+            setContent { MaterialTheme { cardDetailsCard(state.itsoShellResult) } }
 
             onNodeWithText("IPE 1").assertIsDisplayed()
             onNodeWithText("OID 291 · Travel rights · PTYP 5 · EXP 2018-11-21 (1F3A)")
@@ -108,7 +109,7 @@ class CardDetailsUiTest {
                         ),
                 )
 
-            setContent { MaterialTheme { Box(Modifier.width(240.dp)) { cardDetailsCard(state) } } }
+            setContent { MaterialTheme { Box(Modifier.width(240.dp)) { cardDetailsCard(state.itsoShellResult) } } }
 
             val longValue = onNodeWithText(longLabel)
             val shortValue = onNodeWithText("2018-11-21 (1F3A)")
@@ -132,8 +133,8 @@ class CardDetailsUiTest {
             setContent {
                 MaterialTheme {
                     Row {
-                        Box(Modifier.width(180.dp)) { cardDetailsCard(state) }
-                        Box(Modifier.width(400.dp)) { cardDetailsCard(state) }
+                        Box(Modifier.width(180.dp)) { cardDetailsCard(state.itsoShellResult) }
+                        Box(Modifier.width(400.dp)) { cardDetailsCard(state.itsoShellResult) }
                     }
                 }
             }
@@ -152,7 +153,7 @@ class CardDetailsUiTest {
     @Test
     fun `shows a placeholder until a card is read`() =
         runComposeUiTest {
-            setContent { MaterialTheme { cardDetailsCard(KardReaderUiState()) } }
+            setContent { MaterialTheme { cardDetailsCard(null) } }
 
             onNodeWithText("No ITSO card read yet").assertIsDisplayed()
         }
@@ -163,7 +164,7 @@ class CardDetailsUiTest {
         runComposeUiTest {
             val state = KardReaderUiState(itsoShellResult = successfulItsoRead())
 
-            setContent { MaterialTheme { cardDetailsCard(state) } }
+            setContent { MaterialTheme { cardDetailsCard(state.itsoShellResult) } }
 
             onNodeWithText("No IPE entries").assertIsDisplayed()
         }

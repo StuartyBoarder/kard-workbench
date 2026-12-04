@@ -2,66 +2,79 @@ package io.github.stuartyboarder.kardworkbench.ui
 
 import io.github.stuartyboarder.kardworkbench.api.LogItem
 
-/** One entry per user interaction, handled by [KardReaderViewModel]. */
+/**
+ * One entry per user interaction, handled by [KardReaderViewModel].
+ *
+ * Intents are split into [Action]s that run an operation and reduce the resulting
+ * [ActionResult], and [Update]s that only change [KardReaderUiState]. Keeping the two
+ * groups sealed lets the dispatchers stay exhaustive, so a new intent is a compile
+ * error until it is handled.
+ */
 sealed interface KardReaderIntent {
-    data object RefreshReaders : KardReaderIntent
+    /** Runs a side effect against the reader, then reduces the resulting [ActionResult]. */
+    sealed interface Action : KardReaderIntent
+
+    /** Changes UI state without touching the reader. */
+    sealed interface Update : KardReaderIntent
+
+    data object RefreshReaders : Action
+
+    data class LoadScript(
+        val path: String,
+    ) : Action
+
+    data object Connect : Action
+
+    data object SendApdu : Action
+
+    data object RunScript : Action
+
+    data object StepScript : Action
+
+    data object ClearLog : Action
+
+    data object SelectFile : Action
+
+    data object ReadBinary : Action
+
+    data object ReadRecord : Action
+
+    data object ReadBinaryFile : Action
+
+    data object ReadRecordFile : Action
+
+    data object ReadShellCmd2 : Action
+
+    data object ReadShellCmd7 : Action
+
+    data object ReadEmvCard : Action
 
     data class SelectReader(
         val name: String,
-    ) : KardReaderIntent
+    ) : Update
 
     data class SetApduField(
         val field: ApduField,
         val value: String,
-    ) : KardReaderIntent
+    ) : Update
 
     data class SetQuickField(
         val field: QuickFieldId,
         val value: String,
-    ) : KardReaderIntent
+    ) : Update
 
     data class ApplyStoredApdu(
         val name: String,
-    ) : KardReaderIntent
+    ) : Update
 
     data class SetLogSetting(
         val item: LogItem,
         val enabled: Boolean,
-    ) : KardReaderIntent
+    ) : Update
 
-    data class LoadScript(
-        val path: String,
-    ) : KardReaderIntent
+    data object DismissError : Update
 
-    data object DismissError : KardReaderIntent
+    data object OpenAbout : Update
 
-    data object OpenAbout : KardReaderIntent
-
-    data object DismissAbout : KardReaderIntent
-
-    data object Connect : KardReaderIntent
-
-    data object SendApdu : KardReaderIntent
-
-    data object RunScript : KardReaderIntent
-
-    data object StepScript : KardReaderIntent
-
-    data object ClearLog : KardReaderIntent
-
-    data object SelectFile : KardReaderIntent
-
-    data object ReadBinary : KardReaderIntent
-
-    data object ReadRecord : KardReaderIntent
-
-    data object ReadBinaryFile : KardReaderIntent
-
-    data object ReadRecordFile : KardReaderIntent
-
-    data object ReadShellCmd2 : KardReaderIntent
-
-    data object ReadShellCmd7 : KardReaderIntent
-
-    data object ReadEmvCard : KardReaderIntent
+    data object DismissAbout : Update
 }

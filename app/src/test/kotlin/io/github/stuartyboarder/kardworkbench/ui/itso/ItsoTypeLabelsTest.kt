@@ -1,4 +1,4 @@
-package io.github.stuartyboarder.kardworkbench.ui
+package io.github.stuartyboarder.kardworkbench.ui.itso
 
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.params.ParameterizedTest

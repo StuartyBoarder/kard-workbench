@@ -20,31 +20,59 @@ enum class QuickFieldId {
 
 /** Single immutable snapshot of everything the view renders. */
 data class KardReaderUiState(
-    val readerMode: ReaderMode = ReaderMode.SIMULATED,
-    val readers: List<String> = emptyList(),
-    val selectedReaderName: String = "",
-    val cla: String = "",
-    val ins: String = "",
-    val p1: String = "",
-    val p2: String = "",
-    val data: String = "",
-    val le: String = "",
-    val storedApduNames: List<String> = emptyList(),
-    val selectedStoredApdu: String = "",
-    val fidSelect: String = "0006",
-    val p1p2: String = "0000",
-    val quickLe: String = "00",
-    val record: String = "1",
-    val sfi: String = "0",
-    val binaryFileId: String = "0006",
-    val recordFileId: String = "0000",
-    val recordFileSfi: String = "0",
-    val scriptFile: String = "",
-    val scriptLine: String = "",
+    val readerState: ReaderState = ReaderState(),
+    val apduState: ApduState = ApduState(),
+    val selectFileState: SelectFileState = SelectFileState(),
+    val readBinaryState: ReadBinaryState = ReadBinaryState(),
+    val readRecordState: ReadRecordState = ReadRecordState(),
+    val readFileState: ReadFileState = ReadFileState(),
+    val scriptState: ScriptState = ScriptState(),
     val itsoShellResult: ReadItsoShellResult.Success? = null,
     val logMessages: List<String> = emptyList(),
     val logSettings: Map<LogItem, Boolean> = CardLog.DEFAULT_LOG_SETTINGS,
     val errorMessage: String? = null,
     val isAboutVisible: Boolean = false,
     val isBusy: Boolean = false,
+)
+
+data class ReaderState(
+    val mode: ReaderMode = ReaderMode.SIMULATED,
+    val readers: List<String> = emptyList(),
+    val selectedName: String = "",
+)
+
+data class ApduState(
+    val storedApduNames: List<String> = emptyList(),
+    val selectedStoredApdu: String = "",
+    val cla: String = "",
+    val ins: String = "",
+    val p1: String = "",
+    val p2: String = "",
+    val data: String = "",
+    val le: String = "",
+)
+
+data class SelectFileState(
+    val fid: String = "0006",
+)
+
+data class ReadBinaryState(
+    val p1p2: String = "0000",
+    val le: String = "00",
+)
+
+data class ReadRecordState(
+    val record: String = "1",
+    val sfi: String = "0",
+)
+
+data class ReadFileState(
+    val binaryFileId: String = "0006",
+    val recordFileId: String = "0000",
+    val recordFileSfi: String = "0",
+)
+
+data class ScriptState(
+    val file: String = "",
+    val line: String = "",
 )

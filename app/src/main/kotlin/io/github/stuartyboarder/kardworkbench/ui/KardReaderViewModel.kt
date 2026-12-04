@@ -26,8 +26,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-private const val MAX_SCRIPT_LINE_LENGTH = 40
-
 /**
  * MVI store: receives [KardReaderIntent]s, drives the domain model and exposes one
  * immutable [KardReaderUiState] stream for the view to render.
@@ -67,13 +65,31 @@ class KardReaderViewModel(
 
     fun onIntent(intent: KardReaderIntent) {
         when (intent) {
+            is KardReaderIntent.Update -> handleUpdate(intent)
+            is KardReaderIntent.Action -> handleAction(intent)
+        }
+    }
+
+    fun close() {
+        scope.cancel()
+    }
+
+    private fun handleUpdate(update: KardReaderIntent.Update) {
+        if (update is KardReaderIntent.SetLogSetting) {
+            log.setEnabled(update.item, update.enabled)
+        }
+        _uiState.update { it.reduce(update, storedApduList) }
+    }
+
+    private fun handleAction(action: KardReaderIntent.Action) {
+        when (action) {
             KardReaderIntent.RefreshReaders -> {
                 runWithBusyState("Could not obtain reader list") { refreshReaders() }
             }
             is KardReaderIntent.LoadScript -> {
                 perform("Load Script") {
-                    scriptOperations.loadScript(intent.path)
-                    ActionResult.ScriptLoaded(intent.path, scriptOperations.currentLine)
+                    scriptOperations.loadScript(action.path)
+                    ActionResult.ScriptLoaded(action.path, scriptOperations.currentLine)
                 }
             }
             KardReaderIntent.Connect -> {
@@ -82,7 +98,7 @@ class KardReaderViewModel(
                     ActionResult.None
                 }
             }
-            is KardReaderIntent.SendApdu -> {
+            KardReaderIntent.SendApdu -> {
                 perform("SendApdu") {
                     with(it.apduState) {
                         iso7816Operations.sendApdu(cla, ins, p1, p2, data, le)
@@ -163,14 +179,7 @@ class KardReaderViewModel(
                     ActionResult.None
                 }
             }
-            else -> {
-                reduce(intent)
-            }
         }
-    }
-
-    fun close() {
-        scope.cancel()
     }
 
     private fun runWithBusyState(
@@ -194,7 +203,8 @@ class KardReaderViewModel(
         block: (KardReaderUiState) -> ActionResult,
     ) {
         runWithBusyState("Action failed: $label") {
-            reduce(block(_uiState.value))
+            val result = block(_uiState.value)
+            _uiState.update { it.reduce(result) }
         }
     }
 
@@ -226,143 +236,6 @@ class KardReaderViewModel(
         }
     }
 
-    private fun reduce(intent: KardReaderIntent) {
-        when (intent) {
-            is KardReaderIntent.SelectReader -> {
-                _uiState.update { it.copy(readerState = it.readerState.copy(selectedName = intent.name)) }
-            }
-            is KardReaderIntent.SetApduField -> {
-                _uiState.update { state ->
-                    val apdu = state.apduState
-                    state.copy(
-                        apduState =
-                            when (intent.field) {
-                                ApduField.CLA -> apdu.copy(cla = intent.value)
-                                ApduField.INS -> apdu.copy(ins = intent.value)
-                                ApduField.P1 -> apdu.copy(p1 = intent.value)
-                                ApduField.P2 -> apdu.copy(p2 = intent.value)
-                                ApduField.DATA -> apdu.copy(data = intent.value)
-                                ApduField.LE -> apdu.copy(le = intent.value)
-                            },
-                    )
-                }
-            }
-            is KardReaderIntent.SetQuickField -> {
-                _uiState.update { state ->
-                    val value = intent.value
-                    with(state) {
-                        when (intent.field) {
-                            QuickFieldId.FID_SELECT -> {
-                                copy(selectFileState = selectFileState.copy(fid = value))
-                            }
-                            QuickFieldId.P1P2 -> {
-                                copy(readBinaryState = readBinaryState.copy(p1p2 = value))
-                            }
-                            QuickFieldId.QUICK_LE -> {
-                                copy(readBinaryState = readBinaryState.copy(le = value))
-                            }
-                            QuickFieldId.RECORD -> {
-                                copy(readRecordState = readRecordState.copy(record = value))
-                            }
-                            QuickFieldId.SFI -> {
-                                copy(readRecordState = readRecordState.copy(sfi = value))
-                            }
-                            QuickFieldId.BINARY_FILE_ID -> {
-                                copy(
-                                    readFileState = readFileState.copy(binaryFileId = value),
-                                )
-                            }
-                            QuickFieldId.RECORD_FILE_ID -> {
-                                copy(
-                                    readFileState = readFileState.copy(recordFileId = value),
-                                )
-                            }
-                            QuickFieldId.RECORD_FILE_SFI -> {
-                                copy(
-                                    readFileState = readFileState.copy(recordFileSfi = value),
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-            is KardReaderIntent.ApplyStoredApdu -> {
-                _uiState.update { state ->
-                    val stored = storedApduList.firstOrNull { it.name == intent.name } ?: return@update state
-                    state.copy(
-                        apduState =
-                            state.apduState.copy(
-                                selectedStoredApdu = stored.name,
-                                cla = stored.cla,
-                                ins = stored.ins,
-                                p1 = stored.p1,
-                                p2 = stored.p2,
-                                data = stored.data.orEmpty(),
-                                le = stored.le.orEmpty(),
-                            ),
-                    )
-                }
-            }
-            is KardReaderIntent.SetLogSetting -> {
-                log.setEnabled(intent.item, intent.enabled)
-                _uiState.update {
-                    it.copy(logSettings = it.logSettings + (intent.item to intent.enabled))
-                }
-            }
-            KardReaderIntent.DismissError -> {
-                _uiState.update { it.copy(errorMessage = null) }
-            }
-            KardReaderIntent.OpenAbout -> {
-                _uiState.update { it.copy(isAboutVisible = true) }
-            }
-            KardReaderIntent.DismissAbout -> {
-                _uiState.update { it.copy(isAboutVisible = false) }
-            }
-            else -> {
-            }
-        }
-    }
-
-    private fun reduce(result: ActionResult) {
-        when (result) {
-            ActionResult.None -> {
-            }
-            ActionResult.RecordNumberReset -> {
-                _uiState.update { it.copy(readRecordState = it.readRecordState.copy(record = "1")) }
-            }
-            ActionResult.RecordNumberIncremented -> {
-                _uiState.update {
-                    val next = it.readRecordState.record.decimalToInt(default = 1) + 1
-                    it.copy(readRecordState = it.readRecordState.copy(record = next.toString()))
-                }
-            }
-            ActionResult.LogCleared -> {
-                _uiState.update { it.copy(logMessages = emptyList()) }
-            }
-            is ActionResult.ScriptLoaded -> {
-                _uiState.update {
-                    it.copy(
-                        scriptState =
-                            it.scriptState.copy(
-                                file = result.path,
-                                line = result.line.take(MAX_SCRIPT_LINE_LENGTH),
-                            ),
-                    )
-                }
-            }
-            is ActionResult.ScriptLineChanged -> {
-                _uiState.update {
-                    it.copy(
-                        scriptState = it.scriptState.copy(line = result.line.take(MAX_SCRIPT_LINE_LENGTH)),
-                    )
-                }
-            }
-            is ActionResult.ItsoShellResultLoaded -> {
-                _uiState.update { it.copy(itsoShellResult = result.result) }
-            }
-        }
-    }
-
     override fun log(message: String) {
         _uiState.update { it.copy(logMessages = it.logMessages + message) }
     }
@@ -380,7 +253,3 @@ class KardReaderViewModel(
         }
     }
 }
-
-private fun String.hexToInt(default: Int = 0): Int = trim().takeIf { it.isNotEmpty() }?.toIntOrNull(16) ?: default
-
-private fun String.decimalToInt(default: Int = 0): Int = trim().takeIf { it.isNotEmpty() }?.toIntOrNull() ?: default

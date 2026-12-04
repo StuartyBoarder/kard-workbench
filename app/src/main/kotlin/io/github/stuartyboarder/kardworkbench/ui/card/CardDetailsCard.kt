@@ -102,4 +102,3 @@ private fun ipeLabel(entry: ItsoDirectoryEntry.Ipe) =
         append(" · EXP ")
         append(entry.expiryDate)
     }
-

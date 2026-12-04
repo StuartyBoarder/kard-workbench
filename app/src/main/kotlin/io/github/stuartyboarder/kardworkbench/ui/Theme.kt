@@ -84,8 +84,8 @@ internal val AppTypography =
 internal val AppShapes =
     Shapes(
         small = RoundedCornerShape(8.dp),
-        medium = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
-        large = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
+        medium = RoundedCornerShape(14.dp),
+        large = RoundedCornerShape(20.dp),
     )
 
 internal fun monoStyle(

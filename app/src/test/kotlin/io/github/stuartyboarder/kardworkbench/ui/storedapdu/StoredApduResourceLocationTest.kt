@@ -18,7 +18,7 @@ class StoredApduResourceLocationTest {
             withSystemProperty(COMPOSE_RESOURCES_DIR_PROPERTY, resources.toString()) {
                 val model = KardReaderViewModel(dispatcher = Dispatchers.Unconfined)
                 try {
-                    model.uiState.value.storedApduNames shouldBe listOf("BUNDLED APDU")
+                    model.uiState.value.apduState.storedApduNames shouldBe listOf("BUNDLED APDU")
                 } finally {
                     model.close()
                 }
@@ -40,7 +40,7 @@ class StoredApduResourceLocationTest {
                 withSystemProperty(COMPOSE_RESOURCES_DIR_PROPERTY, resources.toString()) {
                     val model = KardReaderViewModel(dispatcher = Dispatchers.Unconfined)
                     try {
-                        model.uiState.value.storedApduNames shouldBe listOf("USER APDU")
+                        model.uiState.value.apduState.storedApduNames shouldBe listOf("USER APDU")
                     } finally {
                         model.close()
                     }

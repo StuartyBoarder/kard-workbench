@@ -114,21 +114,20 @@ private fun railAction(
         Modifier
             .fillMaxWidth()
             .height(38.dp)
-            .clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(10.dp))
             .background(if (enabled) Palette.Raised else Palette.Sunken)
             .border(
                 1.dp,
                 if (enabled) Palette.Border else Palette.BorderSoft,
-                androidx.compose.foundation.shape.RoundedCornerShape(10.dp)
-            )
-            .clickable(enabled = enabled, onClick = onClick)
+                RoundedCornerShape(10.dp),
+            ).clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             Modifier
                 .size(24.dp)
-                .clip(androidx.compose.foundation.shape.RoundedCornerShape(7.dp))
+                .clip(RoundedCornerShape(7.dp))
                 .background(accent.copy(alpha = if (enabled) 0.18f else 0.08f)),
             contentAlignment = Alignment.Center,
         ) {
@@ -160,26 +159,27 @@ private fun railToggle(
         Modifier
             .fillMaxWidth()
             .height(30.dp)
-            .clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
-            .background(if (enabled) Palette.Raised else Palette.Sunken)
+            .clip(
+                RoundedCornerShape(8.dp),
+            ).background(if (enabled) Palette.Raised else Palette.Sunken)
             .border(
                 1.dp,
                 if (enabled) accent.copy(alpha = 0.5f) else Palette.BorderSoft,
-                androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
-            )
-            .clickable(onClick = onToggle)
+                RoundedCornerShape(8.dp),
+            ).clickable(onClick = onToggle)
             .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             Modifier
                 .size(16.dp)
-                .clip(androidx.compose.foundation.shape.RoundedCornerShape(5.dp))
-                .background(if (enabled) accent.copy(alpha = 0.2f) else Color.Transparent)
+                .clip(
+                    RoundedCornerShape(5.dp),
+                ).background(if (enabled) accent.copy(alpha = 0.2f) else Color.Transparent)
                 .border(
                     1.dp,
                     if (enabled) accent else Palette.Border,
-                    androidx.compose.foundation.shape.RoundedCornerShape(5.dp)
+                    RoundedCornerShape(5.dp),
                 ),
             contentAlignment = Alignment.Center,
         ) {

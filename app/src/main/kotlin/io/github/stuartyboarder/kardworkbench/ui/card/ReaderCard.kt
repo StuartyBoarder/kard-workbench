@@ -1,6 +1,5 @@
 package io.github.stuartyboarder.kardworkbench.ui.card
 
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -37,15 +36,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.stuartyboarder.kardworkbench.api.ReaderMode
 import io.github.stuartyboarder.kardworkbench.ui.KardReaderIntent
-import io.github.stuartyboarder.kardworkbench.ui.KardReaderUiState
 import io.github.stuartyboarder.kardworkbench.ui.Palette
+import io.github.stuartyboarder.kardworkbench.ui.ReaderState
 import io.github.stuartyboarder.kardworkbench.ui.monoStyle
 import io.github.stuartyboarder.kardworkbench.ui.primaryButton
 import io.github.stuartyboarder.kardworkbench.ui.sectionCard
 
 @Composable
 internal fun readerCard(
-    state: KardReaderUiState,
+    state: ReaderState,
+    enabled: Boolean,
     send: (KardReaderIntent) -> Unit,
     onReaderModeChange: (ReaderMode) -> Unit,
     modifier: Modifier = Modifier.Companion,
@@ -56,9 +56,9 @@ internal fun readerCard(
         badge = "R",
         accent = Palette.Secondary,
         modifier = modifier,
-        action = { readerModeToggle(state, onReaderModeChange) },
+        action = { readerModeToggle(state, enabled, onReaderModeChange) },
     ) {
-        val connected = state.selectedReaderName.isNotBlank()
+        val connected = state.selectedName.isNotBlank()
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier.size(10.dp).clip(CircleShape).background(if (connected) Palette.Success else Palette.Warning),
@@ -70,7 +70,7 @@ internal fun readerCard(
                     style = MaterialTheme.typography.body1.copy(fontWeight = FontWeight.Bold),
                 )
                 Text(
-                    state.selectedReaderName.ifBlank { "Insert a card or connect a reader" },
+                    state.selectedName.ifBlank { "Insert a card or connect a reader" },
                     style = MaterialTheme.typography.body2,
                 )
             }
@@ -79,27 +79,28 @@ internal fun readerCard(
         selectField(
             label = "AVAILABLE READERS",
             items = state.readers,
-            selected = state.selectedReaderName.takeIf { it.isNotBlank() },
+            selected = state.selectedName.takeIf { it.isNotBlank() },
             placeholder = "No readers detected",
             onSelect = { send(KardReaderIntent.SelectReader(it)) },
         )
         Spacer(Modifier.height(8.dp))
-        primaryButton("CONNECT READER", !state.isBusy) { send(KardReaderIntent.Connect) }
+        primaryButton("CONNECT READER", enabled) { send(KardReaderIntent.Connect) }
     }
 }
 
 @Composable
 private fun readerModeToggle(
-    state: KardReaderUiState,
+    state: ReaderState,
+    enabled: Boolean,
     onReaderModeChange: (ReaderMode) -> Unit,
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         ReaderMode.entries.forEach { mode ->
-            val active = state.readerMode == mode
+            val active = state.mode == mode
             Button(
                 onClick = { onReaderModeChange(mode) },
                 modifier = Modifier.height(26.dp),
-                enabled = !state.isBusy,
+                enabled = enabled,
                 shape = RoundedCornerShape(8.dp),
                 colors =
                     ButtonDefaults.buttonColors(

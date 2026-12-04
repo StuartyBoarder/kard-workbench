@@ -28,8 +28,8 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.unit.dp
 import io.github.stuartyboarder.kardworkbench.ui.ApduField
+import io.github.stuartyboarder.kardworkbench.ui.ApduState
 import io.github.stuartyboarder.kardworkbench.ui.KardReaderIntent
-import io.github.stuartyboarder.kardworkbench.ui.KardReaderUiState
 import io.github.stuartyboarder.kardworkbench.ui.Palette
 import io.github.stuartyboarder.kardworkbench.ui.detailRow
 import io.github.stuartyboarder.kardworkbench.ui.miniField
@@ -40,7 +40,8 @@ import io.github.stuartyboarder.kardworkbench.ui.sectionCard
 
 @Composable
 internal fun apduCard(
-    state: KardReaderUiState,
+    apduState: ApduState,
+    enabled: Boolean,
     send: (KardReaderIntent) -> Unit,
     modifier: Modifier = Modifier.Companion,
 ) {
@@ -50,33 +51,58 @@ internal fun apduCard(
         badge = "A",
         accent = Palette.Primary,
         modifier = modifier,
-        action = { storedApduPicker(state, send) },
+        action = { storedApduPicker(apduState, send) },
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            miniField("CLA", state.cla, { send(KardReaderIntent.SetApduField(ApduField.CLA, it)) }, Modifier.weight(1f))
-            miniField("INS", state.ins, { send(KardReaderIntent.SetApduField(ApduField.INS, it)) }, Modifier.weight(1f))
-            miniField("P1", state.p1, { send(KardReaderIntent.SetApduField(ApduField.P1, it)) }, Modifier.weight(1f))
-            miniField("P2", state.p2, { send(KardReaderIntent.SetApduField(ApduField.P2, it)) }, Modifier.weight(1f))
-            miniField("LE", state.le, { send(KardReaderIntent.SetApduField(ApduField.LE, it)) }, Modifier.weight(1f))
+            miniField(
+                "CLA",
+                apduState.cla,
+                { send(KardReaderIntent.SetApduField(ApduField.CLA, it)) },
+                Modifier.weight(1f),
+            )
+            miniField(
+                "INS",
+                apduState.ins,
+                { send(KardReaderIntent.SetApduField(ApduField.INS, it)) },
+                Modifier.weight(1f),
+            )
+            miniField(
+                "P1",
+                apduState.p1,
+                { send(KardReaderIntent.SetApduField(ApduField.P1, it)) },
+                Modifier.weight(1f),
+            )
+            miniField(
+                "P2",
+                apduState.p2,
+                { send(KardReaderIntent.SetApduField(ApduField.P2, it)) },
+                Modifier.weight(1f),
+            )
+            miniField(
+                "LE",
+                apduState.le,
+                { send(KardReaderIntent.SetApduField(ApduField.LE, it)) },
+                Modifier.weight(1f),
+            )
         }
         Spacer(Modifier.height(8.dp))
-        multiField("DATA (HEX)", state.data) { send(KardReaderIntent.SetApduField(ApduField.DATA, it)) }
+        multiField("DATA (HEX)", apduState.data) { send(KardReaderIntent.SetApduField(ApduField.DATA, it)) }
         Spacer(Modifier.height(8.dp))
         val preview =
-            listOf(state.cla, state.ins, state.p1, state.p2, state.data, state.le)
+            listOf(apduState.cla, apduState.ins, apduState.p1, apduState.p2, apduState.data, apduState.le)
                 .map { it.trim() }
                 .filter { it.isNotEmpty() }
                 .joinToString(" ")
                 .ifBlank { "Awaiting command…" }
         detailRow("PREVIEW", preview, Palette.Primary)
         Spacer(Modifier.height(8.dp))
-        primaryButton("SEND APDU", !state.isBusy) { send(KardReaderIntent.SendApdu) }
+        primaryButton("SEND APDU", enabled) { send(KardReaderIntent.SendApdu) }
     }
 }
 
 @Composable
 private fun storedApduPicker(
-    state: KardReaderUiState,
+    state: ApduState,
     send: (KardReaderIntent) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -120,9 +146,8 @@ private fun multiField(
                 .border(
                     1.dp,
                     if (focused) Palette.Primary else Palette.BorderSoft,
-                    androidx.compose.foundation.shape.RoundedCornerShape(10.dp)
-                )
-                .padding(10.dp),
+                    RoundedCornerShape(10.dp),
+                ).padding(10.dp),
         ) {
             BasicTextField(
                 value = value,

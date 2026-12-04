@@ -23,6 +23,7 @@ import io.github.stuartyboarder.kardworkbench.ui.KardReaderIntent
 import io.github.stuartyboarder.kardworkbench.ui.KardReaderUiState
 import io.github.stuartyboarder.kardworkbench.ui.Palette
 import io.github.stuartyboarder.kardworkbench.ui.QuickFieldId
+import io.github.stuartyboarder.kardworkbench.ui.ReadFileState
 import io.github.stuartyboarder.kardworkbench.ui.miniField
 import io.github.stuartyboarder.kardworkbench.ui.monoStyle
 import io.github.stuartyboarder.kardworkbench.ui.outlineButton
@@ -51,7 +52,7 @@ internal fun quickApduCard(
                         listOf(
                             QuickField(
                                 "FID",
-                                state.fidSelect,
+                                state.selectFileState.fid,
                             ) { send(KardReaderIntent.SetQuickField(QuickFieldId.FID_SELECT, it)) },
                         ),
                     actionLabel = "SELECT",
@@ -67,11 +68,11 @@ internal fun quickApduCard(
                         listOf(
                             QuickField(
                                 "P1P2",
-                                state.p1p2,
+                                state.readBinaryState.p1p2,
                             ) { send(KardReaderIntent.SetQuickField(QuickFieldId.P1P2, it)) },
                             QuickField(
                                 "LE",
-                                state.quickLe,
+                                state.readBinaryState.le,
                             ) { send(KardReaderIntent.SetQuickField(QuickFieldId.QUICK_LE, it)) },
                         ),
                     actionLabel = "READ",
@@ -87,7 +88,7 @@ internal fun quickApduCard(
                     accent = Palette.Warning,
                     fields =
                         listOf(
-                            QuickField("RECORD", state.record) {
+                            QuickField("RECORD", state.readRecordState.record) {
                                 send(
                                     KardReaderIntent.SetQuickField(
                                         QuickFieldId.RECORD,
@@ -95,7 +96,7 @@ internal fun quickApduCard(
                                     ),
                                 )
                             },
-                            QuickField("SFI", state.sfi) {
+                            QuickField("SFI", state.readRecordState.sfi) {
                                 send(KardReaderIntent.SetQuickField(QuickFieldId.SFI, it))
                             },
                         ),
@@ -104,7 +105,7 @@ internal fun quickApduCard(
                     onClick = { send(KardReaderIntent.ReadRecord) },
                     modifier = Modifier.weight(1f),
                 )
-                fileReaderTile(state, send, Modifier.weight(1f))
+                fileReaderTile(state.readFileState, !state.isBusy, send, Modifier.weight(1f))
             }
         }
     }
@@ -125,8 +126,12 @@ private fun quickTile(
         modifier
             .clip(RoundedCornerShape(12.dp))
             .background(Palette.Sunken)
-            .border(1.dp, Palette.BorderSoft, androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
-            .padding(10.dp),
+            .border(
+                1.dp,
+                Palette.BorderSoft,
+                androidx.compose.foundation.shape
+                    .RoundedCornerShape(12.dp),
+            ).padding(10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(index, style = monoStyle(10, accent))
@@ -146,16 +151,23 @@ private fun quickTile(
 
 @Composable
 private fun fileReaderTile(
-    state: KardReaderUiState,
+    input: ReadFileState,
+    enabled: Boolean,
     send: (KardReaderIntent) -> Unit,
     modifier: Modifier = Modifier.Companion,
 ) {
     Column(
         modifier
-            .clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
-            .background(Palette.Sunken)
-            .border(1.dp, Palette.BorderSoft, androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
-            .padding(10.dp),
+            .clip(
+                androidx.compose.foundation.shape
+                    .RoundedCornerShape(12.dp),
+            ).background(Palette.Sunken)
+            .border(
+                1.dp,
+                Palette.BorderSoft,
+                androidx.compose.foundation.shape
+                    .RoundedCornerShape(12.dp),
+            ).padding(10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("04", style = monoStyle(10, Palette.Success))
@@ -163,22 +175,22 @@ private fun fileReaderTile(
             Text("FILE READER", style = MaterialTheme.typography.overline.copy(color = Palette.Muted))
         }
         Spacer(Modifier.height(8.dp))
-        miniField("BIN FID", state.binaryFileId, {
+        miniField("BIN FID", input.binaryFileId, {
             send(KardReaderIntent.SetQuickField(QuickFieldId.BINARY_FILE_ID, it))
         }, Modifier.fillMaxWidth())
         Spacer(Modifier.height(6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            miniField("REC FID", state.recordFileId, {
+            miniField("REC FID", input.recordFileId, {
                 send(KardReaderIntent.SetQuickField(QuickFieldId.RECORD_FILE_ID, it))
             }, Modifier.weight(1f))
-            miniField("SFI", state.recordFileSfi, {
+            miniField("SFI", input.recordFileSfi, {
                 send(KardReaderIntent.SetQuickField(QuickFieldId.RECORD_FILE_SFI, it))
             }, Modifier.weight(1f))
         }
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            outlineButton("BINARY", !state.isBusy) { send(KardReaderIntent.ReadBinaryFile) }
-            outlineButton("RECORD", !state.isBusy) { send(KardReaderIntent.ReadRecordFile) }
+            outlineButton("BINARY", enabled) { send(KardReaderIntent.ReadBinaryFile) }
+            outlineButton("RECORD", enabled) { send(KardReaderIntent.ReadRecordFile) }
         }
     }
 }

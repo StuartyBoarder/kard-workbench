@@ -135,9 +135,9 @@ private fun workspace(
                 Modifier.weight(1f).fillMaxHeight(),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                readerCard(state, send, onReaderModeChange, Modifier.weight(0.8f))
-                apduCard(state, send, Modifier.weight(1.1f))
-                scriptCard(state, send, loadScript, Modifier.weight(0.8f))
+                readerCard(state.readerState, !state.isBusy, send, onReaderModeChange, Modifier.weight(0.8f))
+                apduCard(state.apduState, !state.isBusy, send, Modifier.weight(1.1f))
+                scriptCard(state.scriptState, !state.isBusy, send, loadScript, Modifier.weight(0.8f))
             }
             Column(
                 Modifier.weight(1f).fillMaxHeight(),

@@ -16,6 +16,7 @@ import io.github.stuartyboarder.kardworkbench.itso.api.ItsoOperations
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
 import io.github.stuartyboarder.kardworkbench.script.api.ScriptOperations
 import io.github.stuartyboarder.kardworkbench.ui.storedapdu.StoredApdu
+import io.kotest.assertions.assertSoftly
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import org.junit.jupiter.api.Test
@@ -60,28 +61,34 @@ class KardReaderViewModelTest {
     fun `initial state exposes defaults and stored apdu names`() {
         val state = viewModel().uiState.value
 
-        state.storedApduNames shouldBe listOf("SELECT MF")
-        state.readerMode shouldBe ReaderMode.SIMULATED
-        state.selectedReaderName shouldBe ""
-        state.readers shouldBe emptyList()
-        state.logMessages shouldBe emptyList()
-        state.fidSelect shouldBe "0006"
-        state.record shouldBe "1"
-        state.isBusy shouldBe false
-        state.errorMessage shouldBe null
+        assertSoftly {
+            state.apduState.storedApduNames shouldBe listOf("SELECT MF")
+            state.readerState.mode shouldBe ReaderMode.SIMULATED
+            state.readerState.selectedName shouldBe ""
+            state.readerState.readers shouldBe emptyList()
+            state.logMessages shouldBe emptyList()
+            state.selectFileState.fid shouldBe "0006"
+            state.readRecordState.record shouldBe "1"
+            state.isBusy shouldBe false
+            state.errorMessage shouldBe null
+        }
     }
 
     @Test
     fun `about intents show and hide the attribution dialog`() {
         val model = viewModel()
 
-        model.uiState.value.isAboutVisible shouldBe false
-
+        val beforeOpen = model.uiState.value.isAboutVisible
         model.onIntent(KardReaderIntent.OpenAbout)
-        model.uiState.value.isAboutVisible shouldBe true
-
+        val afterOpen = model.uiState.value.isAboutVisible
         model.onIntent(KardReaderIntent.DismissAbout)
-        model.uiState.value.isAboutVisible shouldBe false
+        val afterDismiss = model.uiState.value.isAboutVisible
+
+        assertSoftly {
+            beforeOpen shouldBe false
+            afterOpen shouldBe true
+            afterDismiss shouldBe false
+        }
     }
 
     @Test
@@ -95,13 +102,16 @@ class KardReaderViewModelTest {
         model.onIntent(KardReaderIntent.SetApduField(ApduField.DATA, "3F00"))
         model.onIntent(KardReaderIntent.SetApduField(ApduField.LE, "00"))
 
-        val state = model.uiState.value
-        state.cla shouldBe "00"
-        state.ins shouldBe "A4"
-        state.p1 shouldBe "00"
-        state.p2 shouldBe "00"
-        state.data shouldBe "3F00"
-        state.le shouldBe "00"
+        val state = model.uiState.value.apduState
+
+        assertSoftly {
+            state.cla shouldBe "00"
+            state.ins shouldBe "A4"
+            state.p1 shouldBe "00"
+            state.p2 shouldBe "00"
+            state.data shouldBe "3F00"
+            state.le shouldBe "00"
+        }
     }
 
     @Test
@@ -118,14 +128,17 @@ class KardReaderViewModelTest {
         model.onIntent(KardReaderIntent.SetQuickField(QuickFieldId.RECORD_FILE_SFI, "3"))
 
         val state = model.uiState.value
-        state.fidSelect shouldBe "2F00"
-        state.p1p2 shouldBe "0102"
-        state.quickLe shouldBe "04"
-        state.record shouldBe "2"
-        state.sfi shouldBe "1"
-        state.binaryFileId shouldBe "2F01"
-        state.recordFileId shouldBe "2F02"
-        state.recordFileSfi shouldBe "3"
+
+        assertSoftly {
+            state.selectFileState.fid shouldBe "2F00"
+            state.readBinaryState.p1p2 shouldBe "0102"
+            state.readBinaryState.le shouldBe "04"
+            state.readRecordState.record shouldBe "2"
+            state.readRecordState.sfi shouldBe "1"
+            state.readFileState.binaryFileId shouldBe "2F01"
+            state.readFileState.recordFileId shouldBe "2F02"
+            state.readFileState.recordFileSfi shouldBe "3"
+        }
     }
 
     @Test
@@ -134,14 +147,17 @@ class KardReaderViewModelTest {
 
         model.onIntent(KardReaderIntent.ApplyStoredApdu("SELECT MF"))
 
-        val state = model.uiState.value
-        state.selectedStoredApdu shouldBe "SELECT MF"
-        state.cla shouldBe "00"
-        state.ins shouldBe "A4"
-        state.p1 shouldBe "00"
-        state.p2 shouldBe "00"
-        state.data shouldBe "3F00"
-        state.le shouldBe "00"
+        val state = model.uiState.value.apduState
+
+        assertSoftly {
+            state.selectedStoredApdu shouldBe "SELECT MF"
+            state.cla shouldBe "00"
+            state.ins shouldBe "A4"
+            state.p1 shouldBe "00"
+            state.p2 shouldBe "00"
+            state.data shouldBe "3F00"
+            state.le shouldBe "00"
+        }
     }
 
     @Test
@@ -150,7 +166,7 @@ class KardReaderViewModelTest {
 
         model.onIntent(KardReaderIntent.SelectReader("Reader B"))
 
-        model.uiState.value.selectedReaderName shouldBe "Reader B"
+        model.uiState.value.readerState.selectedName shouldBe "Reader B"
     }
 
     @Test
@@ -159,15 +175,18 @@ class KardReaderViewModelTest {
 
         model.onIntent(KardReaderIntent.RefreshReaders)
 
-        model.uiState.value.readers shouldBe listOf("Virtual Reader 1", "Virtual Reader 2")
-        model.uiState.value.selectedReaderName shouldBe "Virtual Reader 1"
+        val reader = model.uiState.value.readerState
+        assertSoftly {
+            reader.readers shouldBe listOf("Virtual Reader 1", "Virtual Reader 2")
+            reader.selectedName shouldBe "Virtual Reader 1"
+        }
     }
 
     @Test
     fun `initial state reflects the requested reader mode`() {
         val model = viewModel(mode = ReaderMode.REAL)
 
-        model.uiState.value.readerMode shouldBe ReaderMode.REAL
+        model.uiState.value.readerState.mode shouldBe ReaderMode.REAL
     }
 
     @Test
@@ -195,16 +214,18 @@ class KardReaderViewModelTest {
 
         model.onIntent(KardReaderIntent.SendApdu)
 
-        operations.sentApdus.single() shouldBe
-            SentApdu(
-                cla = "00",
-                ins = "A4",
-                p1 = "00",
-                p2 = "00",
-                data = "3F00",
-                le = "00",
-            )
-        model.uiState.value.isBusy shouldBe false
+        assertSoftly {
+            operations.sentApdus.single() shouldBe
+                SentApdu(
+                    cla = "00",
+                    ins = "A4",
+                    p1 = "00",
+                    p2 = "00",
+                    data = "3F00",
+                    le = "00",
+                )
+            model.uiState.value.isBusy shouldBe false
+        }
     }
 
     @Test
@@ -214,9 +235,12 @@ class KardReaderViewModelTest {
         try {
             model.onIntent(KardReaderIntent.LoadScript(file.absolutePath))
 
-            model.uiState.value.scriptFile shouldBe file.absolutePath
-            model.uiState.value.scriptLine shouldBe "1: 00 A4 00 00 3F00 00"
-            model.uiState.value.isBusy shouldBe false
+            val state = model.uiState.value
+            assertSoftly {
+                state.scriptState.file shouldBe file.absolutePath
+                state.scriptState.line shouldBe "1: 00 A4 00 00 3F00 00"
+                state.isBusy shouldBe false
+            }
         } finally {
             file.delete()
         }
@@ -229,9 +253,13 @@ class KardReaderViewModelTest {
 
         model.onIntent(KardReaderIntent.SetLogSetting(LogItem.ATR, false))
 
-        model.uiState.value.logSettings[LogItem.ATR] shouldBe false
         log.logIfNoBlank(LogItem.ATR) { line("hidden") }
-        model.uiState.value.logMessages shouldBe emptyList()
+
+        val state = model.uiState.value
+        assertSoftly {
+            state.logSettings[LogItem.ATR] shouldBe false
+            state.logMessages shouldBe emptyList()
+        }
     }
 
     @Test
@@ -252,7 +280,7 @@ class KardReaderViewModelTest {
 
         model.onIntent(KardReaderIntent.SelectFile)
 
-        model.uiState.value.record shouldBe "1"
+        model.uiState.value.readRecordState.record shouldBe "1"
     }
 
     @Test
@@ -262,7 +290,7 @@ class KardReaderViewModelTest {
 
         model.onIntent(KardReaderIntent.ReadRecord)
 
-        model.uiState.value.record shouldBe "3"
+        model.uiState.value.readRecordState.record shouldBe "3"
     }
 
     @Test
@@ -273,7 +301,7 @@ class KardReaderViewModelTest {
             model.onIntent(KardReaderIntent.LoadScript(file.absolutePath))
             model.onIntent(KardReaderIntent.StepScript)
 
-            model.uiState.value.scriptLine shouldBe "2: 00 B0 00 00 null 00"
+            model.uiState.value.scriptState.line shouldBe "2: 00 B0 00 00 null 00"
         } finally {
             file.delete()
         }

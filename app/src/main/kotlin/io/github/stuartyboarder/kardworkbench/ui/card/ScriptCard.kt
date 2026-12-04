@@ -10,10 +10,10 @@ import androidx.compose.ui.unit.dp
 import io.github.stuartyboarder.kardworkbench.ui.KardReaderIntent
 import io.github.stuartyboarder.kardworkbench.ui.Palette
 import io.github.stuartyboarder.kardworkbench.ui.ScriptState
-import io.github.stuartyboarder.kardworkbench.ui.detailRow
-import io.github.stuartyboarder.kardworkbench.ui.outlineButton
-import io.github.stuartyboarder.kardworkbench.ui.primaryButton
-import io.github.stuartyboarder.kardworkbench.ui.sectionCard
+import io.github.stuartyboarder.kardworkbench.ui.components.detailRow
+import io.github.stuartyboarder.kardworkbench.ui.components.outlineButton
+import io.github.stuartyboarder.kardworkbench.ui.components.primaryButton
+import io.github.stuartyboarder.kardworkbench.ui.components.sectionCard
 
 @Composable
 internal fun scriptCard(

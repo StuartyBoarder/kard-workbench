@@ -38,8 +38,8 @@ import io.github.stuartyboarder.kardworkbench.ui.DarkColors
 import io.github.stuartyboarder.kardworkbench.ui.KardReaderIntent
 import io.github.stuartyboarder.kardworkbench.ui.KardReaderUiState
 import io.github.stuartyboarder.kardworkbench.ui.Palette
-import io.github.stuartyboarder.kardworkbench.ui.primaryButton
-import io.github.stuartyboarder.kardworkbench.ui.sectionBadge
+import io.github.stuartyboarder.kardworkbench.ui.components.primaryButton
+import io.github.stuartyboarder.kardworkbench.ui.components.sectionBadge
 
 @Composable
 internal fun aboutDialog(

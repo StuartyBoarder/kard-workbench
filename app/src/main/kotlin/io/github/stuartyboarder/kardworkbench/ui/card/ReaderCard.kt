@@ -38,9 +38,9 @@ import io.github.stuartyboarder.kardworkbench.api.ReaderMode
 import io.github.stuartyboarder.kardworkbench.ui.KardReaderIntent
 import io.github.stuartyboarder.kardworkbench.ui.Palette
 import io.github.stuartyboarder.kardworkbench.ui.ReaderState
+import io.github.stuartyboarder.kardworkbench.ui.components.primaryButton
+import io.github.stuartyboarder.kardworkbench.ui.components.sectionCard
 import io.github.stuartyboarder.kardworkbench.ui.monoStyle
-import io.github.stuartyboarder.kardworkbench.ui.primaryButton
-import io.github.stuartyboarder.kardworkbench.ui.sectionCard
 
 @Composable
 internal fun readerCard(

@@ -11,10 +11,10 @@ import androidx.compose.ui.unit.dp
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
 import io.github.stuartyboarder.kardworkbench.ui.KardReaderUiState
 import io.github.stuartyboarder.kardworkbench.ui.Palette
-import io.github.stuartyboarder.kardworkbench.ui.detailRow
+import io.github.stuartyboarder.kardworkbench.ui.components.detailRow
+import io.github.stuartyboarder.kardworkbench.ui.components.sectionCard
 import io.github.stuartyboarder.kardworkbench.ui.itso.itsoFvcLabel
 import io.github.stuartyboarder.kardworkbench.ui.itso.itsoTypeLabel
-import io.github.stuartyboarder.kardworkbench.ui.sectionCard
 
 @Composable
 internal fun cardDetailsCard(

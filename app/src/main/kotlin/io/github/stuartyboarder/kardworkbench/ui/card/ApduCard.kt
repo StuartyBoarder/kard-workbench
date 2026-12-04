@@ -31,12 +31,12 @@ import io.github.stuartyboarder.kardworkbench.ui.ApduField
 import io.github.stuartyboarder.kardworkbench.ui.ApduState
 import io.github.stuartyboarder.kardworkbench.ui.KardReaderIntent
 import io.github.stuartyboarder.kardworkbench.ui.Palette
-import io.github.stuartyboarder.kardworkbench.ui.detailRow
-import io.github.stuartyboarder.kardworkbench.ui.miniField
+import io.github.stuartyboarder.kardworkbench.ui.components.detailRow
+import io.github.stuartyboarder.kardworkbench.ui.components.miniField
+import io.github.stuartyboarder.kardworkbench.ui.components.outlineButton
+import io.github.stuartyboarder.kardworkbench.ui.components.primaryButton
+import io.github.stuartyboarder.kardworkbench.ui.components.sectionCard
 import io.github.stuartyboarder.kardworkbench.ui.monoStyle
-import io.github.stuartyboarder.kardworkbench.ui.outlineButton
-import io.github.stuartyboarder.kardworkbench.ui.primaryButton
-import io.github.stuartyboarder.kardworkbench.ui.sectionCard
 
 @Composable
 internal fun apduCard(

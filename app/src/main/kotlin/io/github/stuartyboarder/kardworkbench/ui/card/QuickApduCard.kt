@@ -24,10 +24,10 @@ import io.github.stuartyboarder.kardworkbench.ui.KardReaderUiState
 import io.github.stuartyboarder.kardworkbench.ui.Palette
 import io.github.stuartyboarder.kardworkbench.ui.QuickFieldId
 import io.github.stuartyboarder.kardworkbench.ui.ReadFileState
-import io.github.stuartyboarder.kardworkbench.ui.miniField
+import io.github.stuartyboarder.kardworkbench.ui.components.miniField
+import io.github.stuartyboarder.kardworkbench.ui.components.outlineButton
+import io.github.stuartyboarder.kardworkbench.ui.components.sectionCard
 import io.github.stuartyboarder.kardworkbench.ui.monoStyle
-import io.github.stuartyboarder.kardworkbench.ui.outlineButton
-import io.github.stuartyboarder.kardworkbench.ui.sectionCard
 
 private data class QuickField(
     val label: String,

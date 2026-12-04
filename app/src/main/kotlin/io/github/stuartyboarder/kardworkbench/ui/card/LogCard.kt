@@ -35,8 +35,8 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.unit.dp
 import io.github.stuartyboarder.kardworkbench.ui.KardReaderUiState
 import io.github.stuartyboarder.kardworkbench.ui.Palette
+import io.github.stuartyboarder.kardworkbench.ui.components.sectionBadge
 import io.github.stuartyboarder.kardworkbench.ui.monoStyle
-import io.github.stuartyboarder.kardworkbench.ui.sectionBadge
 
 @Composable
 internal fun logCard(

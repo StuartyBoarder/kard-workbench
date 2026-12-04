@@ -6,7 +6,7 @@ import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManagerFacto
 
 fun ReaderOperations(
     log: CardLog,
-    mode: ReaderMode = ReaderMode.SIMULATED,
+    mode: () -> ReaderMode = { ReaderMode.SIMULATED },
 ): ReaderOperations =
     ReaderOperationsAdapter(
         ReaderManagerFactory.readerManager(log, mode),

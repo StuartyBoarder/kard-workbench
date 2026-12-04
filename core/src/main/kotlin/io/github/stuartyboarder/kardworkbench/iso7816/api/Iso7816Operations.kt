@@ -7,7 +7,7 @@ import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManagerFacto
 
 fun Iso7816Operations(
     log: CardLog,
-    mode: ReaderMode = ReaderMode.SIMULATED,
+    mode: () -> ReaderMode = { ReaderMode.SIMULATED },
 ): Iso7816Operations =
     Iso7816OperationsAdapter(
         log = log,

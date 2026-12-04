@@ -17,16 +17,13 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.FrameWindowScope
-import io.github.stuartyboarder.kardworkbench.api.ReaderMode
 import io.github.stuartyboarder.kardworkbench.ui.card.apduCard
 import io.github.stuartyboarder.kardworkbench.ui.card.cardDetailsCard
 import io.github.stuartyboarder.kardworkbench.ui.card.logCard
@@ -39,8 +36,7 @@ import io.github.stuartyboarder.kardworkbench.ui.dialog.errorDialog
 
 @Composable
 fun FrameWindowScope.kardReaderApp() {
-    var readerMode by remember { mutableStateOf(ReaderMode.SIMULATED) }
-    val viewModel = remember(readerMode) { KardReaderViewModel(mode = readerMode) }
+    val viewModel = remember { KardReaderViewModel() }
     val state by viewModel.uiState.collectAsState()
 
     DisposableEffect(viewModel) {
@@ -81,7 +77,6 @@ fun FrameWindowScope.kardReaderApp() {
                             state = state,
                             send = viewModel::onIntent,
                             loadScript = ::loadScript,
-                            onReaderModeChange = { readerMode = it },
                             modifier = Modifier.weight(1f),
                         )
                         statusBar(state.isBusy, state.logMessages.size)
@@ -100,7 +95,6 @@ private fun workspace(
     state: KardReaderUiState,
     send: (KardReaderIntent) -> Unit,
     loadScript: () -> Unit,
-    onReaderModeChange: (ReaderMode) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
@@ -112,7 +106,7 @@ private fun workspace(
                 Modifier.weight(1f).fillMaxHeight(),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                readerCard(state.readerState, !state.isBusy, send, onReaderModeChange, Modifier.weight(0.8f))
+                readerCard(state.readerState, !state.isBusy, send, Modifier.weight(0.8f))
                 apduCard(state.apduState, !state.isBusy, send, Modifier.weight(1.1f))
                 scriptCard(state.scriptState, !state.isBusy, send, loadScript, Modifier.weight(0.8f))
             }

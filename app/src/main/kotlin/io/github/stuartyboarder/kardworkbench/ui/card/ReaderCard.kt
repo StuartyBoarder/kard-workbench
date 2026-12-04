@@ -42,7 +42,6 @@ internal fun readerCard(
     state: ReaderState,
     enabled: Boolean,
     send: (KardReaderIntent) -> Unit,
-    onReaderModeChange: (ReaderMode) -> Unit,
     modifier: Modifier = Modifier.Companion,
 ) {
     sectionCard(
@@ -51,7 +50,7 @@ internal fun readerCard(
         badge = "R",
         accent = Palette.Secondary,
         modifier = modifier,
-        action = { readerModeToggle(state, enabled, onReaderModeChange) },
+        action = { readerModeToggle(state, enabled, send) },
     ) {
         val connected = state.selectedName.isNotBlank()
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -87,13 +86,13 @@ internal fun readerCard(
 private fun readerModeToggle(
     state: ReaderState,
     enabled: Boolean,
-    onReaderModeChange: (ReaderMode) -> Unit,
+    send: (KardReaderIntent) -> Unit,
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         ReaderMode.entries.forEach { mode ->
             val active = state.mode == mode
             Button(
-                onClick = { onReaderModeChange(mode) },
+                onClick = { send(KardReaderIntent.SetReaderMode(mode)) },
                 modifier = Modifier.height(26.dp),
                 enabled = enabled,
                 shape = RoundedCornerShape(8.dp),

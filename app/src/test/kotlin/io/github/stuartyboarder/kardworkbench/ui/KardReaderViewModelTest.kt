@@ -4,6 +4,7 @@ import io.github.stuartyboarder.kardworkbench.api.CardLog
 import io.github.stuartyboarder.kardworkbench.api.LogItem
 import io.github.stuartyboarder.kardworkbench.api.ReaderMode
 import io.github.stuartyboarder.kardworkbench.api.ReaderOperations
+import io.github.stuartyboarder.kardworkbench.api.types.CardConnectionResult
 import io.github.stuartyboarder.kardworkbench.emv.api.EmvOperations
 import io.github.stuartyboarder.kardworkbench.iso7816.api.Iso7816Operations
 import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadBinaryResult
@@ -40,10 +41,10 @@ class KardReaderViewModelTest {
     private fun viewModel(
         log: CardLog = CardLog(),
         mode: ReaderMode = ReaderMode.SIMULATED,
-        readerOperations: ReaderOperations = ReaderOperations(log, mode),
+        readerOperations: ReaderOperations = ReaderOperations(log) { mode },
         iso7816Operations: Iso7816OperationsFake = Iso7816OperationsFake(),
-        emvOperations: EmvOperations = EmvOperations(log, mode),
-        itsoOperations: ItsoOperations = ItsoOperations(log, mode),
+        emvOperations: EmvOperations = EmvOperations(log) { mode },
+        itsoOperations: ItsoOperations = ItsoOperations(log) { mode },
     ): KardReaderViewModel =
         KardReaderViewModel(
             log = log,
@@ -199,6 +200,69 @@ class KardReaderViewModelTest {
     }
 
     @Test
+    fun `set reader mode intent updates the reader mode`() {
+        val model = viewModel()
+
+        model.onIntent(KardReaderIntent.SetReaderMode(ReaderMode.REAL))
+
+        model.uiState.value.readerState.mode shouldBe ReaderMode.REAL
+    }
+
+    @Test
+    fun `set reader mode refreshes the reader list`() {
+        val operations = ReaderOperationsFake(readers = listOf("Physical Reader"))
+        val model = viewModel(readerOperations = operations)
+
+        model.onIntent(KardReaderIntent.SetReaderMode(ReaderMode.REAL))
+
+        assertSoftly {
+            model.uiState.value.readerState.readers shouldBe listOf("Physical Reader")
+            model.uiState.value.readerState.selectedName shouldBe "Physical Reader"
+            operations.readerListReads shouldBe 1
+        }
+    }
+
+    @Test
+    fun `set reader mode clears stale reader selection when no readers are available`() {
+        val operations = ReaderOperationsFake(readers = emptyList())
+        val model = viewModel(readerOperations = operations)
+        model.onIntent(KardReaderIntent.SelectReader("Virtual Reader 1"))
+
+        model.onIntent(KardReaderIntent.SetReaderMode(ReaderMode.REAL))
+
+        assertSoftly {
+            model.uiState.value.readerState.readers shouldBe emptyList()
+            model.uiState.value.readerState.selectedName shouldBe ""
+        }
+    }
+
+    @Test
+    fun `set reader mode keeps the session state`() {
+        val log = CardLog()
+        val model = viewModel(log = log)
+        val script = scriptFile()
+        try {
+            model.onIntent(KardReaderIntent.SetApduField(ApduField.CLA, "00"))
+            model.onIntent(KardReaderIntent.SetQuickField(QuickFieldId.FID_SELECT, "2F00"))
+            model.onIntent(KardReaderIntent.SetLogSetting(LogItem.ATR, false))
+            model.onIntent(KardReaderIntent.LoadScript(script.absolutePath))
+            log.log { line("kept") }
+
+            model.onIntent(KardReaderIntent.SetReaderMode(ReaderMode.REAL))
+
+            assertSoftly(model.uiState.value) {
+                apduState.cla shouldBe "00"
+                selectFileState.fid shouldBe "2F00"
+                logSettings[LogItem.ATR] shouldBe false
+                logMessages shouldBe listOf("kept", "")
+                scriptState.file shouldBe script.absolutePath
+            }
+        } finally {
+            script.delete()
+        }
+    }
+
+    @Test
     fun `model log output is reflected in the view state`() {
         val log = CardLog()
         val model = viewModel(log = log)
@@ -339,7 +403,7 @@ class KardReaderViewModelTest {
     @Test
     fun `simulated itso read exposes three ipe entries in ui state`() {
         val log = CardLog()
-        val model = viewModel(log = log, itsoOperations = ItsoOperations(log, ReaderMode.SIMULATED))
+        val model = viewModel(log = log, itsoOperations = ItsoOperations(log) { ReaderMode.SIMULATED })
 
         model.onIntent(KardReaderIntent.ReadShellCmd2)
 
@@ -449,6 +513,25 @@ class KardReaderViewModelTest {
         override fun readAllRecords(fid: String): ReadRecordsResult = ReadRecordsResult.Success(emptyList())
 
         override fun readAllRecords(sfi: Int): ReadRecordsResult = ReadRecordsResult.Success(emptyList())
+    }
+
+    private class ReaderOperationsFake(
+        private val readers: List<String> = listOf("Physical Reader"),
+    ) : ReaderOperations {
+        var readerListReads = 0
+
+        override val readerList: List<String>
+            get() {
+                readerListReads++
+                return readers
+            }
+
+        override val readerWithCard: String? = null
+
+        override fun waitForCardInsert(
+            reader: String,
+            timeout: Long,
+        ): CardConnectionResult = CardConnectionResult.NoCardPresent(reader)
     }
 
     private class ItsoOperationsFake(

@@ -7,6 +7,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import io.github.stuartyboarder.kardworkbench.api.ReaderMode
 import io.github.stuartyboarder.kardworkbench.ui.card.apduCard
 import io.github.stuartyboarder.kardworkbench.ui.card.readerCard
 import io.kotest.matchers.shouldBe
@@ -22,7 +23,7 @@ class DropdownUiTest {
 
             setContent {
                 MaterialTheme {
-                    readerCard(state, enabled = true, send = { intents += it }, onReaderModeChange = {})
+                    readerCard(state, enabled = true, send = { intents += it })
                 }
             }
 
@@ -30,6 +31,23 @@ class DropdownUiTest {
             onNode(hasText("Reader B") and hasClickAction()).performClick()
 
             intents shouldBe listOf(KardReaderIntent.SelectReader("Reader B"))
+        }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun `selecting a reader mode sends the set reader mode intent`() =
+        runComposeUiTest {
+            val intents = mutableListOf<KardReaderIntent>()
+
+            setContent {
+                MaterialTheme {
+                    readerCard(ReaderState(), enabled = true, send = { intents += it })
+                }
+            }
+
+            onNodeWithText("REAL").performClick()
+
+            intents shouldBe listOf(KardReaderIntent.SetReaderMode(ReaderMode.REAL))
         }
 
     @OptIn(ExperimentalTestApi::class)

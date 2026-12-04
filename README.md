@@ -31,12 +31,12 @@ cards, and watch every exchange in a live log.
 
 Use the **SIM** / **REAL** buttons in the Reader panel header to switch
 between a simulated reader (canned card responses, no hardware required) and
-a real PC/SC reader. The app starts in simulated mode. Switching restarts the
-workbench session, so the log, loaded script and entered values are cleared;
-the available reader list is reloaded. The simulated ITSO card includes three
-IPE directory entries, so the Card Details rows can be explored without
-hardware. Connect to a card with **CONNECT READER** before sending APDUs or
-running scripts against real hardware.
+a real PC/SC reader. The app starts in simulated mode. The log, loaded script
+and entered values are kept when switching; only the available reader list is
+reloaded, and later card operations use the selected backend. The simulated
+ITSO card includes three IPE directory entries, so the Card Details rows can be
+explored without hardware. Connect to a card with **CONNECT READER** before
+sending APDUs or running scripts against real hardware.
 
 ## Building and running
 

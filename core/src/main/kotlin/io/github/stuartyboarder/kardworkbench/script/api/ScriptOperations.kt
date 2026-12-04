@@ -9,7 +9,7 @@ import io.github.stuartyboarder.kardworkbench.script.internal.ScriptOperationsAd
 fun ScriptOperations(
     iso7816Operations: Iso7816Operations,
     log: CardLog,
-    mode: ReaderMode = ReaderMode.SIMULATED,
+    mode: () -> ReaderMode = { ReaderMode.SIMULATED },
 ): ScriptOperations =
     ScriptOperationsAdapter(
         iso7816Operations = iso7816Operations,

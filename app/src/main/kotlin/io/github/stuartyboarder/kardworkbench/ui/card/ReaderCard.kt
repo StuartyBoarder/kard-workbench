@@ -18,15 +18,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Button
 import androidx.compose.material.ButtonDefaults
-import androidx.compose.material.DropdownMenu
-import androidx.compose.material.DropdownMenuItem
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,6 +32,7 @@ import io.github.stuartyboarder.kardworkbench.api.ReaderMode
 import io.github.stuartyboarder.kardworkbench.ui.KardReaderIntent
 import io.github.stuartyboarder.kardworkbench.ui.Palette
 import io.github.stuartyboarder.kardworkbench.ui.ReaderState
+import io.github.stuartyboarder.kardworkbench.ui.components.dropdownMenu
 import io.github.stuartyboarder.kardworkbench.ui.components.primaryButton
 import io.github.stuartyboarder.kardworkbench.ui.components.sectionCard
 import io.github.stuartyboarder.kardworkbench.ui.monoStyle
@@ -128,11 +123,14 @@ private fun selectField(
     placeholder: String,
     onSelect: (String) -> Unit,
 ) {
-    var expanded by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth()) {
         Text(label, style = MaterialTheme.typography.overline)
         Spacer(Modifier.height(4.dp))
-        Box {
+        dropdownMenu(
+            items = items,
+            itemLabel = { it.ifBlank { placeholder } },
+            onSelect = onSelect,
+        ) { expand ->
             Box(
                 Modifier
                     .fillMaxWidth()
@@ -140,7 +138,7 @@ private fun selectField(
                     .clip(RoundedCornerShape(10.dp))
                     .background(Palette.Sunken)
                     .border(1.dp, Palette.BorderSoft, RoundedCornerShape(10.dp))
-                    .clickable { expanded = true }
+                    .clickable { expand() }
                     .padding(horizontal = 10.dp),
                 contentAlignment = Alignment.CenterStart,
             ) {
@@ -150,18 +148,6 @@ private fun selectField(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-            }
-            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                items.forEach { item ->
-                    DropdownMenuItem(
-                        onClick = {
-                            onSelect(item)
-                            expanded = false
-                        },
-                    ) {
-                        Text(item.ifBlank { placeholder }, style = MaterialTheme.typography.body2)
-                    }
-                }
             }
         }
     }

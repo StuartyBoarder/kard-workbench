@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -19,6 +20,8 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.Button
 import androidx.compose.material.ButtonDefaults
 import androidx.compose.material.Card
+import androidx.compose.material.DropdownMenu
+import androidx.compose.material.DropdownMenuItem
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.OutlinedButton
 import androidx.compose.material.Text
@@ -35,9 +38,27 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.stuartyboarder.kardworkbench.ui.Palette
 import io.github.stuartyboarder.kardworkbench.ui.monoStyle
+
+@Composable
+internal fun cardSurface(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Card(
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp),
+        backgroundColor = Palette.Surface,
+        contentColor = Palette.Text,
+        border = BorderStroke(1.dp, Palette.BorderSoft),
+        elevation = 6.dp,
+    ) {
+        content()
+    }
+}
 
 @Composable
 internal fun sectionCard(
@@ -49,14 +70,7 @@ internal fun sectionCard(
     action: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        backgroundColor = Palette.Surface,
-        contentColor = Palette.Text,
-        border = BorderStroke(1.dp, Palette.BorderSoft),
-        elevation = 6.dp,
-    ) {
+    cardSurface(modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 sectionBadge(badge, accent)
@@ -138,34 +152,77 @@ internal fun outlineButton(
 }
 
 @Composable
-internal fun miniField(
+internal fun codeField(
     label: String,
     value: String,
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
+    placeholder: String = "",
+    height: Dp = 34.dp,
+    fontSize: Int = 12,
+    singleLine: Boolean = true,
+    maxLines: Int = 1,
 ) {
     var focused by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(8.dp)
     Column(modifier) {
-        Text(label, style = MaterialTheme.typography.overline, color = if (focused) Palette.Primary else Palette.Faint)
-        Spacer(Modifier.height(4.dp))
+        if (label.isNotBlank()) {
+            Text(
+                label,
+                style = MaterialTheme.typography.overline,
+                color = if (focused) Palette.Primary else Palette.Faint,
+            )
+            Spacer(Modifier.height(4.dp))
+        }
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(34.dp)
-                .clip(RoundedCornerShape(8.dp))
+                .height(height)
+                .clip(shape)
                 .background(Palette.Sunken)
-                .border(1.dp, if (focused) Palette.Primary else Palette.BorderSoft, RoundedCornerShape(8.dp))
-                .padding(horizontal = 8.dp),
-            contentAlignment = Alignment.CenterStart,
+                .border(1.dp, if (focused) Palette.Primary else Palette.BorderSoft, shape)
+                .padding(horizontal = if (singleLine) 8.dp else 10.dp, vertical = if (singleLine) 0.dp else 10.dp),
+            contentAlignment = if (singleLine) Alignment.CenterStart else Alignment.TopStart,
         ) {
             BasicTextField(
                 value = value,
                 onValueChange = onValueChange,
-                modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
-                singleLine = true,
-                textStyle = monoStyle(12, Palette.Text),
+                modifier =
+                    (if (singleLine) Modifier.fillMaxWidth() else Modifier.fillMaxSize())
+                        .onFocusChanged { focused = it.isFocused },
+                singleLine = singleLine,
+                textStyle = monoStyle(fontSize, Palette.Text),
                 cursorBrush = SolidColor(Palette.Secondary),
+                maxLines = maxLines,
             )
+            if (value.isEmpty() && placeholder.isNotEmpty()) {
+                Text(placeholder, style = monoStyle(fontSize, Palette.Faint))
+            }
+        }
+    }
+}
+
+@Composable
+internal fun dropdownMenu(
+    items: List<String>,
+    itemLabel: (String) -> String,
+    onSelect: (String) -> Unit,
+    trigger: @Composable (expand: () -> Unit) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        trigger { expanded = true }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            items.forEach { item ->
+                DropdownMenuItem(
+                    onClick = {
+                        onSelect(item)
+                        expanded = false
+                    },
+                ) {
+                    Text(itemLabel(item), style = MaterialTheme.typography.body2)
+                }
+            }
         }
     }
 }

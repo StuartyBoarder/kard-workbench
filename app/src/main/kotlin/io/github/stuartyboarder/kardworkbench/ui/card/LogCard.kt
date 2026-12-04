@@ -1,8 +1,6 @@
 package io.github.stuartyboarder.kardworkbench.ui.card
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,9 +13,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material.Card
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -28,13 +23,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.unit.dp
 import io.github.stuartyboarder.kardworkbench.ui.KardReaderUiState
 import io.github.stuartyboarder.kardworkbench.ui.Palette
+import io.github.stuartyboarder.kardworkbench.ui.components.cardSurface
+import io.github.stuartyboarder.kardworkbench.ui.components.codeField
 import io.github.stuartyboarder.kardworkbench.ui.components.sectionBadge
 import io.github.stuartyboarder.kardworkbench.ui.monoStyle
 
@@ -65,14 +59,7 @@ internal fun logCard(
         }
     }
 
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        backgroundColor = Palette.Surface,
-        contentColor = Palette.Text,
-        border = BorderStroke(1.dp, Palette.BorderSoft),
-        elevation = 6.dp,
-    ) {
+    cardSurface(modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxSize()) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
@@ -84,7 +71,15 @@ internal fun logCard(
                     Text("Live Log", style = MaterialTheme.typography.subtitle1)
                     Text("${state.logMessages.size} entries", style = MaterialTheme.typography.overline)
                 }
-                searchField(query) { query = it }
+                codeField(
+                    "",
+                    query,
+                    { query = it },
+                    Modifier.width(150.dp),
+                    placeholder = "Filter…",
+                    height = 30.dp,
+                    fontSize = 11,
+                )
             }
             Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.BorderSoft))
             Box(Modifier.fillMaxSize().background(Palette.Sunken).padding(8.dp)) {
@@ -104,39 +99,6 @@ internal fun logCard(
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun searchField(
-    value: String,
-    onValueChange: (String) -> Unit,
-) {
-    var focused by remember { mutableStateOf(false) }
-    Box(
-        Modifier
-            .width(150.dp)
-            .height(30.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .background(Palette.Sunken)
-            .border(
-                1.dp,
-                if (focused) Palette.Primary else Palette.BorderSoft,
-                RoundedCornerShape(8.dp),
-            ).padding(horizontal = 8.dp),
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
-            modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
-            singleLine = true,
-            textStyle = monoStyle(11, Palette.Text),
-            cursorBrush = SolidColor(Palette.Secondary),
-        )
-        if (value.isEmpty()) {
-            Text("Filter…", style = monoStyle(11, Palette.Faint))
         }
     }
 }

@@ -24,7 +24,7 @@ import io.github.stuartyboarder.kardworkbench.ui.KardReaderUiState
 import io.github.stuartyboarder.kardworkbench.ui.Palette
 import io.github.stuartyboarder.kardworkbench.ui.QuickFieldId
 import io.github.stuartyboarder.kardworkbench.ui.ReadFileState
-import io.github.stuartyboarder.kardworkbench.ui.components.miniField
+import io.github.stuartyboarder.kardworkbench.ui.components.codeField
 import io.github.stuartyboarder.kardworkbench.ui.components.outlineButton
 import io.github.stuartyboarder.kardworkbench.ui.components.sectionCard
 import io.github.stuartyboarder.kardworkbench.ui.monoStyle
@@ -141,7 +141,7 @@ private fun quickTile(
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             fields.forEach { field ->
-                miniField(field.label, field.value, field.onChange, Modifier.weight(1f))
+                codeField(field.label, field.value, field.onChange, Modifier.weight(1f))
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -175,15 +175,15 @@ private fun fileReaderTile(
             Text("FILE READER", style = MaterialTheme.typography.overline.copy(color = Palette.Muted))
         }
         Spacer(Modifier.height(8.dp))
-        miniField("BIN FID", input.binaryFileId, {
+        codeField("BIN FID", input.binaryFileId, {
             send(KardReaderIntent.SetQuickField(QuickFieldId.BINARY_FILE_ID, it))
         }, Modifier.fillMaxWidth())
         Spacer(Modifier.height(6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            miniField("REC FID", input.recordFileId, {
+            codeField("REC FID", input.recordFileId, {
                 send(KardReaderIntent.SetQuickField(QuickFieldId.RECORD_FILE_ID, it))
             }, Modifier.weight(1f))
-            miniField("SFI", input.recordFileSfi, {
+            codeField("SFI", input.recordFileSfi, {
                 send(KardReaderIntent.SetQuickField(QuickFieldId.RECORD_FILE_SFI, it))
             }, Modifier.weight(1f))
         }

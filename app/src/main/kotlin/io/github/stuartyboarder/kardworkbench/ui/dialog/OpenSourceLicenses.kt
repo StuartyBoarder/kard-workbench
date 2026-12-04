@@ -1,4 +1,4 @@
-package io.github.stuartyboarder.kardworkbench.ui
+package io.github.stuartyboarder.kardworkbench.ui.dialog
 
 import com.mikepenz.aboutlibraries.Libs
 

@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDate
+import io.github.stuartyboarder.kardworkbench.ui.card.cardDetailsCard
 import io.kotest.matchers.booleans.shouldBeTrue
 import org.junit.jupiter.api.Test
 import java.time.LocalDate

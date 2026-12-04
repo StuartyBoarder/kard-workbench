@@ -1,5 +1,6 @@
-package io.github.stuartyboarder.kardworkbench.ui
+package io.github.stuartyboarder.kardworkbench.ui.storedapdu
 
+import io.github.stuartyboarder.kardworkbench.ui.KardReaderViewModel
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers

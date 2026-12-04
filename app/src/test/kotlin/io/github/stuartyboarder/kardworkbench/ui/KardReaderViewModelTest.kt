@@ -15,6 +15,7 @@ import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoOperations
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
 import io.github.stuartyboarder.kardworkbench.script.api.ScriptOperations
+import io.github.stuartyboarder.kardworkbench.ui.storedapdu.StoredApdu
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import org.junit.jupiter.api.Test

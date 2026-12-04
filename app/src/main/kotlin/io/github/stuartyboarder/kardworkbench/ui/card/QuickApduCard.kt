@@ -20,10 +20,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import io.github.stuartyboarder.kardworkbench.ui.KardReaderIntent
-import io.github.stuartyboarder.kardworkbench.ui.KardReaderUiState
 import io.github.stuartyboarder.kardworkbench.ui.Palette
 import io.github.stuartyboarder.kardworkbench.ui.QuickFieldId
+import io.github.stuartyboarder.kardworkbench.ui.ReadBinaryState
 import io.github.stuartyboarder.kardworkbench.ui.ReadFileState
+import io.github.stuartyboarder.kardworkbench.ui.ReadRecordState
+import io.github.stuartyboarder.kardworkbench.ui.SelectFileState
 import io.github.stuartyboarder.kardworkbench.ui.components.codeField
 import io.github.stuartyboarder.kardworkbench.ui.components.outlineButton
 import io.github.stuartyboarder.kardworkbench.ui.components.sectionCard
@@ -37,7 +39,11 @@ private data class QuickField(
 
 @Composable
 internal fun quickApduCard(
-    state: KardReaderUiState,
+    selectFileState: SelectFileState,
+    readBinaryState: ReadBinaryState,
+    readRecordState: ReadRecordState,
+    readFileState: ReadFileState,
+    enabled: Boolean,
     send: (KardReaderIntent) -> Unit,
     modifier: Modifier = Modifier.Companion,
 ) {
@@ -52,11 +58,11 @@ internal fun quickApduCard(
                         listOf(
                             QuickField(
                                 "FID",
-                                state.selectFileState.fid,
+                                selectFileState.fid,
                             ) { send(KardReaderIntent.SetQuickField(QuickFieldId.FID_SELECT, it)) },
                         ),
                     actionLabel = "SELECT",
-                    enabled = !state.isBusy,
+                    enabled = enabled,
                     onClick = { send(KardReaderIntent.SelectFile) },
                     modifier = Modifier.weight(1f),
                 )
@@ -68,15 +74,15 @@ internal fun quickApduCard(
                         listOf(
                             QuickField(
                                 "P1P2",
-                                state.readBinaryState.p1p2,
+                                readBinaryState.p1p2,
                             ) { send(KardReaderIntent.SetQuickField(QuickFieldId.P1P2, it)) },
                             QuickField(
                                 "LE",
-                                state.readBinaryState.le,
+                                readBinaryState.le,
                             ) { send(KardReaderIntent.SetQuickField(QuickFieldId.QUICK_LE, it)) },
                         ),
                     actionLabel = "READ",
-                    enabled = !state.isBusy,
+                    enabled = enabled,
                     onClick = { send(KardReaderIntent.ReadBinary) },
                     modifier = Modifier.weight(1f),
                 )
@@ -88,7 +94,7 @@ internal fun quickApduCard(
                     accent = Palette.Warning,
                     fields =
                         listOf(
-                            QuickField("RECORD", state.readRecordState.record) {
+                            QuickField("RECORD", readRecordState.record) {
                                 send(
                                     KardReaderIntent.SetQuickField(
                                         QuickFieldId.RECORD,
@@ -96,16 +102,16 @@ internal fun quickApduCard(
                                     ),
                                 )
                             },
-                            QuickField("SFI", state.readRecordState.sfi) {
+                            QuickField("SFI", readRecordState.sfi) {
                                 send(KardReaderIntent.SetQuickField(QuickFieldId.SFI, it))
                             },
                         ),
                     actionLabel = "READ",
-                    enabled = !state.isBusy,
+                    enabled = enabled,
                     onClick = { send(KardReaderIntent.ReadRecord) },
                     modifier = Modifier.weight(1f),
                 )
-                fileReaderTile(state.readFileState, !state.isBusy, send, Modifier.weight(1f))
+                fileReaderTile(readFileState, enabled, send, Modifier.weight(1f))
             }
         }
     }

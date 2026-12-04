@@ -75,7 +75,7 @@ fun FrameWindowScope.kardReaderApp() {
                 )
 
                 Row(Modifier.fillMaxSize()) {
-                    actionRail(state, viewModel::onIntent)
+                    actionRail(!state.isBusy, state.logSettings, viewModel::onIntent)
                     Column(Modifier.weight(1f)) {
                         workspace(
                             state = state,
@@ -84,12 +84,12 @@ fun FrameWindowScope.kardReaderApp() {
                             onReaderModeChange = { readerMode = it },
                             modifier = Modifier.weight(1f),
                         )
-                        statusBar(state)
+                        statusBar(state.isBusy, state.logMessages.size)
                     }
                 }
 
-                errorDialog(state, viewModel::onIntent)
-                aboutDialog(state, viewModel::onIntent)
+                errorDialog(state.errorMessage, viewModel::onIntent)
+                aboutDialog(state.isAboutVisible, viewModel::onIntent)
             }
         }
     }
@@ -120,11 +120,19 @@ private fun workspace(
                 Modifier.weight(1f).fillMaxHeight(),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                quickApduCard(state, send, Modifier.weight(1.4f))
-                cardDetailsCard(state, Modifier.weight(1.3f))
+                quickApduCard(
+                    selectFileState = state.selectFileState,
+                    readBinaryState = state.readBinaryState,
+                    readRecordState = state.readRecordState,
+                    readFileState = state.readFileState,
+                    enabled = !state.isBusy,
+                    send = send,
+                    modifier = Modifier.weight(1.4f),
+                )
+                cardDetailsCard(state.itsoShellResult, Modifier.weight(1.3f))
             }
             Column(Modifier.weight(1f).fillMaxHeight()) {
-                logCard(state, Modifier.fillMaxHeight())
+                logCard(state.logMessages, Modifier.fillMaxHeight())
             }
         }
     }

@@ -36,17 +36,16 @@ import io.github.stuartyboarder.kardworkbench.ui.AppTypography
 import io.github.stuartyboarder.kardworkbench.ui.AppVersion
 import io.github.stuartyboarder.kardworkbench.ui.DarkColors
 import io.github.stuartyboarder.kardworkbench.ui.KardReaderIntent
-import io.github.stuartyboarder.kardworkbench.ui.KardReaderUiState
 import io.github.stuartyboarder.kardworkbench.ui.Palette
 import io.github.stuartyboarder.kardworkbench.ui.components.primaryButton
 import io.github.stuartyboarder.kardworkbench.ui.components.sectionBadge
 
 @Composable
 internal fun aboutDialog(
-    state: KardReaderUiState,
+    isVisible: Boolean,
     send: (KardReaderIntent) -> Unit,
 ) {
-    if (!state.isAboutVisible) return
+    if (!isVisible) return
 
     val appLicense = remember { OpenSourceLicenses.appLicense() }
     val libraries by produceLibraries { OpenSourceLicenses.librariesJson() }

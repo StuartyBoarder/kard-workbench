@@ -31,7 +31,8 @@ import io.github.stuartyboarder.kardworkbench.api.LogItem
 
 @Composable
 internal fun actionRail(
-    state: KardReaderUiState,
+    enabled: Boolean,
+    logSettings: Map<LogItem, Boolean>,
     send: (KardReaderIntent) -> Unit,
 ) {
     Box(Modifier.width(132.dp).fillMaxHeight().background(Palette.Sunken)) {
@@ -41,23 +42,23 @@ internal fun actionRail(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
                 railGroup("ITSO", Palette.Primary) {
-                    railAction("C2", "Read CMD2", Palette.Primary, !state.isBusy) {
+                    railAction("C2", "Read CMD2", Palette.Primary, enabled) {
                         send(KardReaderIntent.ReadShellCmd2)
                     }
-                    railAction("C7", "Read CMD7", Palette.Primary, !state.isBusy) {
+                    railAction("C7", "Read CMD7", Palette.Primary, enabled) {
                         send(KardReaderIntent.ReadShellCmd7)
                     }
                 }
                 railGroup("EMV", Palette.Secondary) {
-                    railAction("RD", "Read Card", Palette.Secondary, !state.isBusy) {
+                    railAction("RD", "Read Card", Palette.Secondary, enabled) {
                         send(KardReaderIntent.ReadEmvCard)
                     }
                 }
                 railGroup("LOG", Palette.Success) {
                     LogItem.entries.forEach { item ->
-                        val enabled = state.logSettings[item] == true
-                        railToggle(item.name, enabled, Palette.Success) {
-                            send(KardReaderIntent.SetLogSetting(item, !enabled))
+                        val logEnabled = logSettings[item] == true
+                        railToggle(item.name, logEnabled, Palette.Success) {
+                            send(KardReaderIntent.SetLogSetting(item, !logEnabled))
                         }
                     }
                 }

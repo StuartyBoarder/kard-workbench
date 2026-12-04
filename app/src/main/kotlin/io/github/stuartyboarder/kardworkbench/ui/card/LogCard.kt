@@ -25,7 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import io.github.stuartyboarder.kardworkbench.ui.KardReaderUiState
 import io.github.stuartyboarder.kardworkbench.ui.Palette
 import io.github.stuartyboarder.kardworkbench.ui.components.cardSurface
 import io.github.stuartyboarder.kardworkbench.ui.components.codeField
@@ -34,16 +33,16 @@ import io.github.stuartyboarder.kardworkbench.ui.monoStyle
 
 @Composable
 internal fun logCard(
-    state: KardReaderUiState,
+    logMessages: List<String>,
     modifier: Modifier = Modifier.Companion,
 ) {
     var query by remember { mutableStateOf("") }
     val visibleLines =
-        remember(query, state.logMessages) {
+        remember(query, logMessages) {
             if (query.isBlank()) {
-                state.logMessages
+                logMessages
             } else {
-                state.logMessages.filter {
+                logMessages.filter {
                     it.contains(
                         query,
                         ignoreCase = true,
@@ -69,7 +68,7 @@ internal fun logCard(
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text("Live Log", style = MaterialTheme.typography.subtitle1)
-                    Text("${state.logMessages.size} entries", style = MaterialTheme.typography.overline)
+                    Text("${logMessages.size} entries", style = MaterialTheme.typography.overline)
                 }
                 codeField(
                     "",

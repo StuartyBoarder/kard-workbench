@@ -28,17 +28,16 @@ import io.github.stuartyboarder.kardworkbench.ui.AppShapes
 import io.github.stuartyboarder.kardworkbench.ui.AppTypography
 import io.github.stuartyboarder.kardworkbench.ui.DarkColors
 import io.github.stuartyboarder.kardworkbench.ui.KardReaderIntent
-import io.github.stuartyboarder.kardworkbench.ui.KardReaderUiState
 import io.github.stuartyboarder.kardworkbench.ui.Palette
 import io.github.stuartyboarder.kardworkbench.ui.components.primaryButton
 import io.github.stuartyboarder.kardworkbench.ui.components.sectionBadge
 
 @Composable
 internal fun errorDialog(
-    state: KardReaderUiState,
+    errorMessage: String?,
     send: (KardReaderIntent) -> Unit,
 ) {
-    val message = state.errorMessage ?: return
+    val message = errorMessage ?: return
     DialogWindow(onCloseRequest = { send(KardReaderIntent.DismissError) }, title = "Kard Workbench") {
         MaterialTheme(colors = DarkColors, typography = AppTypography, shapes = AppShapes) {
             CompositionLocalProvider(LocalTextSelectionColors provides AppSelectionColors) {

@@ -17,7 +17,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun statusBar(state: KardReaderUiState) {
+internal fun statusBar(
+    isBusy: Boolean,
+    logCount: Int,
+) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -30,7 +33,7 @@ internal fun statusBar(state: KardReaderUiState) {
         Spacer(Modifier.width(12.dp))
         Text("COMPOSE DESKTOP", style = MaterialTheme.typography.overline)
         Spacer(Modifier.weight(1f))
-        if (state.isBusy) {
+        if (isBusy) {
             CircularProgressIndicator(Modifier.size(12.dp), color = Palette.Primary, strokeWidth = 2.dp)
             Spacer(Modifier.width(6.dp))
             Text("WORKING", style = MaterialTheme.typography.overline.copy(color = Palette.Warning))
@@ -38,6 +41,6 @@ internal fun statusBar(state: KardReaderUiState) {
             Text("IDLE", style = MaterialTheme.typography.overline.copy(color = Palette.Success))
         }
         Spacer(Modifier.width(16.dp))
-        Text("LOG ${state.logMessages.size}", style = MaterialTheme.typography.overline)
+        Text("LOG $logCount", style = MaterialTheme.typography.overline)
     }
 }

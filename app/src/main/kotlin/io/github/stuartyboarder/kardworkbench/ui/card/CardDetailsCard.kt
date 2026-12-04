@@ -9,7 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
-import io.github.stuartyboarder.kardworkbench.ui.KardReaderUiState
+import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
 import io.github.stuartyboarder.kardworkbench.ui.Palette
 import io.github.stuartyboarder.kardworkbench.ui.components.detailRow
 import io.github.stuartyboarder.kardworkbench.ui.components.sectionCard
@@ -18,7 +18,7 @@ import io.github.stuartyboarder.kardworkbench.ui.itso.itsoTypeLabel
 
 @Composable
 internal fun cardDetailsCard(
-    state: KardReaderUiState,
+    itsoShellResult: ReadItsoShellResult.Success?,
     modifier: Modifier = Modifier.Companion,
 ) {
     sectionCard(
@@ -35,36 +35,36 @@ internal fun cardDetailsCard(
             detailRow(
                 label = "ISRN",
                 value =
-                    state.itsoShellResult
+                    itsoShellResult
                         ?.shellEnvironment
                         ?.isrn
                         ?.value ?: "No ITSO card read yet",
-                valueColor = if (state.itsoShellResult == null) Palette.Faint else Palette.Text,
+                valueColor = if (itsoShellResult == null) Palette.Faint else Palette.Text,
                 labelColor = Palette.Primary,
             )
             detailRow(
                 label = "FVC",
                 value =
-                    state.itsoShellResult
+                    itsoShellResult
                         ?.shellEnvironment
                         ?.fvc
                         ?.itsoFvcLabel() ?: "—",
-                valueColor = if (state.itsoShellResult == null) Palette.Faint else Palette.Text,
+                valueColor = if (itsoShellResult == null) Palette.Faint else Palette.Text,
                 labelColor = Palette.Primary,
             )
             detailRow(
                 label = "Shell EXP",
                 value =
-                    state.itsoShellResult
+                    itsoShellResult
                         ?.shellEnvironment
                         ?.expiryDate
                         ?.toString() ?: "—",
-                valueColor = if (state.itsoShellResult == null) Palette.Faint else Palette.Text,
+                valueColor = if (itsoShellResult == null) Palette.Faint else Palette.Text,
                 labelColor = Palette.Primary,
                 wrapValue = true,
             )
             val ipeEntries =
-                state.itsoShellResult
+                itsoShellResult
                     ?.directory
                     ?.entries
                     ?.filterIsInstance<ItsoDirectoryEntry.Ipe>()

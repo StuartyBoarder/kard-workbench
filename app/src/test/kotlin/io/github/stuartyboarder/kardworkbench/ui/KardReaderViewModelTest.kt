@@ -161,6 +161,15 @@ class KardReaderViewModelTest {
     }
 
     @Test
+    fun `applying a stored apdu preserves the stored apdu list`() {
+        val model = viewModel()
+
+        model.onIntent(KardReaderIntent.ApplyStoredApdu("SELECT MF"))
+
+        model.uiState.value.apduState.storedApduNames shouldBe listOf("SELECT MF")
+    }
+
+    @Test
     fun `select reader intent changes the selected reader`() {
         val model = viewModel()
 

@@ -291,7 +291,7 @@ class KardReaderViewModel(
                     val stored = storedApduList.firstOrNull { it.name == intent.name } ?: return@update state
                     state.copy(
                         apduState =
-                            ApduState(
+                            state.apduState.copy(
                                 selectedStoredApdu = stored.name,
                                 cla = stored.cla,
                                 ins = stored.ins,

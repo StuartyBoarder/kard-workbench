@@ -7,6 +7,8 @@ import androidx.compose.material.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -16,8 +18,8 @@ import androidx.compose.ui.unit.dp
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDate
 import io.github.stuartyboarder.kardworkbench.ui.card.cardDetailsCard
 import io.kotest.matchers.booleans.shouldBeTrue
+import kotlinx.datetime.LocalDate
 import org.junit.jupiter.api.Test
-import java.time.LocalDate
 
 class CardDetailsUiTest {
     @OptIn(ExperimentalTestApi::class)
@@ -62,13 +64,13 @@ class CardDetailsUiTest {
                                         0x123,
                                         2,
                                         5,
-                                        ItsoDate.Valid(date = LocalDate.of(2018, 11, 21), rawBits = 0x1F3A),
+                                        ItsoDate.Valid(date = LocalDate(2018, 11, 21), rawBits = 0x1F3A),
                                     ),
                                     ipe(
                                         0x456,
                                         3,
                                         7,
-                                        ItsoDate.Valid(date = LocalDate.of(2027, 5, 8), rawBits = 0x2B4C),
+                                        ItsoDate.Valid(date = LocalDate(2027, 5, 8), rawBits = 0x2B4C),
                                     ),
                                 ),
                         ),
@@ -103,7 +105,7 @@ class CardDetailsUiTest {
                                         0x123,
                                         2,
                                         5,
-                                        ItsoDate.Valid(date = LocalDate.of(2018, 11, 21), rawBits = 0x1F3A),
+                                        ItsoDate.Valid(date = LocalDate(2018, 11, 21), rawBits = 0x1F3A),
                                     ),
                                 ),
                         ),
@@ -156,6 +158,26 @@ class CardDetailsUiTest {
             setContent { MaterialTheme { cardDetailsCard(null) } }
 
             onNodeWithText("No ITSO card read yet").assertIsDisplayed()
+        }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun `disables the details button until a card is read`() =
+        runComposeUiTest {
+            setContent { MaterialTheme { cardDetailsCard(null) } }
+
+            onNodeWithText("Details").assertIsNotEnabled()
+        }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun `enables the details button once a card is read`() =
+        runComposeUiTest {
+            val state = KardReaderUiState(itsoShellResult = successfulItsoRead())
+
+            setContent { MaterialTheme { cardDetailsCard(state.itsoShellResult) } }
+
+            onNodeWithText("Details").assertIsEnabled()
         }
 
     @OptIn(ExperimentalTestApi::class)

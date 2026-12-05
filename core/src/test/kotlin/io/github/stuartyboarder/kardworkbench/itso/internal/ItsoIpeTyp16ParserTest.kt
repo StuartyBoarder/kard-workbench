@@ -16,11 +16,11 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeTypeOf
+import kotlinx.datetime.LocalDate
 import kotlinx.io.bytestring.ByteString
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
-import java.time.LocalDate
 
 private fun parseTyp16(payload: ByteString) =
     parseIpeTyp16(entryIndex = TYP16_ENTRY_INDEX, entry = typ16IpeEntry(), payload = payload)
@@ -35,7 +35,7 @@ class ItsoIpeTyp16ParserTest {
         result.shouldBeTypeOf<IpeTyp16>()
         assertSoftly(result) {
             entryIndex shouldBe TYP16_ENTRY_INDEX
-            entry.type shouldBe 16
+            entry.typ shouldBe 16
             ipeHeader.formatRevision shouldBe 2
             ipeHeader.length shouldBe 17
             ipeHeader.bitMap shouldBe 0x1F
@@ -50,7 +50,7 @@ class ItsoIpeTyp16ParserTest {
             idFlags.shellDepositRefundable shouldBe false
             roundingFlagsEnable shouldBe true
             passbackTimeMinutes shouldBe 15
-            dateOfBirth?.localDate shouldBe LocalDate.of(1980, 5, 17)
+            dateOfBirth?.localDate shouldBe LocalDate(1980, 5, 17)
             dateOfBirth shouldBe DateOfBirth(1980, 5, 17, "19800517")
             language?.isoCode shouldBe "en"
             language?.code shouldBe 44
@@ -120,7 +120,7 @@ class ItsoIpeTyp16ParserTest {
             ipeHeader.bitMap shouldBe 0x07
             entitlementStartDate.shouldBeNull()
             entitlementExpiryDate.toString() shouldBe "2002-06-24 (07D0)"
-            dateOfBirth?.localDate shouldBe LocalDate.of(1980, 5, 17)
+            dateOfBirth?.localDate shouldBe LocalDate(1980, 5, 17)
             language shouldBe null
             idFlags.gender shouldBe Gender.Female
             idFlags.uri shouldBe true

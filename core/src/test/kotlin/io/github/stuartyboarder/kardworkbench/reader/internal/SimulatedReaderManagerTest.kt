@@ -11,13 +11,13 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import kotlinx.datetime.LocalDate
 import kotlinx.io.bytestring.ByteString
 import kotlinx.io.bytestring.hexToByteString
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
-import java.time.LocalDate
 import java.util.stream.Stream
 
 internal class SimulatedReaderManagerTest {
@@ -305,32 +305,32 @@ internal class SimulatedReaderManagerTest {
                 ItsoDirectoryEntry.Ipe(
                     oidExtensionFlag = false,
                     oid = 0x123,
-                    type = 2,
-                    subType = 5,
+                    typ = 2,
+                    ptyp = 5,
                     valueGroupPresent = true,
                     iinInIpeDataset = false,
                     expiryDate =
-                        ItsoDate.Valid(date = LocalDate.of(2018, 11, 21), rawBits = 0x1F3A),
+                        ItsoDate.Valid(date = LocalDate(2018, 11, 21), rawBits = 0x1F3A),
                 ),
                 ItsoDirectoryEntry.Ipe(
                     oidExtensionFlag = false,
                     oid = 0x234,
-                    type = 3,
-                    subType = 7,
+                    typ = 3,
+                    ptyp = 7,
                     valueGroupPresent = true,
                     iinInIpeDataset = false,
                     expiryDate =
-                        ItsoDate.Valid(date = LocalDate.of(2027, 5, 8), rawBits = 0x2B4C),
+                        ItsoDate.Valid(date = LocalDate(2027, 5, 8), rawBits = 0x2B4C),
                 ),
                 ItsoDirectoryEntry.Ipe(
                     oidExtensionFlag = false,
                     oid = 0x345,
-                    type = 4,
-                    subType = 8,
+                    typ = 4,
+                    ptyp = 8,
                     valueGroupPresent = true,
                     iinInIpeDataset = false,
                     expiryDate =
-                        ItsoDate.Valid(date = LocalDate.of(2039, 4, 24), rawBits = 0x3C5D),
+                        ItsoDate.Valid(date = LocalDate(2039, 4, 24), rawBits = 0x3C5D),
                 ),
             )
 

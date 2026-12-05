@@ -20,7 +20,7 @@ internal fun parseIpeData(
     payload: List<ByteString>,
 ): IpeData =
     runCatching {
-        when (entry.type) {
+        when (entry.typ) {
             16 -> {
                 parseIpeTyp16(entryIndex, entry, payload.first())
             }
@@ -28,7 +28,7 @@ internal fun parseIpeData(
                 parseIpeTyp23(entryIndex, entry, payload)
             }
             else -> {
-                logger.warn { "Unknown IPE type: ${entry.type}" }
+                logger.warn { "Unknown IPE type: ${entry.typ}" }
                 IpeData.UnparsedIpeData(
                     entryIndex = entryIndex,
                     entry = entry,
@@ -80,7 +80,7 @@ internal fun parseValueRecord(
     entry: ItsoDirectoryEntry.Ipe,
     data: ByteString,
 ): ValueRecord =
-    when (entry.type) {
+    when (entry.typ) {
         23 -> parseIpeTyp23ValueRecord(data)
         else -> ValueRecord.UnparsedValueRecord(data)
     }

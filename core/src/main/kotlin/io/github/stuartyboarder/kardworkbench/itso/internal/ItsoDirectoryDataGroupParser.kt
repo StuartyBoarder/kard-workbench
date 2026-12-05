@@ -107,8 +107,8 @@ private fun parseDirectoryEntry(
         ItsoDirectoryEntry.Ipe(
             oidExtensionFlag = reader.readBits(1) == 1,
             oid = reader.readBits(13),
-            type = reader.readBits(5),
-            subType = reader.readBits(5),
+            typ = reader.readBits(5),
+            ptyp = reader.readBits(5),
             valueGroupPresent = reader.readBits(1) == 1,
             iinInIpeDataset = reader.readBits(1) == 1,
             expiryDate = ItsoDateDecoder.decodeDate(reader.readBits(14)),

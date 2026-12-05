@@ -1,10 +1,12 @@
 package io.github.stuartyboarder.kardworkbench.itso.api
 
-import java.time.LocalDate
-import java.time.LocalDateTime
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.serialization.Serializable
 
 private const val BLOCK_SIZE = 4
 
+@Serializable
 data class IpeHeader(
     val length: Int,
     val bitMap: Int,
@@ -15,6 +17,7 @@ data class IpeHeader(
 
 // ITSO TS 1000-2:2025-03, clause 7.2, Table 13: the value header shared by every Value Record
 // Data Group. VGLength and VGFormatRevision have different meanings from their IPE counterparts.
+@Serializable
 data class ValueGroupHeader(
     val length: Int,
     val bitMap: Int,
@@ -41,9 +44,11 @@ enum class Gender {
     }
 }
 
+@Serializable(with = PaymentMethodSerializer::class)
 sealed interface PaymentMethod {
     val code: Int
 
+    @Serializable
     enum class Known(
         override val code: Int,
     ) : PaymentMethod {
@@ -64,6 +69,7 @@ sealed interface PaymentMethod {
         Voucher(14),
     }
 
+    @Serializable
     data class Unknown(
         override val code: Int,
     ) : PaymentMethod
@@ -73,15 +79,17 @@ sealed interface PaymentMethod {
     }
 }
 
+@Serializable
 data class DateOfBirth(
     val year: Int,
     val month: Int,
     val day: Int,
     val rawBcd: String,
 ) {
-    val localDate: LocalDate get() = LocalDate.of(year, month, day)
+    val localDate: LocalDate get() = LocalDate(year, month, day)
 }
 
+@Serializable
 data class Language(
     val code: Int,
     val isoCode: String?,
@@ -107,10 +115,12 @@ data class Language(
     }
 }
 
+@Serializable
 data class Percentage(
     val hundredths: Int,
 )
 
+@Serializable
 data class Currency(
     val raw: Int,
     val type: Type,
@@ -155,12 +165,14 @@ data class Currency(
  * far-future sentinel rather than a usable expiry. That sentinel, and any value
  * outside the 14-bit range, is represented as [Invalid] with its raw bits kept.
  */
+@Serializable
 sealed interface ItsoDate {
     val rawBits: Int
 
     val rawHex: String
         get() = rawBits.toString(16).uppercase().padStart(4, '0')
 
+    @Serializable
     data class Valid(
         val date: LocalDate,
         override val rawBits: Int,
@@ -168,6 +180,7 @@ sealed interface ItsoDate {
         override fun toString(): String = "$date ($rawHex)"
     }
 
+    @Serializable
     data class Invalid(
         override val rawBits: Int,
     ) : ItsoDate {
@@ -184,12 +197,14 @@ sealed interface ItsoDate {
  * complement and every 24-bit value is a valid timestamp; [Invalid] is only
  * reached if a caller supplies a value wider than 24 bits.
  */
+@Serializable
 sealed interface ItsoDateTime {
     val rawBits: Int
 
     val rawHex: String
         get() = rawBits.toString(16).uppercase().padStart(6, '0')
 
+    @Serializable
     data class Valid(
         val value: LocalDateTime,
         override val rawBits: Int,
@@ -197,6 +212,7 @@ sealed interface ItsoDateTime {
         override fun toString(): String = "$value ($rawHex)"
     }
 
+    @Serializable
     data class Invalid(
         override val rawBits: Int,
     ) : ItsoDateTime {
@@ -204,11 +220,13 @@ sealed interface ItsoDateTime {
     }
 }
 
+@Serializable
 data class Name(
     val length: Int,
     val value: String,
 )
 
+@Serializable
 data class PaymentAmount(
     val amount: Long,
     val currency: Currency,

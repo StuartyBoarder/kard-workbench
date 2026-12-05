@@ -1,6 +1,9 @@
 package io.github.stuartyboarder.kardworkbench.itso.api
 
+import kotlinx.serialization.Serializable
+
 // ITSO TS 1000-2:2025-03, Table 1: ITSO Shell Environment Dataset Data Elements.
+@Serializable
 data class ItsoShellEnvironmentDataGroup(
     val shellLength: Int,
     val shellBitMap: Int,
@@ -18,6 +21,7 @@ data class ItsoShellEnvironmentDataGroup(
     val seCrc: String,
 )
 
+@Serializable
 data class Isrn(
     val iin: String,
     val oid: String,

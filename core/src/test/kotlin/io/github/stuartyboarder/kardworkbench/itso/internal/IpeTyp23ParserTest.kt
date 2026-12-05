@@ -18,11 +18,11 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeTypeOf
+import kotlinx.datetime.LocalDateTime
 import kotlinx.io.bytestring.ByteString
 import kotlinx.io.bytestring.hexToByteString
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
-import java.time.LocalDateTime
 
 private fun parseTyp23(payload: ByteString) =
     parseIpeTyp23(entryIndex = 1, entry = ipeDirEntry(typ = 23), payload = listOf(payload))
@@ -115,7 +115,7 @@ private fun assertMandatoryFields(
         autoRenewQuantity shouldBe if (ifr == 3) 6 else null
         validityStartDts shouldBe
             if (ifr == 3) {
-                ItsoDateTime.Valid(LocalDateTime.of(2028, 11, 24, 20, 17), rawBits = 1)
+                ItsoDateTime.Valid(LocalDateTime(2028, 11, 24, 20, 17), rawBits = 1)
             } else {
                 null
             }

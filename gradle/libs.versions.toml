@@ -5,6 +5,7 @@ kotest = "6.2.7"
 kotlin = "2.5.0"
 konsist = "0.18.1"
 kotlin-logging = "8.0.7"
+kotlinx-datetime = "0.8.0"
 kotlinx-serialization = "1.13.0"
 kotlinx-io-bytestring = "0.9.3"
 logback = "1.6.8"
@@ -22,6 +23,8 @@ junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher
 kotest-assertions-core = { module = "io.kotest:kotest-assertions-core", version.ref = "kotest" }
 konsist = { module = "com.lemonappdev:konsist", version.ref = "konsist" }
 kotlin-logging-jvm = { module = "io.github.oshai:kotlin-logging-jvm", version.ref = "kotlin-logging" }
+kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinx-datetime" }
+kotlinx-serialization-core = { module = "org.jetbrains.kotlinx:kotlinx-serialization-core", version.ref = "kotlinx-serialization" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
 kotlinx-io-bytestring = { module = "org.jetbrains.kotlinx:kotlinx-io-bytestring", version.ref = "kotlinx-io-bytestring"}
 logback-classic = { module = "ch.qos.logback:logback-classic", version.ref = "logback" }

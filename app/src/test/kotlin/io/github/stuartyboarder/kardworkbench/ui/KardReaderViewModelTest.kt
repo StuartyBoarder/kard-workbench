@@ -20,9 +20,9 @@ import io.github.stuartyboarder.kardworkbench.ui.storedapdu.StoredApdu
 import io.kotest.assertions.assertSoftly
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
+import kotlinx.datetime.LocalDate
 import org.junit.jupiter.api.Test
 import java.io.File
-import java.time.LocalDate
 
 class KardReaderViewModelTest {
     private val storedApdus =
@@ -416,19 +416,19 @@ class KardReaderViewModelTest {
                     0x123,
                     2,
                     5,
-                    ItsoDate.Valid(date = LocalDate.of(2018, 11, 21), rawBits = 0x1F3A),
+                    ItsoDate.Valid(date = LocalDate(2018, 11, 21), rawBits = 0x1F3A),
                 ),
                 ipe(
                     0x234,
                     3,
                     7,
-                    ItsoDate.Valid(date = LocalDate.of(2027, 5, 8), rawBits = 0x2B4C),
+                    ItsoDate.Valid(date = LocalDate(2027, 5, 8), rawBits = 0x2B4C),
                 ),
                 ipe(
                     0x345,
                     4,
                     8,
-                    ItsoDate.Valid(date = LocalDate.of(2039, 4, 24), rawBits = 0x3C5D),
+                    ItsoDate.Valid(date = LocalDate(2039, 4, 24), rawBits = 0x3C5D),
                 ),
             )
     }

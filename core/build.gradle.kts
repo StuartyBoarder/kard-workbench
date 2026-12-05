@@ -16,8 +16,13 @@ kotlin {
 }
 
 dependencies {
+    // The public API exposes kotlinx-datetime, kotlinx-serialization and bytestring
+    // types, so consumers need them on their compile classpath.
+    api(libs.kotlinx.datetime)
+    api(libs.kotlinx.serialization.core)
+    api(libs.kotlinx.io.bytestring)
+
     implementation(libs.kotlinx.serialization.json)
-    implementation(libs.kotlinx.io.bytestring)
     implementation(libs.emvnfccard)
     implementation(libs.bundles.logging)
 

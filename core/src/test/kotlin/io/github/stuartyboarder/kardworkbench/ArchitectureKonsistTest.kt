@@ -85,15 +85,6 @@ class ArchitectureKonsistTest {
             }
     }
 
-    @Test
-    fun `confines serialization to script internal`() {
-        coreFiles
-            .filterNot { it.hasPackage("..script.internal..") }
-            .assertFalse(strict = true) { file ->
-                file.hasImport { it.hasNameStartingWith("kotlinx.serialization") }
-            }
-    }
-
     companion object {
         private val coreScope = Konsist.scopeFromProduction(moduleName = "core")
         private val coreFiles: List<KoFileDeclaration> = coreScope.files

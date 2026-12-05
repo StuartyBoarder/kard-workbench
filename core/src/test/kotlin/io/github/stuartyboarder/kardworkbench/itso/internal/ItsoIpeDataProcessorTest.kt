@@ -17,10 +17,10 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeTypeOf
+import kotlinx.datetime.LocalDate
 import kotlinx.io.bytestring.ByteString
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
-import java.time.LocalDate
 
 class ItsoIpeDataProcessorTest {
     @Test
@@ -264,7 +264,7 @@ class ItsoIpeDataProcessorTest {
         val parsed = result.single().shouldBeTypeOf<IpeTyp16>()
         assertSoftly(parsed) {
             entryIndex shouldBe 0
-            entry.type shouldBe 16
+            entry.typ shouldBe 16
             entitlementExpiryDate.toString() shouldBe "2002-06-24 (07D0)"
         }
     }
@@ -370,7 +370,7 @@ class ItsoIpeDataProcessorTest {
         kvc = "03",
         expiryDate =
             ItsoDate.Valid(
-                date = LocalDate.of(2018, 11, 21),
+                date = LocalDate(2018, 11, 21),
                 rawBits = 0x1F3A,
             ),
         sectorSize = sectorSize,

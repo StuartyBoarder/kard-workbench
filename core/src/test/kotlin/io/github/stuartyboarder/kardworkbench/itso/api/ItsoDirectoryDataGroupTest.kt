@@ -3,10 +3,10 @@ package io.github.stuartyboarder.kardworkbench.itso.api
 import io.github.stuartyboarder.kardworkbench.itso.internal.parseItsoDirectoryDataGroup
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 import kotlinx.io.bytestring.hexToByteString
 import org.junit.jupiter.api.Test
-import java.time.LocalDate
-import java.time.LocalDateTime
 
 class ItsoDirectoryDataGroupTest {
     @Test
@@ -24,12 +24,12 @@ class ItsoDirectoryDataGroupTest {
                         ItsoDirectoryEntry.Ipe(
                             oidExtensionFlag = false,
                             oid = 0x123,
-                            type = 2,
-                            subType = 5,
+                            typ = 2,
+                            ptyp = 5,
                             valueGroupPresent = true,
                             iinInIpeDataset = false,
                             expiryDate =
-                                ItsoDate.Valid(date = LocalDate.of(2018, 11, 21), rawBits = 0x1F3A),
+                                ItsoDate.Valid(date = LocalDate(2018, 11, 21), rawBits = 0x1F3A),
                         ),
                         ItsoDirectoryEntry.Empty,
                         ItsoDirectoryEntry.Log(
@@ -38,7 +38,7 @@ class ItsoDirectoryDataGroupTest {
                             entryExitIndicator = 0,
                             dateTimeStamp =
                                 ItsoDateTime.Valid(
-                                    value = LocalDateTime.of(2031, 1, 13, 14, 43),
+                                    value = LocalDateTime(2031, 1, 13, 14, 43),
                                     rawBits = 0x112233,
                                 ),
                             recordOffset = 1,
@@ -92,7 +92,7 @@ class ItsoDirectoryDataGroupTest {
             fvc = "02",
             ksc = "0A",
             kvc = "03",
-            expiryDate = ItsoDate.Valid(date = LocalDate.of(2018, 11, 21), rawBits = 0x1F3A),
+            expiryDate = ItsoDate.Valid(date = LocalDate(2018, 11, 21), rawBits = 0x1F3A),
             sectorSize = 16,
             sectorCount = 8,
             directoryEntryCount = 3,

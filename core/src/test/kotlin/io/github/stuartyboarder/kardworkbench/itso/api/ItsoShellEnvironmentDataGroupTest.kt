@@ -3,9 +3,9 @@ package io.github.stuartyboarder.kardworkbench.itso.api
 import io.github.stuartyboarder.kardworkbench.itso.internal.parseItsoShellEnvironmentDataGroup
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
+import kotlinx.datetime.LocalDate
 import kotlinx.io.bytestring.hexToByteString
 import org.junit.jupiter.api.Test
-import java.time.LocalDate
 
 class ItsoShellEnvironmentDataGroupTest {
     @Test
@@ -21,7 +21,7 @@ class ItsoShellEnvironmentDataGroupTest {
                 fvc = "02",
                 ksc = "0A",
                 kvc = "03",
-                expiryDate = ItsoDate.Valid(date = LocalDate.of(2018, 11, 21), rawBits = 0x1F3A),
+                expiryDate = ItsoDate.Valid(date = LocalDate(2018, 11, 21), rawBits = 0x1F3A),
                 sectorSize = 16,
                 sectorCount = 3,
                 directoryEntryCount = 8,

@@ -250,7 +250,11 @@ class KardReaderViewModel(
     }
 
     override fun log(message: String) {
-        _uiState.update { it.copy(logMessages = it.logMessages + message) }
+        logAll(listOf(message))
+    }
+
+    override fun logAll(messages: List<String>) {
+        _uiState.update { it.copy(logMessages = it.logMessages.addingAll(messages)) }
     }
 
     private fun setBusy(busy: Boolean) {

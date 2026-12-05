@@ -1,6 +1,7 @@
 package io.github.stuartyboarder.kardworkbench.internal
 
 import io.github.stuartyboarder.kardworkbench.api.LogItem
+import io.github.stuartyboarder.kardworkbench.api.LogSink
 import io.kotest.assertions.throwables.shouldNotThrowAny
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
@@ -68,6 +69,30 @@ class CardLogAdapterTest {
         }
 
         received shouldBe listOf("first", "42", "")
+    }
+
+    @Test
+    fun `a multi-line block reaches the sink as one batch`() {
+        val log = CardLogAdapter()
+        val batches = mutableListOf<List<String>>()
+        log.setSink(
+            object : LogSink {
+                override fun log(message: String) {
+                    error("expected a batch")
+                }
+
+                override fun logAll(messages: List<String>) {
+                    batches.add(messages)
+                }
+            },
+        )
+
+        log.log {
+            line("hello")
+            line("world")
+        }
+
+        batches shouldBe listOf(listOf("hello", "world", ""))
     }
 
     @Test

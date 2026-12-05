@@ -1,6 +1,7 @@
 package io.github.stuartyboarder.kardworkbench.ui
 
 import io.github.stuartyboarder.kardworkbench.ui.storedapdu.StoredApdu
+import kotlinx.collections.immutable.persistentListOf
 
 private const val MAX_SCRIPT_LINE_LENGTH = 40
 
@@ -73,7 +74,7 @@ internal fun KardReaderUiState.reduce(result: ActionResult): KardReaderUiState =
             )
         }
         ActionResult.LogCleared -> {
-            copy(logMessages = emptyList())
+            copy(logMessages = persistentListOf())
         }
         is ActionResult.ScriptLoaded -> {
             copy(

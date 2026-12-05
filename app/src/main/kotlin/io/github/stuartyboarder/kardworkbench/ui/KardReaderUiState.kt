@@ -4,6 +4,8 @@ import io.github.stuartyboarder.kardworkbench.api.CardLog
 import io.github.stuartyboarder.kardworkbench.api.LogItem
 import io.github.stuartyboarder.kardworkbench.api.ReaderMode
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.persistentListOf
 
 enum class ApduField { CLA, INS, P1, P2, DATA, LE }
 
@@ -28,7 +30,7 @@ data class KardReaderUiState(
     val readFileState: ReadFileState = ReadFileState(),
     val scriptState: ScriptState = ScriptState(),
     val itsoShellResult: ReadItsoShellResult.Success? = null,
-    val logMessages: List<String> = emptyList(),
+    val logMessages: PersistentList<String> = persistentListOf(),
     val logSettings: Map<LogItem, Boolean> = CardLog.DEFAULT_LOG_SETTINGS,
     val errorMessage: String? = null,
     val isAboutVisible: Boolean = false,

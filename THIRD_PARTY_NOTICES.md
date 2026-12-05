@@ -19,6 +19,7 @@ Versions are pinned in `gradle/libs.versions.toml` and
 | Kotlin / Kotlin standard library | Apache-2.0 | https://kotlinlang.org |
 | Compose Multiplatform (material, foundation, runtime) | Apache-2.0 | https://www.jetbrains.com/lp/compose-multiplatform/ |
 | kotlinx.serialization JSON | Apache-2.0 | https://github.com/Kotlin/kotlinx.serialization |
+| kotlinx.collections.immutable | Apache-2.0 | https://github.com/Kotlin/kotlinx.collections.immutable |
 | kotlinx-io ByteString | Apache-2.0 | https://github.com/Kotlin/kotlinx-io |
 | kotlin-logging | Apache-2.0 | https://github.com/oshai/kotlin-logging |
 | Logback Classic | EPL-2.0 / LGPL-2.1-only | https://logback.qos.ch |

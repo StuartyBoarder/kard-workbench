@@ -12,6 +12,11 @@ enum class LogItem {
 
 fun interface LogSink {
     fun log(message: String)
+
+    /** Receives the lines of one log block together, so a sink can apply them in one update. */
+    fun logAll(messages: List<String>) {
+        messages.forEach(::log)
+    }
 }
 
 fun CardLog(): CardLog = CardLogAdapter()

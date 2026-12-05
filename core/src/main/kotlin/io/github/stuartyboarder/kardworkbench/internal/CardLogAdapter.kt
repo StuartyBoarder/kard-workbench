@@ -48,6 +48,6 @@ internal class CardLogAdapter(
         lines: List<String>,
     ) {
         val output = if (appendBlankLine) lines + "" else lines
-        output.forEach(sink::log)
+        sink.logAll(output)
     }
 }

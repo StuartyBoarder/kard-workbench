@@ -34,7 +34,7 @@ jobs:
       - name: Create or update release PR
         id: release
         if: github.event_name != 'workflow_dispatch'
-        uses: googleapis/release-please-action@v4
+        uses: googleapis/release-please-action@v5
 
       - name: Use supplied release tag
         id: dispatch

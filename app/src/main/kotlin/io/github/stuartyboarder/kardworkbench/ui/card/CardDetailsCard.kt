@@ -92,8 +92,10 @@ internal fun cardDetailsCard(
                     ) {
                         row("Type", ipe.entry.typ.itsoTypeLabel())
                         pair(
-                            "OID", ipe.entry.oid.toString(),
-                            "PTYP", ipe.entry.typ.toString(),
+                            "OID",
+                            ipe.entry.oid.toString(),
+                            "PTYP",
+                            ipe.entry.typ.toString(),
                         )
                         row("Expiry Date", ipe.entry.expiryDate.toString())
                         when (ipe) {
@@ -101,9 +103,14 @@ internal fun cardDetailsCard(
                                 row("DOB", ipe.dateOfBirth?.localDate.toString())
                             }
                             is IpeTyp23 -> {
-                                row("Trip", "${ipe.origin1?.toDisplayString()} to ${ipe.destination1?.toDisplayString()}")
+                                row(
+                                    "Trip",
+                                    "${ipe.origin1?.toDisplayString()} to ${ipe.destination1?.toDisplayString()}",
+                                )
                             }
-                            else -> Unit
+                            else -> {
+                                Unit
+                            }
                         }
                     }
                 }
@@ -126,7 +133,11 @@ class InfoRowScope {
     internal val rows = mutableListOf<List<InfoEntry>>()
 
     /** Full-width row (1 item) */
-    fun row(label: String, value: String, valueColor: Color? = null) {
+    fun row(
+        label: String,
+        value: String,
+        valueColor: Color? = null,
+    ) {
         rows.add(listOf(InfoEntry(label, value, valueColor)))
     }
 
@@ -143,12 +154,16 @@ class InfoRowScope {
             listOf(
                 InfoEntry(firstLabel, firstValue, firstColor),
                 InfoEntry(secondLabel, secondValue, secondColor),
-            )
+            ),
         )
     }
 
     /** Optional helper if you want to pass a single half-width item */
-    fun halfRow(label: String, value: String, valueColor: Color? = null) {
+    fun halfRow(
+        label: String,
+        value: String,
+        valueColor: Color? = null,
+    ) {
         rows.add(listOf(InfoEntry(label, value, valueColor), InfoEntry("", "")))
     }
 }
@@ -194,8 +209,9 @@ internal fun infoRow(
                             Spacer(Modifier.width(8.dp))
                             Text(
                                 text = entry.value,
-                                modifier = (if (effectiveWrap) Modifier.weight(1f) else Modifier)
-                                    .alignByBaseline(),
+                                modifier =
+                                    (if (effectiveWrap) Modifier.weight(1f) else Modifier)
+                                        .alignByBaseline(),
                                 style = monoStyle(11, entry.valueColor ?: valueColor),
                                 maxLines = if (effectiveWrap) Int.MAX_VALUE else 1,
                                 overflow = if (effectiveWrap) TextOverflow.Clip else TextOverflow.Ellipsis,
@@ -208,8 +224,9 @@ internal fun infoRow(
     }
 }
 
-internal fun Loc1.toDisplayString() = when (val code = locationCode) {
-    is Loc1Payload.BusFareStageType1 -> "${code.stageNumber}/${code.machineNumber}"
-    is Loc1Payload.RawBytes -> code.bytes.toHexString()
-    is Loc1Payload.ShortRailNlc -> code.nlc
-}
+internal fun Loc1.toDisplayString() =
+    when (val code = locationCode) {
+        is Loc1Payload.BusFareStageType1 -> "${code.stageNumber}/${code.machineNumber}"
+        is Loc1Payload.RawBytes -> code.bytes.toHexString()
+        is Loc1Payload.ShortRailNlc -> code.nlc
+    }

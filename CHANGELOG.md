@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.3.0](https://github.com/StuartyBoarder/kard-workbench/compare/v1.2.0...v1.3.0) (2026-12-05)
+
+
+### Features
+
+* **ui:** add ITSO details dialog ([#81](https://github.com/StuartyBoarder/kard-workbench/issues/81)) ([071c6b2](https://github.com/StuartyBoarder/kard-workbench/commit/071c6b21d12b96a6a5381185cc937ecb8c6a85ee))
+* **ui:** make reader mode runtime state ([#73](https://github.com/StuartyBoarder/kard-workbench/issues/73)) ([7e7b3a1](https://github.com/StuartyBoarder/kard-workbench/commit/7e7b3a1e72a02749537b2c685abf3a651d7426a1)), closes [#71](https://github.com/StuartyBoarder/kard-workbench/issues/71)
+
+
+### Bug Fixes
+
+* **ui:** batch log appends to avoid quadratic copying ([#82](https://github.com/StuartyBoarder/kard-workbench/issues/82)) ([2428c84](https://github.com/StuartyBoarder/kard-workbench/commit/2428c84f224945eb9626c81744106485e8ee755b)), closes [#23](https://github.com/StuartyBoarder/kard-workbench/issues/23)
+
 ## [1.2.0](https://github.com/StuartyBoarder/kard-workbench/compare/v1.1.0...v1.2.0) (2026-12-03)
 
 

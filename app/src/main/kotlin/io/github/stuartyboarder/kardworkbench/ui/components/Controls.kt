@@ -113,7 +113,8 @@ internal fun primaryButton(
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.height(34.dp),
+        modifier = Modifier.height(32.dp),
+        elevation = null, // Removes shadow so visual footprint matches outlineButton
         shape = RoundedCornerShape(10.dp),
         colors =
             ButtonDefaults.buttonColors(
@@ -122,7 +123,7 @@ internal fun primaryButton(
                 disabledBackgroundColor = Palette.BorderSoft,
                 disabledContentColor = Palette.Faint,
             ),
-        contentPadding = PaddingValues(horizontal = 16.dp),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
     ) {
         Text(text)
     }
@@ -139,13 +140,14 @@ internal fun outlineButton(
         enabled = enabled,
         modifier = Modifier.height(32.dp),
         shape = RoundedCornerShape(10.dp),
-        border = BorderStroke(1.dp, if (enabled) Palette.Border else Palette.BorderSoft),
+        border = BorderStroke(1.5.dp, if (enabled) Palette.Border else Palette.BorderSoft),
         colors =
             ButtonDefaults.outlinedButtonColors(
+                backgroundColor = Color.Transparent,
                 contentColor = if (enabled) Palette.Text else Palette.Faint,
                 disabledContentColor = Palette.Faint,
             ),
-        contentPadding = PaddingValues(horizontal = 12.dp),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
     ) {
         Text(text)
     }

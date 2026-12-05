@@ -13,6 +13,7 @@ import io.github.stuartyboarder.kardworkbench.itso.api.Percentage
 import io.github.stuartyboarder.kardworkbench.itso.api.ValueGroupHeader
 import io.github.stuartyboarder.kardworkbench.util.BitReader
 import io.github.stuartyboarder.kardworkbench.util.toHex
+import kotlinx.datetime.LocalDate
 import kotlinx.io.bytestring.decodeToString
 
 internal fun BitReader.readIpeHeader() =
@@ -40,10 +41,9 @@ internal fun BitReader.readDateOfBirth(): DateOfBirth? {
     val year = raw.substring(0, 4).toInt()
     val month = raw.substring(4, 6).toInt()
     val day = raw.substring(6, 8).toInt()
-    val date =
-        runCatching { java.time.LocalDate.of(year, month, day) }
-            .getOrElse { throw IllegalArgumentException("invalid DateOfBirth $raw") }
-    return DateOfBirth(year = date.year, month = date.monthValue, day = date.dayOfMonth, rawBcd = raw)
+    runCatching { LocalDate(year, month, day) }
+        .getOrElse { throw IllegalArgumentException("invalid DateOfBirth $raw") }
+    return DateOfBirth(year = year, month = month, day = day, rawBcd = raw)
 }
 
 internal fun BitReader.readPaymentMethod(): PaymentMethod = PaymentMethod.fromCode(readBits(4))

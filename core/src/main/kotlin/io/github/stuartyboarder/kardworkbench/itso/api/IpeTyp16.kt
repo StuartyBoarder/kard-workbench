@@ -1,9 +1,12 @@
 package io.github.stuartyboarder.kardworkbench.itso.api
 
+import kotlinx.serialization.Serializable
+
 // ITSO TS 1000-5:2025-03, clause 2.7, Tables 22, 22a, 23 and 24: the typed contents of the
 // ITSO ID and entitlement IPE. Optional elements are null when their IPEBitMap or IDFlags bit is
 // absent; raw coded values are kept alongside decoded values where the spec does not define a
 // portable presentation (for example two-digit birth years and network-specific location codes).
+@Serializable
 data class IpeTyp16(
     override val entryIndex: Int,
     override val entry: ItsoDirectoryEntry.Ipe,
@@ -33,6 +36,7 @@ data class IpeTyp16(
     val iin: String?,
 ) : IpeData
 
+@Serializable
 data class IpeTyp16IdFlags(
     val raw: Int,
     val personalised: Boolean,

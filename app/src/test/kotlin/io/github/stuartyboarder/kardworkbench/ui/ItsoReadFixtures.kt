@@ -7,7 +7,7 @@ import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryDataGroup
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoShellEnvironmentDataGroup
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 
 internal fun successfulItsoRead(
     entries: List<ItsoDirectoryEntry> = emptyList(),
@@ -22,7 +22,7 @@ internal fun successfulItsoRead(
             fvc = "02",
             ksc = "0A",
             kvc = "03",
-            expiryDate = ItsoDate.Valid(date = LocalDate.of(2018, 11, 21), rawBits = 0x1F3A),
+            expiryDate = ItsoDate.Valid(date = LocalDate(2018, 11, 21), rawBits = 0x1F3A),
             sectorSize = 16,
             sectorCount = 3,
             directoryEntryCount = 3,
@@ -51,8 +51,8 @@ internal fun ipe(
 ) = ItsoDirectoryEntry.Ipe(
     oidExtensionFlag = false,
     oid = oid,
-    type = type,
-    subType = subType,
+    typ = type,
+    ptyp = subType,
     valueGroupPresent = true,
     iinInIpeDataset = false,
     expiryDate = expiryDate,

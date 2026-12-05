@@ -17,6 +17,7 @@ dependencies {
     implementation(project(":core"))
     implementation(libs.aboutlibraries.compose)
     implementation(libs.aboutlibraries.core)
+    implementation(libs.kotlinx.datetime)
     implementation(libs.kotlinx.serialization.json)
 
     // Note: compose.desktop.currentOs comes directly from the JetBrains Compose plugin

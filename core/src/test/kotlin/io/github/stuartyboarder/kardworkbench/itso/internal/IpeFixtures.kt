@@ -2,8 +2,8 @@ package io.github.stuartyboarder.kardworkbench.itso.internal
 
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDate
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
+import kotlinx.datetime.LocalDate
 import kotlinx.io.bytestring.ByteString
-import java.time.LocalDate
 
 internal fun ipeDirEntry(
     oid: Int = 123,
@@ -12,11 +12,11 @@ internal fun ipeDirEntry(
 ) = ItsoDirectoryEntry.Ipe(
     oidExtensionFlag = false,
     oid = oid,
-    type = typ,
-    subType = 5,
+    typ = typ,
+    ptyp = 5,
     valueGroupPresent = valueGroupPresent,
     iinInIpeDataset = false,
-    expiryDate = ItsoDate.Valid(date = LocalDate.of(2002, 6, 24), rawBits = 0x07D0),
+    expiryDate = ItsoDate.Valid(date = LocalDate(2002, 6, 24), rawBits = 0x07D0),
 )
 
 internal class IpeBuilder(

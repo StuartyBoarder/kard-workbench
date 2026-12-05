@@ -3,30 +3,30 @@ package io.github.stuartyboarder.kardworkbench.itso.internal
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDate
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDateTime
 import io.kotest.matchers.shouldBe
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 import org.junit.jupiter.api.Test
-import java.time.LocalDate
-import java.time.LocalDateTime
 
 class ItsoDateDecoderTest {
     @Test
     fun `decodes the first valid date after the epoch`() {
         // expect
         ItsoDateDecoder.decodeDate(1) shouldBe
-            ItsoDate.Valid(date = LocalDate.of(1997, 1, 2), rawBits = 1)
+            ItsoDate.Valid(date = LocalDate(1997, 1, 2), rawBits = 1)
     }
 
     @Test
     fun `decodes a date from the card fixture`() {
         // expect
         ItsoDateDecoder.decodeDate(0x1F3A) shouldBe
-            ItsoDate.Valid(date = LocalDate.of(2018, 11, 21), rawBits = 0x1F3A)
+            ItsoDate.Valid(date = LocalDate(2018, 11, 21), rawBits = 0x1F3A)
     }
 
     @Test
     fun `decodes the largest valid date`() {
         // expect
         ItsoDateDecoder.decodeDate(0x3FFF) shouldBe
-            ItsoDate.Valid(date = LocalDate.of(2041, 11, 9), rawBits = 0x3FFF)
+            ItsoDate.Valid(date = LocalDate(2041, 11, 9), rawBits = 0x3FFF)
     }
 
     @Test
@@ -45,35 +45,35 @@ class ItsoDateDecoderTest {
     fun `decodes the date time epoch`() {
         // expect
         ItsoDateDecoder.decodeDateTime(0) shouldBe
-            ItsoDateTime.Valid(value = LocalDateTime.of(2028, 11, 24, 20, 16), rawBits = 0)
+            ItsoDateTime.Valid(value = LocalDateTime(2028, 11, 24, 20, 16), rawBits = 0)
     }
 
     @Test
     fun `decodes a positive date time offset`() {
         // expect
         ItsoDateDecoder.decodeDateTime(0x112233) shouldBe
-            ItsoDateTime.Valid(value = LocalDateTime.of(2031, 1, 13, 14, 43), rawBits = 0x112233)
+            ItsoDateTime.Valid(value = LocalDateTime(2031, 1, 13, 14, 43), rawBits = 0x112233)
     }
 
     @Test
     fun `decodes the largest positive date time offset`() {
         // expect
         ItsoDateDecoder.decodeDateTime(0x7FFFFF) shouldBe
-            ItsoDateTime.Valid(value = LocalDateTime.of(2044, 11, 6, 6, 23), rawBits = 0x7FFFFF)
+            ItsoDateTime.Valid(value = LocalDateTime(2044, 11, 6, 6, 23), rawBits = 0x7FFFFF)
     }
 
     @Test
     fun `decodes a negative date time offset`() {
         // expect
         ItsoDateDecoder.decodeDateTime(0xFFFFFF) shouldBe
-            ItsoDateTime.Valid(value = LocalDateTime.of(2028, 11, 24, 20, 15), rawBits = 0xFFFFFF)
+            ItsoDateTime.Valid(value = LocalDateTime(2028, 11, 24, 20, 15), rawBits = 0xFFFFFF)
     }
 
     @Test
     fun `decodes the most negative date time offset`() {
         // expect
         ItsoDateDecoder.decodeDateTime(0x800000) shouldBe
-            ItsoDateTime.Valid(value = LocalDateTime.of(2012, 12, 13, 10, 8), rawBits = 0x800000)
+            ItsoDateTime.Valid(value = LocalDateTime(2012, 12, 13, 10, 8), rawBits = 0x800000)
     }
 
     @Test

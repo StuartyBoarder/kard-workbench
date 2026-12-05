@@ -1,6 +1,10 @@
+@file:UseSerializers(ByteStringHexSerializer::class)
+
 package io.github.stuartyboarder.kardworkbench.itso.api
 
 import kotlinx.io.bytestring.ByteString
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
 
 /**
  * Represents an ITSO Location Type 1 (LOC1) data element as defined in ITSO TS 1000.
@@ -9,6 +13,7 @@ import kotlinx.io.bytestring.ByteString
  * @property locationCode The specific location identifier parsed according to [locationType].
  * @property supplementaryLocation Optional sub-location, zone, stage, or platform identifier.
  */
+@Serializable
 data class Loc1(
     val locationType: Loc1Type,
     val locationCode: Loc1Payload,
@@ -43,17 +48,21 @@ enum class Loc1Type(
     }
 }
 
+@Serializable
 sealed interface Loc1Payload {
+    @Serializable
     data class BusFareStageType1(
         val machineNumber: ByteString,
         val stageNumber: Byte,
     ) : Loc1Payload
 
+    @Serializable
     data class ShortRailNlc(
         val nlc: String,
     ) : Loc1Payload
 
     /** Fallback for raw bit-packed or unparsed hex bytes */
+    @Serializable
     data class RawBytes(
         val bytes: ByteString,
     ) : Loc1Payload

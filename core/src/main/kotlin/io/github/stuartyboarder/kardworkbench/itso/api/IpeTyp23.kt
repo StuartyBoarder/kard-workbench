@@ -1,9 +1,14 @@
+@file:UseSerializers(ByteStringHexSerializer::class)
+
 package io.github.stuartyboarder.kardworkbench.itso.api
 
 import kotlinx.io.bytestring.ByteString
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
 
 // ITSO TS 1000-5:2025-03, clause 2.10, Tables 31, 31a, 31b and 32, 32a, 32b: the typed contents
 // of the TYP 23 IPE. Optional elements are null when their IPEBitMap bit is absent.
+@Serializable
 data class IpeTyp23(
     override val entryIndex: Int,
     override val entry: ItsoDirectoryEntry.Ipe,
@@ -37,6 +42,7 @@ data class IpeTyp23(
     val valueRecordDataGroups: List<ValueRecordDataGroup>?,
 ) : IpeData
 
+@Serializable
 data class IpeTyp23ValueRecord(
     val transactionType: Int,
     val transactionSequenceNumber: Int,

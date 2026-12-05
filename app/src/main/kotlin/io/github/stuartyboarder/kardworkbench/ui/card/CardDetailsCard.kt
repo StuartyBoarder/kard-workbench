@@ -37,6 +37,7 @@ import io.github.stuartyboarder.kardworkbench.ui.dialog.itsoShellDetails
 import io.github.stuartyboarder.kardworkbench.ui.itso.itsoFvcLabel
 import io.github.stuartyboarder.kardworkbench.ui.itso.itsoTypeLabel
 import io.github.stuartyboarder.kardworkbench.ui.monoStyle
+import kotlinx.io.bytestring.toHexString
 
 @Composable
 internal fun cardDetailsCard(
@@ -62,14 +63,16 @@ internal fun cardDetailsCard(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             infoRow(
-                mapOf(
-                    "ISRN" to (itsoShellResult?.shellEnvironment?.isrn?.value ?: "No ITSO card read yet"),
-                    "FVC" to (itsoShellResult?.shellEnvironment?.fvc?.itsoFvcLabel() ?: "—"),
-                    "Expiry Date" to (itsoShellResult?.shellEnvironment?.expiryDate?.toString() ?: "—"),
-                ),
                 valueColor = if (itsoShellResult == null) Palette.Faint else Palette.Text,
                 labelColor = Palette.Primary,
-            )
+            ) {
+                val env = itsoShellResult?.shellEnvironment
+                row("ISRN", env?.isrn?.value ?: "No ITSO card read yet")
+                if (env != null) {
+                    row("FVC", env.fvc.itsoFvcLabel())
+                    row("Expiry Date", env.expiryDate.toString())
+                }
+            }
             val ipeEntries =
                 itsoShellResult
                     ?.ipes
@@ -84,38 +87,81 @@ internal fun cardDetailsCard(
             } else {
                 ipeEntries.forEach { ipe ->
                     infoRow(
-                        mutableMapOf(
-                            "OID" to ipe.entry.oid.toString(),
-                            "TYP" to ipe.entry.typ.itsoTypeLabel(),
-                            "PTYP" to ipe.entry.typ.toString(),
-                            "Expiry Date" to ipe.entry.expiryDate.toString(),
-                        ).apply {
-                            when (ipe) {
-                                is IpeTyp16 -> {
-                                    set("DOB", ipe.dateOfBirth?.localDate.toString())
-                                }
-                                is IpeTyp23 -> {
-                                    set("Trip", "${ipe.origin1?.toDisplayString()} to ${ipe.destination1?.toDisplayString()}")
-                                }
-                                else -> none()
-                            }
-                        },
                         valueColor = Palette.Faint,
                         labelColor = Palette.Primary,
-                    )
+                    ) {
+                        row("Type", ipe.entry.typ.itsoTypeLabel())
+                        pair(
+                            "OID", ipe.entry.oid.toString(),
+                            "PTYP", ipe.entry.typ.toString(),
+                        )
+                        row("Expiry Date", ipe.entry.expiryDate.toString())
+                        when (ipe) {
+                            is IpeTyp16 -> {
+                                row("DOB", ipe.dateOfBirth?.localDate.toString())
+                            }
+                            is IpeTyp23 -> {
+                                row("Trip", "${ipe.origin1?.toDisplayString()} to ${ipe.destination1?.toDisplayString()}")
+                            }
+                            else -> Unit
+                        }
+                    }
                 }
             }
         }
     }
 }
 
+@DslMarker
+annotation class InfoRowDsl
+
+data class InfoEntry(
+    val label: String,
+    val value: String,
+    val valueColor: Color? = null,
+)
+
+@InfoRowDsl
+class InfoRowScope {
+    internal val rows = mutableListOf<List<InfoEntry>>()
+
+    /** Full-width row (1 item) */
+    fun row(label: String, value: String, valueColor: Color? = null) {
+        rows.add(listOf(InfoEntry(label, value, valueColor)))
+    }
+
+    /** Two-column row (2 items side by side) */
+    fun pair(
+        firstLabel: String,
+        firstValue: String,
+        secondLabel: String,
+        secondValue: String,
+        firstColor: Color? = null,
+        secondColor: Color? = null,
+    ) {
+        rows.add(
+            listOf(
+                InfoEntry(firstLabel, firstValue, firstColor),
+                InfoEntry(secondLabel, secondValue, secondColor),
+            )
+        )
+    }
+
+    /** Optional helper if you want to pass a single half-width item */
+    fun halfRow(label: String, value: String, valueColor: Color? = null) {
+        rows.add(listOf(InfoEntry(label, value, valueColor), InfoEntry("", "")))
+    }
+}
+
 @Composable
 internal fun infoRow(
-    info: Map<String, String>,
     valueColor: Color,
     labelColor: Color = Palette.Faint,
     wrapValue: Boolean = false,
+    content: InfoRowScope.() -> Unit,
 ) {
+    val rows = InfoRowScope().apply(content).rows
+
     Column(
         Modifier
             .fillMaxWidth()
@@ -124,27 +170,46 @@ internal fun infoRow(
             .padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        info.forEach { (label, value) ->
+        rows.forEach { rowItems ->
+            val isFullRow = rowItems.size == 1
             Row(
                 Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = if (wrapValue) Alignment.Top else Alignment.CenterVertically,
             ) {
-                Text(label, style = MaterialTheme.typography.overline, color = labelColor)
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    value,
-                    modifier = if (wrapValue) Modifier.weight(1f) else Modifier,
-                    style = monoStyle(11, valueColor),
-                    maxLines = if (wrapValue) Int.MAX_VALUE else 1,
-                    overflow = if (wrapValue) TextOverflow.Clip else TextOverflow.Ellipsis,
-                )
+                rowItems.forEach { entry ->
+                    if (entry.label.isEmpty() && entry.value.isEmpty()) {
+                        Spacer(Modifier.weight(1f))
+                    } else {
+                        val effectiveWrap = wrapValue || isFullRow
+                        Row(
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text(
+                                text = entry.label,
+                                modifier = Modifier.alignByBaseline(),
+                                style = MaterialTheme.typography.overline,
+                                color = labelColor,
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = entry.value,
+                                modifier = (if (effectiveWrap) Modifier.weight(1f) else Modifier)
+                                    .alignByBaseline(),
+                                style = monoStyle(11, entry.valueColor ?: valueColor),
+                                maxLines = if (effectiveWrap) Int.MAX_VALUE else 1,
+                                overflow = if (effectiveWrap) TextOverflow.Clip else TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
             }
         }
     }
 }
 
-internal fun Loc1.toDisplayString() = when (this.locationCode) {
-    is Loc1Payload.BusFareStageType1 -> "TODO()"
-    is Loc1Payload.RawBytes -> "TODO()"
-    is Loc1Payload.ShortRailNlc -> (this.locationCode as Loc1Payload.ShortRailNlc).nlc
+internal fun Loc1.toDisplayString() = when (val code = locationCode) {
+    is Loc1Payload.BusFareStageType1 -> "${code.stageNumber}/${code.machineNumber}"
+    is Loc1Payload.RawBytes -> code.bytes.toHexString()
+    is Loc1Payload.ShortRailNlc -> code.nlc
 }

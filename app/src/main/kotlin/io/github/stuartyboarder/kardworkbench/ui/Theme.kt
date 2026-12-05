@@ -75,7 +75,7 @@ internal val AppTypography =
         overline =
             TextStyle(
                 fontFamily = FontFamily.SansSerif,
-                fontSize = 9.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 color = Palette.Faint,
             ),

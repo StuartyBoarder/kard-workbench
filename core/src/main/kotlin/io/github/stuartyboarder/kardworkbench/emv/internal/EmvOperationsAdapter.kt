@@ -36,7 +36,7 @@ internal class EmvOperationsAdapter(
                 line("Type: ${emvCard.type}")
                 line("Read time: ${end - start}ms")
             }
-            ReadEmvCardResult.Success
+            ReadEmvCardResult.Success(emvCard)
         }.getOrElse(::failure)
 
     private fun failure(e: Throwable) = ReadEmvCardResult.Failure(e.message ?: "Error reading EMV card")

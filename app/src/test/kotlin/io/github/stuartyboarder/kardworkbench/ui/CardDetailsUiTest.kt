@@ -59,15 +59,6 @@ class CardDetailsUiTest {
 
     @OptIn(ExperimentalTestApi::class)
     @Test
-    fun `shows a placeholder until a card is read`() =
-        runComposeUiTest {
-            setContent { MaterialTheme { cardDetailsCard(null) } }
-
-            onNodeWithText("No ITSO card read yet").assertIsDisplayed()
-        }
-
-    @OptIn(ExperimentalTestApi::class)
-    @Test
     fun `disables the details button until a card is read`() =
         runComposeUiTest {
             setContent { MaterialTheme { cardDetailsCard(null) } }

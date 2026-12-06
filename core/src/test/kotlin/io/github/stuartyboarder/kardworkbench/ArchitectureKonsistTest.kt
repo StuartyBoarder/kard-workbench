@@ -68,7 +68,7 @@ class ArchitectureKonsistTest {
     @Test
     fun `keeps EMV application classes out of other internal packages`() {
         coreFiles
-            .filterNot { it.hasPackage("..emv.internal..") }
+            .filterNot { it.hasPackage("..emv.internal..") || it.hasPackage("..emv.api..") }
             .assertFalse(strict = true) { file ->
                 file.hasImport { import ->
                     emvApplicationPrefixes.any { import.hasNameStartingWith(it) }

@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import io.github.stuartyboarder.kardworkbench.emv.api.ReadEmvCardResult
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
 import io.github.stuartyboarder.kardworkbench.ui.Palette
 import io.github.stuartyboarder.kardworkbench.ui.components.outlineButton
@@ -98,13 +99,30 @@ internal fun TreeNode.expandablePaths(path: String = label): Set<String> =
     }
 
 @Composable
+internal fun emvCardDetails(
+    result: ReadEmvCardResult.Success,
+    onDismiss: () -> Unit,
+) {
+    cardDetails(result = result, rootLabel = "EMV Card", onDismiss = onDismiss)
+}
+
+@Composable
 internal fun itsoShellDetails(
     result: ReadItsoShellResult.Success,
     onDismiss: () -> Unit,
 ) {
+    cardDetails(result = result, rootLabel = "ITSO Shell", onDismiss = onDismiss)
+}
+
+@Composable
+private inline fun <reified T> cardDetails(
+    result: T,
+    rootLabel: String,
+    noinline onDismiss: () -> Unit,
+) {
     val tree =
-        remember(result) {
-            treeJson.encodeToJsonElement(result).toTree("ITSO Shell")
+        remember(result, rootLabel) {
+            treeJson.encodeToJsonElement(result).toTree(rootLabel)
         }
     var expanded by remember(tree) { mutableStateOf(setOf(tree.label)) }
 
@@ -225,7 +243,8 @@ internal fun treeView(
                 prettyLabel(node.label),
                 modifier =
                     Modifier
-                        .width((240.dp - 16.dp * depth).coerceAtLeast(120.dp))
+                        .width((300.dp - 16.dp * depth).coerceAtLeast(160.dp))
+                        .padding(end = 12.dp)
                         .alignByBaseline(),
                 style = if (hasChildren) MaterialTheme.typography.subtitle1 else MaterialTheme.typography.body2,
             )

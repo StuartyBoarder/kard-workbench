@@ -5,6 +5,7 @@ import io.github.stuartyboarder.kardworkbench.api.LogSink
 import io.github.stuartyboarder.kardworkbench.api.ReaderMode
 import io.github.stuartyboarder.kardworkbench.api.ReaderOperations
 import io.github.stuartyboarder.kardworkbench.emv.api.EmvOperations
+import io.github.stuartyboarder.kardworkbench.emv.api.ReadEmvCardResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.Iso7816Operations
 import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadRecordResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.SelectResult
@@ -186,8 +187,11 @@ class KardReaderViewModel(
             }
             KardReaderIntent.ReadEmvCard -> {
                 perform("ReadEmvCard") {
-                    emvOperations.readCard()
-                    ActionResult.None
+                    _uiState.update { it.copy(itsoShellResult = null, emvCardResult = null) }
+                    when (val result = emvOperations.readCard()) {
+                        is ReadEmvCardResult.Success -> ActionResult.EmvCardResultLoaded(result)
+                        else -> ActionResult.None
+                    }
                 }
             }
         }
@@ -223,7 +227,7 @@ class KardReaderViewModel(
         label: String,
         read: () -> ReadItsoShellResult,
     ) {
-        _uiState.update { it.copy(itsoShellResult = null) }
+        _uiState.update { it.copy(itsoShellResult = null, emvCardResult = null) }
         perform(label) {
             when (val result = read()) {
                 is ReadItsoShellResult.Success -> ActionResult.ItsoShellResultLoaded(result)

@@ -8,7 +8,9 @@ import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManagerFake
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainInOrder
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeTypeOf
 import kotlinx.io.bytestring.ByteString
 import org.junit.jupiter.api.Test
 
@@ -40,7 +42,8 @@ class EmvOperationsTest {
         val result = EmvOperationsAdapter(log, fake).readCard()
 
         // then
-        result shouldBe ReadEmvCardResult.Success
+        result.shouldBeTypeOf<ReadEmvCardResult.Success>()
+        result.card.shouldNotBeNull()
         lines shouldContainInOrder listOf("PAN: 4111111111111111", "Type: VISA")
         fake.sentCommands shouldContain "80A80000048302278000"
     }

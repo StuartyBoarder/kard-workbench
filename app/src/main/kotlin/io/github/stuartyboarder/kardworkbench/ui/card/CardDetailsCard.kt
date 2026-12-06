@@ -24,6 +24,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.stuartyboarder.kardworkbench.emv.api.ReadEmvCardResult
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp16
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp23
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1
@@ -33,6 +34,7 @@ import io.github.stuartyboarder.kardworkbench.ui.Palette
 import io.github.stuartyboarder.kardworkbench.ui.components.detailRow
 import io.github.stuartyboarder.kardworkbench.ui.components.outlineButton
 import io.github.stuartyboarder.kardworkbench.ui.components.sectionCard
+import io.github.stuartyboarder.kardworkbench.ui.dialog.emvCardDetails
 import io.github.stuartyboarder.kardworkbench.ui.dialog.itsoShellDetails
 import io.github.stuartyboarder.kardworkbench.ui.itso.itsoFvcLabel
 import io.github.stuartyboarder.kardworkbench.ui.itso.itsoTypeLabel
@@ -41,77 +43,98 @@ import kotlinx.io.bytestring.toHexString
 
 @Composable
 internal fun cardDetailsCard(
-    itsoShellResult: ReadItsoShellResult.Success?,
+    itsoShellResult: ReadItsoShellResult.Success? = null,
+    emvCardResult: ReadEmvCardResult.Success? = null,
     modifier: Modifier = Modifier.Companion,
 ) {
-    var showDetails by remember(itsoShellResult) { mutableStateOf(false) }
+    var showDetails by remember(itsoShellResult, emvCardResult) { mutableStateOf(false) }
 
-    if (showDetails && itsoShellResult != null) {
-        itsoShellDetails(itsoShellResult, onDismiss = { showDetails = false })
+    if (showDetails) {
+        if (itsoShellResult != null) {
+            itsoShellDetails(itsoShellResult, onDismiss = { showDetails = false })
+        } else if (emvCardResult != null) {
+            emvCardDetails(emvCardResult, onDismiss = { showDetails = false })
+        }
     }
 
     sectionCard(
         title = "Card Details",
-        subtitle = "ITSO shell",
+        subtitle = "ITSO shell or EMV card",
         badge = "D",
         accent = Palette.Primary,
         modifier = modifier,
-        action = { outlineButton("Details", itsoShellResult != null) { showDetails = true } },
+        action = { outlineButton("Details", itsoShellResult != null || emvCardResult != null) { showDetails = true } },
     ) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            infoRow(
-                valueColor = if (itsoShellResult == null) Palette.Faint else Palette.Text,
-                labelColor = Palette.Primary,
-            ) {
-                val env = itsoShellResult?.shellEnvironment
-                row("ISRN", env?.isrn?.value ?: "No ITSO card read yet")
-                if (env != null) {
+            if (itsoShellResult != null) {
+                infoRow(
+                    valueColor = Palette.Text,
+                    labelColor = Palette.Primary,
+                ) {
+                    val env = itsoShellResult.shellEnvironment
+                    row("ISRN", env.isrn.value)
                     row("FVC", env.fvc.itsoFvcLabel())
                     row("Expiry Date", env.expiryDate.toString())
                 }
-            }
-            val ipeEntries =
-                itsoShellResult
-                    ?.ipes
-                    .orEmpty()
-            if (ipeEntries.isEmpty()) {
-                detailRow(
-                    label = "IPE",
-                    value = "No IPE entries",
-                    valueColor = Palette.Faint,
-                    labelColor = Palette.Primary,
-                )
-            } else {
-                ipeEntries.forEach { ipe ->
-                    infoRow(
-                        valueColor = Palette.Faint,
+                val ipeEntries = itsoShellResult.ipes
+                if (ipeEntries.isEmpty()) {
+                    detailRow(
+                        label = "IPE",
+                        value = "No IPE entries",
+                        valueColor = Palette.Text,
                         labelColor = Palette.Primary,
-                    ) {
-                        row("Type", ipe.entry.typ.itsoTypeLabel())
-                        pair(
-                            "OID",
-                            ipe.entry.oid.toString(),
-                            "PTYP",
-                            ipe.entry.typ.toString(),
-                        )
-                        row("Expiry Date", ipe.entry.expiryDate.toString())
-                        when (ipe) {
-                            is IpeTyp16 -> {
-                                row("DOB", ipe.dateOfBirth?.localDate.toString())
-                            }
-                            is IpeTyp23 -> {
-                                row(
-                                    "Trip",
-                                    "${ipe.origin1?.toDisplayString()} to ${ipe.destination1?.toDisplayString()}",
-                                )
-                            }
-                            else -> {
-                                Unit
+                    )
+                } else {
+                    ipeEntries.forEach { ipe ->
+                        infoRow(
+                            valueColor = Palette.Text,
+                            labelColor = Palette.Primary,
+                        ) {
+                            row("Type", ipe.entry.typ.itsoTypeLabel())
+                            pair(
+                                "OID",
+                                ipe.entry.oid.toString(),
+                                "PTYP",
+                                ipe.entry.typ.toString(),
+                            )
+                            row("Expiry Date", ipe.entry.expiryDate.toString())
+                            when (ipe) {
+                                is IpeTyp16 -> {
+                                    row("DOB", ipe.dateOfBirth?.localDate.toString())
+                                }
+                                is IpeTyp23 -> {
+                                    row(
+                                        "Trip",
+                                        "${ipe.origin1?.toDisplayString()} to ${ipe.destination1?.toDisplayString()}",
+                                    )
+                                }
+                                else -> {
+                                    Unit
+                                }
                             }
                         }
+                    }
+                }
+            } else if (emvCardResult != null) {
+                val card = emvCardResult.card
+                infoRow(
+                    valueColor = Palette.Text,
+                    labelColor = Palette.Primary,
+                ) {
+                    row("PAN", card.cardNumber ?: "Unknown")
+                    row("Type", card.type?.name ?: "Unknown")
+                    row("Expiry Date", card.expireDate?.toString() ?: "Unknown")
+                }
+                card.applications.forEach { application ->
+                    infoRow(
+                        valueColor = Palette.Text,
+                        labelColor = Palette.Primary,
+                    ) {
+                        row("Application", application.applicationLabel ?: "Unknown")
+                        row("AID", application.aid?.joinToString("") { "%02X".format(it) } ?: "Unknown")
                     }
                 }
             }

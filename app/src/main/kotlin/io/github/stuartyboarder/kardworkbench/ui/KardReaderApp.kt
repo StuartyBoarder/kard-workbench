@@ -123,7 +123,7 @@ private fun workspace(
                     send = send,
                     modifier = Modifier.weight(1.4f),
                 )
-                cardDetailsCard(state.itsoShellResult, Modifier.weight(1.3f))
+                cardDetailsCard(state.itsoShellResult, state.emvCardResult, Modifier.weight(1.3f))
             }
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 logCard(state.logMessages, Modifier.fillMaxHeight())

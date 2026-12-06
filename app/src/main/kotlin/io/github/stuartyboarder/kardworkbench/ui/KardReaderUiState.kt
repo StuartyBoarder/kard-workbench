@@ -3,6 +3,7 @@ package io.github.stuartyboarder.kardworkbench.ui
 import io.github.stuartyboarder.kardworkbench.api.CardLog
 import io.github.stuartyboarder.kardworkbench.api.LogItem
 import io.github.stuartyboarder.kardworkbench.api.ReaderMode
+import io.github.stuartyboarder.kardworkbench.emv.api.ReadEmvCardResult
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
@@ -30,6 +31,7 @@ data class KardReaderUiState(
     val readFileState: ReadFileState = ReadFileState(),
     val scriptState: ScriptState = ScriptState(),
     val itsoShellResult: ReadItsoShellResult.Success? = null,
+    val emvCardResult: ReadEmvCardResult.Success? = null,
     val logMessages: PersistentList<String> = persistentListOf(),
     val logSettings: Map<LogItem, Boolean> = CardLog.DEFAULT_LOG_SETTINGS,
     val errorMessage: String? = null,

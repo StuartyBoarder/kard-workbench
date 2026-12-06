@@ -1,5 +1,6 @@
 package io.github.stuartyboarder.kardworkbench.ui
 
+import io.github.stuartyboarder.kardworkbench.emv.api.ReadEmvCardResult
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
 
 sealed interface ActionResult {
@@ -22,5 +23,9 @@ sealed interface ActionResult {
 
     data class ItsoShellResultLoaded(
         val result: ReadItsoShellResult.Success,
+    ) : ActionResult
+
+    data class EmvCardResultLoaded(
+        val result: ReadEmvCardResult.Success,
     ) : ActionResult
 }

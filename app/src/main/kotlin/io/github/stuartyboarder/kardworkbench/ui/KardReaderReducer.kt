@@ -89,7 +89,10 @@ internal fun KardReaderUiState.reduce(result: ActionResult): KardReaderUiState =
             copy(scriptState = scriptState.copy(line = result.line.take(MAX_SCRIPT_LINE_LENGTH)))
         }
         is ActionResult.ItsoShellResultLoaded -> {
-            copy(itsoShellResult = result.result)
+            copy(itsoShellResult = result.result, emvCardResult = null)
+        }
+        is ActionResult.EmvCardResultLoaded -> {
+            copy(emvCardResult = result.result, itsoShellResult = null)
         }
     }
 

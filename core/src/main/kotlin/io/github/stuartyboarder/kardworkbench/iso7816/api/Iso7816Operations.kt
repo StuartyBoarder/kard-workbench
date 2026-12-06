@@ -22,7 +22,7 @@ interface Iso7816Operations {
         p2: String,
         data: String?,
         le: String?,
-    )
+    ): SendApduResult
 
     fun selectFile(fid: String): SelectResult
 

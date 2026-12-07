@@ -18,28 +18,67 @@ import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
 import androidx.compose.material.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import io.github.stuartyboarder.kardworkbench.ui.KardReaderIntent
+import io.github.stuartyboarder.kardworkbench.ui.MessageSeverity
 import io.github.stuartyboarder.kardworkbench.ui.Palette
 import io.github.stuartyboarder.kardworkbench.ui.UserMessage
 import io.github.stuartyboarder.kardworkbench.ui.components.sectionBadge
+import kotlinx.coroutines.delay
+
+private const val DEFAULT_AUTO_HIDE_MILLIS = 2_000L
 
 @Composable
 internal fun notificationCenter(
     messages: List<UserMessage>,
+    selectedSeverity: MessageSeverity?,
     send: (KardReaderIntent) -> Unit,
     modifier: Modifier = Modifier,
+    autoHideMillis: Long = DEFAULT_AUTO_HIDE_MILLIS,
 ) {
     if (messages.isEmpty()) return
+
+    val latest = messages.lastOrNull()
+    var latestVisible by remember { mutableStateOf(false) }
+    var lastShownCount by remember { mutableStateOf(0) }
+
+    LaunchedEffect(messages.size, autoHideMillis) {
+        when {
+            messages.size > lastShownCount -> {
+                lastShownCount = messages.size
+                latestVisible = true
+                if (autoHideMillis > 0) {
+                    delay(autoHideMillis)
+                    latestVisible = false
+                }
+            }
+            messages.size < lastShownCount -> {
+                lastShownCount = messages.size
+                latestVisible = false
+            }
+        }
+    }
+
+    val visibleMessages =
+        selectedSeverity?.let { severity -> messages.filter { it.severity == severity } }
+            ?: listOfNotNull(latest?.takeIf { latestVisible })
+
+    if (visibleMessages.isEmpty()) return
 
     Column(
         modifier = modifier.testTag("notification-center").widthIn(max = 380.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalAlignment = Alignment.End,
     ) {
-        messages.forEach { message ->
+        visibleMessages.forEach { message ->
             notificationCard(message, send)
         }
     }
@@ -72,7 +111,7 @@ private fun notificationCard(
             }
             Spacer(Modifier.width(8.dp))
             TextButton(
-                onClick = { send(KardReaderIntent.DismissMessage(message.id)) },
+                onClick = { send(KardReaderIntent.DismissMessage(message)) },
                 modifier = Modifier.testTag("notification-dismiss-${message.id.name}"),
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                 colors = ButtonDefaults.textButtonColors(contentColor = Palette.Muted),

@@ -17,7 +17,9 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -39,6 +41,7 @@ import io.github.stuartyboarder.kardworkbench.ui.notification.notificationCenter
 fun FrameWindowScope.kardReaderApp() {
     val viewModel = remember { KardReaderViewModel() }
     val state by viewModel.uiState.collectAsState()
+    var selectedSeverity by remember { mutableStateOf<MessageSeverity?>(null) }
 
     DisposableEffect(viewModel) {
         val systemAbout =
@@ -80,14 +83,23 @@ fun FrameWindowScope.kardReaderApp() {
                             loadScript = ::loadScript,
                             modifier = Modifier.weight(1f),
                         )
-                        statusBar(state.isBusy, state.logMessages.size)
+                        statusBar(
+                            isBusy = state.isBusy,
+                            logCount = state.logMessages.size,
+                            messages = state.messages,
+                            selectedSeverity = selectedSeverity,
+                            onSelectSeverity = { severity ->
+                                selectedSeverity = if (selectedSeverity == severity) null else severity
+                            },
+                        )
                     }
                 }
 
                 notificationCenter(
                     messages = state.messages,
+                    selectedSeverity = selectedSeverity,
                     send = viewModel::onIntent,
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp),
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 56.dp),
                 )
                 aboutDialog(state.isAboutVisible, viewModel::onIntent)
             }

@@ -148,13 +148,16 @@ class KardReaderViewModelTest {
         val model = viewModel(iso7816Operations = operations)
         model.onIntent(KardReaderIntent.SelectFile)
 
-        model.onIntent(KardReaderIntent.DismissMessage(MessageId.SELECT_FILE))
+        val message =
+            model.uiState.value.messages
+                .single()
+        model.onIntent(KardReaderIntent.DismissMessage(message))
 
         model.uiState.value.messages shouldBe emptyList()
     }
 
     @Test
-    fun `repeated failures replace the earlier message from the same operation`() {
+    fun `repeated failures from the same operation are kept as separate messages`() {
         val operations =
             Iso7816OperationsFake(
                 selectResult = SelectResult.FileNotFound,
@@ -168,7 +171,7 @@ class KardReaderViewModelTest {
 
         model.uiState.value.messages
             .map { it.id } shouldBe
-            listOf(MessageId.READ_RECORD, MessageId.SELECT_FILE)
+            listOf(MessageId.SELECT_FILE, MessageId.READ_RECORD, MessageId.SELECT_FILE)
     }
 
     @Test

@@ -11,7 +11,6 @@ import io.github.stuartyboarder.kardworkbench.iso7816.api.SelectResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.SendApduResult
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
 import io.github.stuartyboarder.kardworkbench.ui.storedapdu.ReadStoredApduListResult
-import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
 
 enum class MessageSeverity(
@@ -88,7 +87,7 @@ internal object UserMessages {
                 null
             }
             is SendApduResult.Failure -> {
-                status.messageContent()
+                status.failureMessage("send the APDU")
             }
         }
 
@@ -97,8 +96,7 @@ internal object UserMessages {
             is SelectResult.Success -> {
                 MessageContent(
                     severity = MessageSeverity.INFO,
-                    // TODO wire in select FID
-                    message = "File TODO selected.",
+                    message = "File selected.",
                 )
             }
             is SelectResult.FileNotFound -> {
@@ -108,7 +106,7 @@ internal object UserMessages {
                 )
             }
             is SelectResult.Failure -> {
-                status.messageContent()
+                status.failureMessage("select the file")
             }
         }
 
@@ -125,8 +123,7 @@ internal object UserMessages {
                 } else {
                     MessageContent(
                         severity = MessageSeverity.INFO,
-                        // TODO wire in select FID
-                        message = "File TODO read successfully.",
+                        message = "Binary data read successfully.",
                     )
                 }
             }
@@ -137,7 +134,7 @@ internal object UserMessages {
                 )
             }
             is ReadBinaryResult.Failure -> {
-                status.messageContent()
+                status.failureMessage("read binary data")
             }
         }
 
@@ -146,12 +143,11 @@ internal object UserMessages {
             is ReadRecordResult.Success -> {
                 MessageContent(
                     severity = MessageSeverity.INFO,
-                    // TODO wire in select FID
-                    message = "File TODO read successfully.",
+                    message = "Record read successfully.",
                 )
             }
             is ReadRecordResult.Failure -> {
-                status.messageContent()
+                status.failureMessage("read the record")
             }
         }
 
@@ -160,8 +156,7 @@ internal object UserMessages {
             is ReadRecordsResult.Success -> {
                 MessageContent(
                     severity = MessageSeverity.INFO,
-                    // TODO wire in select FID
-                    message = "File TODO read successfully.",
+                    message = "Records read successfully.",
                 )
             }
             is ReadRecordsResult.FileNotFound -> {
@@ -171,7 +166,7 @@ internal object UserMessages {
                 )
             }
             is ReadRecordsResult.Failure -> {
-                status.messageContent()
+                status.failureMessage("read the records")
             }
         }
 
@@ -227,42 +222,37 @@ internal object UserMessages {
             }
         }
 
-    private fun StatusWord.messageContent(): MessageContent =
+    private fun StatusWord.failureMessage(operation: String): MessageContent =
         if (this is StatusWord.Unknown) {
             MessageContent(
                 severity = MessageSeverity.ERROR,
                 message = "The card returned an unrecognised status word 0x${this.sw.toHexString().takeLast(4)}.",
             )
-        } else if (!isSuccess) {
-            MessageContent(
-                severity = MessageSeverity.ERROR,
-                message = "The card returned an error status $this.",
-            )
         } else {
             MessageContent(
-                severity = MessageSeverity.INFO,
-                message = "The card returned a success status $this.",
+                severity = MessageSeverity.ERROR,
+                message = "Could not $operation: the card returned status $this.",
             )
         }
 }
 
-private const val MAX_MESSAGES = 5
-
 internal fun KardReaderUiState.showMessage(
     id: MessageId,
     messageContent: MessageContent?,
-) = if (messageContent ==
-    null
-) {
-    this
-} else {
-    copy(messages = this.messages.mergedWith(UserMessage(id, messageContent.severity, messageContent.message)))
+): KardReaderUiState =
+    if (messageContent == null) {
+        this
+    } else {
+        copy(
+            messages = (messages + UserMessage(id, messageContent.severity, messageContent.message)).toPersistentList(),
+        )
+    }
+
+internal fun KardReaderUiState.dismissMessage(message: UserMessage): KardReaderUiState {
+    val index = messages.indexOf(message)
+    return if (index < 0) {
+        this
+    } else {
+        copy(messages = messages.removingAt(index).toPersistentList())
+    }
 }
-
-internal fun KardReaderUiState.dismissMessage(id: MessageId): KardReaderUiState =
-    copy(messages = messages.filterNot { it.id == id }.toPersistentList())
-
-private fun PersistentList<UserMessage>.mergedWith(incoming: UserMessage): PersistentList<UserMessage> =
-    (filterNot { it.id == incoming.id } + incoming)
-        .takeLast(MAX_MESSAGES)
-        .toPersistentList()

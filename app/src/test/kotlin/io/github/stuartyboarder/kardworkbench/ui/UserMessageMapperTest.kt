@@ -31,12 +31,12 @@ class UserMessageMapperTest {
     }
 
     @Test
-    fun `maps an unrecognised select status word to a warning`() {
+    fun `maps an unrecognised select status word to an error`() {
         // when
         val message = SelectResult.Failure(StatusWord.Unknown(0x1234)).messageContent()
 
         // then
-        assertSoftly(message!!) {
+        assertSoftly(message) {
             severity shouldBe MessageSeverity.ERROR
             message.message shouldBe "The card returned an unrecognised status word 0x1234."
         }
@@ -49,7 +49,7 @@ class UserMessageMapperTest {
             ReadBinaryResult.Failure(StatusWord.SecurityStatusNotSatisfied).messageContent()
 
         // then
-        assertSoftly(message!!) {
+        assertSoftly(message) {
             severity shouldBe MessageSeverity.ERROR
         }
     }
@@ -61,7 +61,7 @@ class UserMessageMapperTest {
             ReadBinaryResult.Success("AABB", truncated = true).messageContent()
 
         // then
-        assertSoftly(message!!) {
+        assertSoftly(message) {
             severity shouldBe MessageSeverity.WARNING
             message.message shouldContain "before the end of the file"
         }
@@ -74,7 +74,7 @@ class UserMessageMapperTest {
             ReadRecordResult.Failure(StatusWord.RecordNotFound).messageContent()
 
         // then
-        assertSoftly(message!!) {
+        assertSoftly(message) {
             severity shouldBe MessageSeverity.ERROR
         }
     }
@@ -85,7 +85,7 @@ class UserMessageMapperTest {
         val message = ReadRecordsResult.FileNotFound.messageContent()
 
         // then
-        assertSoftly(message!!) {
+        assertSoftly(message) {
             severity shouldBe MessageSeverity.WARNING
             message.message shouldContain "file was not found"
         }
@@ -97,7 +97,7 @@ class UserMessageMapperTest {
         val message = CardConnectionResult.NoCardPresent("Reader A").messageContent("Reader A")
 
         // then
-        assertSoftly(message!!) {
+        assertSoftly(message) {
             severity shouldBe MessageSeverity.WARNING
             message.message shouldContain "Reader A"
         }
@@ -109,7 +109,7 @@ class UserMessageMapperTest {
         val message = ReadEmvCardResult.Failure("third-party exception").messageContent()
 
         // then
-        assertSoftly(message!!) {
+        assertSoftly(message) {
             severity shouldBe MessageSeverity.ERROR
             message.message shouldContain "EMV card"
             message.message shouldNotContain "third-party exception"
@@ -122,7 +122,7 @@ class UserMessageMapperTest {
         val message = ReadItsoShellResult.NoItsoApplication.messageContent()
 
         // then
-        assertSoftly(message!!) {
+        assertSoftly(message) {
             severity shouldBe MessageSeverity.WARNING
             message.message shouldContain "does not contain an ITSO application"
         }
@@ -134,7 +134,7 @@ class UserMessageMapperTest {
         val message = ReadItsoShellResult.Failure.messageContent()
 
         // then
-        assertSoftly(message!!) {
+        assertSoftly(message) {
             severity shouldBe MessageSeverity.ERROR
             message.message shouldContain "ITSO card"
         }

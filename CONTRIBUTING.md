@@ -47,16 +47,20 @@ wording in a view model or composable. Every message has a `MessageId`, a
 `MessageSeverity` and human-readable text.
 
 - Use **ERROR** when the requested operation did not complete, for example an
-  unexpected card status, a failed EMV read, or an invalid script. Use
-  **WARNING** for a benign or partial outcome, for example no card present, no
-  ITSO application, an unrecognised status word, a truncated bulk read, or
-  malformed stored-APDU data.
+  unexpected or unrecognised card status, a failed EMV read, or an invalid
+  script. Use **WARNING** for a benign or partial outcome, for example no card
+  present, no ITSO application, a truncated bulk read, or malformed stored-APDU
+  data.
 - Keep raw exception text and technical detail out of `UserMessage`. Log it
   through `CardLog`/`LogSink` instead, and make the message say what the user can
   do next.
 - Messages stay until the user dismisses them through
-  `KardReaderIntent.DismissMessage(id)`. A repeat with the same `MessageId`
-  replaces the earlier message; different ids queue, up to five messages.
+  `KardReaderIntent.DismissMessage(message)`. Every result adds a new message,
+  even when it repeats an earlier `MessageId`; dismissing removes the exact
+  message that was clicked.
+- The status bar shows a count badge for each severity in the queue. Clicking a
+  badge filters the notification centre to that severity; without a selection
+  only the latest message is shown, and it hides itself after two seconds.
 - Do not add an ad-hoc modal dialog for a card, script or reader failure. Use the
   notification centre so the user can keep working; reserve blocking dialogs for
   failures that stop the whole app.

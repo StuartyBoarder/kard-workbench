@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test
 
 class UserMessageQueueTest {
     @Test
-    fun `keeps at most five messages, dropping the oldest`() {
+    fun `keeps messages without dropping older ones`() {
         val ids =
             listOf(
                 MessageId.REFRESH_READERS,
@@ -21,19 +21,44 @@ class UserMessageQueueTest {
                 current.showMessage(id, message())
             }
 
-        state.messages.map { it.id } shouldBe ids.drop(1)
+        state.messages.map { it.id } shouldBe ids
     }
 
     @Test
-    fun `a repeated message moves to the end without duplicating`() {
+    fun `keeps repeated messages as separate entries`() {
         val state =
             KardReaderUiState()
-                .showMessage(MessageId.SELECT_FILE, message())
-                .showMessage(MessageId.READ_RECORD, message())
-                .showMessage(MessageId.SELECT_FILE, message())
+                .showMessage(MessageId.SELECT_FILE, message("first"))
+                .showMessage(MessageId.READ_RECORD, message("second"))
+                .showMessage(MessageId.SELECT_FILE, message("third"))
 
-        state.messages.map { it.id } shouldBe listOf(MessageId.READ_RECORD, MessageId.SELECT_FILE)
+        state.messages.map { it.message } shouldBe listOf("first", "second", "third")
     }
 
-    private fun message() = MessageContent(MessageSeverity.WARNING, "message")
+    @Test
+    fun `dismissing a message removes only the matching entry`() {
+        val state =
+            KardReaderUiState()
+                .showMessage(MessageId.SELECT_FILE, message("first"))
+                .showMessage(MessageId.SELECT_FILE, message("second"))
+                .dismissMessage(UserMessage(MessageId.SELECT_FILE, MessageSeverity.WARNING, "second"))
+
+        state.messages.map { it.message } shouldBe listOf("first")
+    }
+
+    @Test
+    fun `dismissing a message does not remove another with the same id`() {
+        val error = UserMessage(MessageId.SELECT_FILE, MessageSeverity.ERROR, "select failed")
+        val info = UserMessage(MessageId.SELECT_FILE, MessageSeverity.INFO, "select succeeded")
+
+        val state =
+            KardReaderUiState()
+                .showMessage(MessageId.SELECT_FILE, MessageContent(MessageSeverity.ERROR, error.message))
+                .showMessage(MessageId.SELECT_FILE, MessageContent(MessageSeverity.INFO, info.message))
+                .dismissMessage(error)
+
+        state.messages shouldBe listOf(info)
+    }
+
+    private fun message(text: String = "message") = MessageContent(MessageSeverity.WARNING, text)
 }

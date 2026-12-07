@@ -48,8 +48,11 @@ class KardReaderViewModel(
     private val storedApduLoadResult = storedApduResult ?: loadStoredApdus()
     private val storedApduList = (storedApduLoadResult as? ReadStoredApduListResult.Success)?.apdus.orEmpty()
     private val initialMessages: PersistentList<UserMessage> =
-        storedApduResult?.messageContent()
-            ?.let { content -> persistentListOf(UserMessage(MessageId.STORED_APDUS, content.severity, content.message)) }
+        storedApduLoadResult
+            .messageContent()
+            ?.let { content ->
+                persistentListOf(UserMessage(MessageId.STORED_APDUS, content.severity, content.message))
+            }
             ?: persistentListOf()
 
     private val _uiState =

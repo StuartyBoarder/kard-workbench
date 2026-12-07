@@ -105,7 +105,7 @@ class ScriptOperationsTest {
     }
 
     @Test
-    fun `returns to the first step after running all steps`() {
+    fun `stops after running all steps`() {
         withScript(twoSteps) { path ->
             val operations = operations()
             operations.loadScript(path)
@@ -114,12 +114,12 @@ class ScriptOperationsTest {
             operations.executeScript()
 
             // then
-            operations.currentLine shouldBe "1: FIRST"
+            operations.currentLine shouldBe "END"
         }
     }
 
     @Test
-    fun `wraps to the first step after stepping past the last step`() {
+    fun `stops after stepping past the last step`() {
         withScript(twoSteps) { path ->
             val operations = operations()
             operations.loadScript(path)
@@ -129,7 +129,7 @@ class ScriptOperationsTest {
             operations.stepScript()
 
             // then
-            operations.currentLine shouldBe "1: FIRST"
+            operations.currentLine shouldBe "END"
         }
     }
 

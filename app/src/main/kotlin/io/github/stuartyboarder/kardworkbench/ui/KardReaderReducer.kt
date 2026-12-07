@@ -45,8 +45,8 @@ internal fun KardReaderUiState.reduce(
         is KardReaderIntent.SetLogSetting -> {
             copy(logSettings = logSettings + (update.item to update.enabled))
         }
-        KardReaderIntent.DismissError -> {
-            copy(errorMessage = null)
+        is KardReaderIntent.DismissMessage -> {
+            dismissMessage(update.id)
         }
         KardReaderIntent.OpenAbout -> {
             copy(isAboutVisible = true)

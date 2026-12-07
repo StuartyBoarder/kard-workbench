@@ -38,6 +38,31 @@ to `KardReaderViewModel`, which drives the card operations and exposes a single
 immutable `KardReaderUiState` for rendering. Smart-card behaviour itself is
 kept out of the UI. Keep changes focused and match surrounding style.
 
+## User-facing messages
+
+Failures and warnings are shown as dismissible notifications in the bottom-right
+notification centre. Add a `MessageId` for each operation or condition, then map
+the result in `UserMessages` (`app/.../ui/UserMessage.kt`) rather than deciding
+wording in a view model or composable. Every message has a `MessageId`, a
+`MessageSeverity` and human-readable text.
+
+- Use **ERROR** when the requested operation did not complete, for example an
+  unexpected card status, a failed EMV read, or an invalid script. Use
+  **WARNING** for a benign or partial outcome, for example no card present, no
+  ITSO application, an unrecognised status word, a truncated bulk read, or
+  malformed stored-APDU data.
+- Keep raw exception text and technical detail out of `UserMessage`. Log it
+  through `CardLog`/`LogSink` instead, and make the message say what the user can
+  do next.
+- Messages stay until the user dismisses them through
+  `KardReaderIntent.DismissMessage(id)`. A repeat with the same `MessageId`
+  replaces the earlier message; different ids queue, up to five messages.
+- Do not add an ad-hoc modal dialog for a card, script or reader failure. Use the
+  notification centre so the user can keep working; reserve blocking dialogs for
+  failures that stop the whole app.
+- Test the mapping (including severity), dismissal/replacement and the rendered
+  notification before wiring a new failure into a view model.
+
 ## Versioning and releases
 
 The version is defined once in `gradle.properties` as `version`. Gradle generates

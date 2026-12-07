@@ -18,6 +18,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -32,7 +33,7 @@ import io.github.stuartyboarder.kardworkbench.ui.card.readerCard
 import io.github.stuartyboarder.kardworkbench.ui.card.scriptCard
 import io.github.stuartyboarder.kardworkbench.ui.components.pickScriptFile
 import io.github.stuartyboarder.kardworkbench.ui.dialog.aboutDialog
-import io.github.stuartyboarder.kardworkbench.ui.dialog.errorDialog
+import io.github.stuartyboarder.kardworkbench.ui.notification.notificationCenter
 
 @Composable
 fun FrameWindowScope.kardReaderApp() {
@@ -83,7 +84,11 @@ fun FrameWindowScope.kardReaderApp() {
                     }
                 }
 
-                errorDialog(state.errorMessage, viewModel::onIntent)
+                notificationCenter(
+                    messages = state.messages,
+                    send = viewModel::onIntent,
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp),
+                )
                 aboutDialog(state.isAboutVisible, viewModel::onIntent)
             }
         }

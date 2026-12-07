@@ -12,10 +12,13 @@ import io.github.stuartyboarder.kardworkbench.iso7816.api.SelectResult
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoOperations
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
 import io.github.stuartyboarder.kardworkbench.script.api.ScriptOperations
+import io.github.stuartyboarder.kardworkbench.ui.UserMessages.genericFailure
+import io.github.stuartyboarder.kardworkbench.ui.UserMessages.messageContent
 import io.github.stuartyboarder.kardworkbench.ui.storedapdu.ReadStoredApduListResult
-import io.github.stuartyboarder.kardworkbench.ui.storedapdu.StoredApdu
 import io.github.stuartyboarder.kardworkbench.ui.storedapdu.readStoredApduList
 import io.github.stuartyboarder.kardworkbench.ui.storedapdu.resolveStoredApduFile
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -39,20 +42,22 @@ class KardReaderViewModel(
     itsoOperations: ItsoOperations? = null,
     emvOperations: EmvOperations? = null,
     scriptOperations: ScriptOperations? = null,
-    private val storedApduList: List<StoredApdu> =
-        resolveStoredApduFile()?.let { file ->
-            when (val result = file.readStoredApduList()) {
-                is ReadStoredApduListResult.Success -> result.apdus
-                is ReadStoredApduListResult.Failure -> emptyList()
-            }
-        } ?: emptyList(),
+    storedApduResult: ReadStoredApduListResult? = null,
     dispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : LogSink {
+    private val storedApduLoadResult = storedApduResult ?: loadStoredApdus()
+    private val storedApduList = (storedApduLoadResult as? ReadStoredApduListResult.Success)?.apdus.orEmpty()
+    private val initialMessages: PersistentList<UserMessage> =
+        storedApduResult?.messageContent()
+            ?.let { content -> persistentListOf(UserMessage(MessageId.STORED_APDUS, content.severity, content.message)) }
+            ?: persistentListOf()
+
     private val _uiState =
         MutableStateFlow(
             KardReaderUiState(
                 readerState = ReaderState(mode),
                 apduState = ApduState(storedApduList.map { it.name }),
+                messages = initialMessages,
             ),
         )
     val uiState: StateFlow<KardReaderUiState> = _uiState.asStateFlow()
@@ -69,6 +74,9 @@ class KardReaderViewModel(
     init {
         log.setSink(this)
         _uiState.value.logSettings.forEach { (item, enabled) -> log.setEnabled(item, enabled) }
+        (storedApduLoadResult as? ReadStoredApduListResult.Failure)?.let { failure ->
+            log.log { line("Warning: stored APDUs could not be loaded: ${failure.error}") }
+        }
     }
 
     fun onIntent(intent: KardReaderIntent) {
@@ -89,124 +97,150 @@ class KardReaderViewModel(
         val previousMode = _uiState.value.readerState.mode
         _uiState.update { it.reduce(update, storedApduList) }
         if (update is KardReaderIntent.SetReaderMode && update.mode != previousMode) {
-            runWithBusyState("Could not obtain reader list") { refreshReaders() }
+            runAction(MessageId.REFRESH_READERS) {
+                refreshReaders()
+                ActionOutcome()
+            }
         }
     }
 
     private fun handleAction(action: KardReaderIntent.Action) {
         when (action) {
             KardReaderIntent.RefreshReaders -> {
-                runWithBusyState("Could not obtain reader list") { refreshReaders() }
+                runAction(MessageId.REFRESH_READERS) {
+                    refreshReaders()
+                    ActionOutcome()
+                }
             }
             is KardReaderIntent.LoadScript -> {
-                perform("Load Script") {
+                perform(MessageId.LOAD_SCRIPT) {
                     scriptOperations.loadScript(action.path)
-                    ActionResult.ScriptLoaded(action.path, scriptOperations.currentLine)
+                    ActionOutcome(ActionResult.ScriptLoaded(action.path, scriptOperations.currentLine))
                 }
             }
             KardReaderIntent.Connect -> {
-                perform("Connect") {
-                    readerOperations.waitForCardInsert(it.readerState.selectedName, 5000L)
-                    ActionResult.None
+                perform(MessageId.CONNECT_READER) {
+                    val result = readerOperations.waitForCardInsert(it.readerState.selectedName, 5000L)
+                    ActionOutcome(message = result.messageContent(it.readerState.selectedName))
                 }
             }
             KardReaderIntent.SendApdu -> {
-                perform("SendApdu") {
+                perform(MessageId.SEND_APDU) {
                     with(it.apduState) {
-                        iso7816Operations.sendApdu(cla, ins, p1, p2, data, le)
+                        val result = iso7816Operations.sendApdu(cla, ins, p1, p2, data, le)
+                        ActionOutcome(message = result.messageContent())
                     }
-                    ActionResult.None
                 }
             }
             KardReaderIntent.RunScript -> {
-                perform("RunScript") {
+                perform(MessageId.RUN_SCRIPT) {
                     scriptOperations.executeScript()
-                    ActionResult.ScriptLineChanged(scriptOperations.currentLine)
+                    ActionOutcome(ActionResult.ScriptLineChanged(scriptOperations.currentLine))
                 }
             }
             KardReaderIntent.StepScript -> {
-                perform("StepScript") {
+                perform(MessageId.STEP_SCRIPT) {
                     scriptOperations.stepScript()
-                    ActionResult.ScriptLineChanged(scriptOperations.currentLine)
+                    ActionOutcome(ActionResult.ScriptLineChanged(scriptOperations.currentLine))
                 }
             }
             KardReaderIntent.ClearLog -> {
-                perform("ClearLog") { ActionResult.LogCleared }
+                perform(MessageId.CLEAR_LOG) { ActionOutcome(ActionResult.LogCleared) }
             }
             KardReaderIntent.SelectFile -> {
-                perform("SelectFile") {
-                    when (iso7816Operations.selectFile(it.selectFileState.fid)) {
-                        SelectResult.Success -> ActionResult.RecordNumberReset
-                        else -> ActionResult.None
-                    }
+                perform(MessageId.SELECT_FILE) {
+                    val result = iso7816Operations.selectFile(it.selectFileState.fid)
+                    ActionOutcome(
+                        result =
+                            if (result is SelectResult.Success) {
+                                ActionResult.RecordNumberReset
+                            } else {
+                                ActionResult.None
+                            },
+                        message = result.messageContent(),
+                    )
                 }
             }
             KardReaderIntent.ReadBinary -> {
-                perform("ReadBinary") {
+                perform(MessageId.READ_BINARY) {
                     with(it.readBinaryState) {
-                        iso7816Operations.readBinary(p1p2.hexToInt(), le.hexToInt())
+                        val result = iso7816Operations.readBinary(p1p2.hexToInt(), le.hexToInt())
+                        ActionOutcome(message = result.messageContent())
                     }
-                    ActionResult.None
                 }
             }
             KardReaderIntent.ReadRecord -> {
-                perform("ReadRecord") {
-                    when (
-                        with(
-                            it.readRecordState,
-                        ) { iso7816Operations.readRecord(record.decimalToInt(), sfi.decimalToInt()) }
-                    ) {
-                        is ReadRecordResult.Success -> ActionResult.RecordNumberIncremented
-                        is ReadRecordResult.Failure -> ActionResult.None
+                perform(MessageId.READ_RECORD) {
+                    with(it.readRecordState) {
+                        val result = iso7816Operations.readRecord(record.decimalToInt(), sfi.decimalToInt())
+                        ActionOutcome(
+                            result =
+                                if (result is ReadRecordResult.Success) {
+                                    ActionResult.RecordNumberIncremented
+                                } else {
+                                    ActionResult.None
+                                },
+                            message = result.messageContent(),
+                        )
                     }
                 }
             }
             KardReaderIntent.ReadBinaryFile -> {
-                perform("ReadBinaryFile") {
-                    iso7816Operations.readBinaryFile(it.readFileState.binaryFileId)
-                    ActionResult.None
+                perform(MessageId.READ_BINARY_FILE) {
+                    val result = iso7816Operations.readBinaryFile(it.readFileState.binaryFileId)
+                    ActionOutcome(message = result.messageContent())
                 }
             }
             KardReaderIntent.ReadRecordFile -> {
-                perform("ReadRecordFile") {
-                    with(it.readFileState) {
-                        if (recordFileId.isNotEmpty()) {
-                            iso7816Operations.readAllRecords(recordFileId)
-                        } else {
-                            iso7816Operations.readAllRecords(recordFileSfi.decimalToInt())
+                perform(MessageId.READ_RECORD_FILE) {
+                    val result =
+                        with(it.readFileState) {
+                            if (recordFileId.isNotEmpty()) {
+                                iso7816Operations.readAllRecords(recordFileId)
+                            } else {
+                                iso7816Operations.readAllRecords(recordFileSfi.decimalToInt())
+                            }
                         }
-                    }
-                    ActionResult.None
+                    ActionOutcome(message = result.messageContent())
                 }
             }
             KardReaderIntent.ReadShellCmd2 -> {
-                readItsoShell("ReadShellCmd2", itsoOperations::readShellCmd2)
+                readItsoShell(itsoOperations::readShellCmd2)
             }
             KardReaderIntent.ReadShellCmd7 -> {
-                readItsoShell("ReadShellCmd7", itsoOperations::readShellCmd7)
+                readItsoShell(itsoOperations::readShellCmd7)
             }
             KardReaderIntent.ReadEmvCard -> {
-                perform("ReadEmvCard") {
-                    _uiState.update { it.copy(itsoShellResult = null, emvCardResult = null) }
-                    when (val result = emvOperations.readCard()) {
-                        is ReadEmvCardResult.Success -> ActionResult.EmvCardResultLoaded(result)
-                        else -> ActionResult.None
-                    }
+                perform(MessageId.READ_EMV_CARD) {
+                    val result = emvOperations.readCard()
+                    ActionOutcome(
+                        result =
+                            if (result is ReadEmvCardResult.Success) {
+                                ActionResult.EmvCardResultLoaded(
+                                    result,
+                                )
+                            } else {
+                                ActionResult.None
+                            },
+                        message = result.messageContent(),
+                    )
                 }
             }
         }
     }
 
-    private fun runWithBusyState(
-        fallbackError: String,
-        block: () -> Unit,
+    private fun runAction(
+        id: MessageId,
+        block: () -> ActionOutcome,
     ) {
         setBusy(true)
         scope.launch {
             try {
-                block()
+                val outcome = block()
+                _uiState.update { it.reduce(outcome.result).showMessage(id, outcome.message) }
             } catch (e: Exception) {
-                showError(e, fallbackError)
+                logTechnicalFailure(id, e)
+                _uiState.update { it.showMessage(id, id.genericFailure()) }
             } finally {
                 setBusy(false)
             }
@@ -214,25 +248,27 @@ class KardReaderViewModel(
     }
 
     private fun perform(
-        label: String,
-        block: (KardReaderUiState) -> ActionResult,
+        id: MessageId,
+        block: (KardReaderUiState) -> ActionOutcome,
     ) {
-        runWithBusyState("Action failed: $label") {
-            val result = block(_uiState.value)
-            _uiState.update { it.reduce(result) }
-        }
+        runAction(id) { block(_uiState.value) }
     }
 
-    private fun readItsoShell(
-        label: String,
-        read: () -> ReadItsoShellResult,
-    ) {
+    private fun readItsoShell(read: () -> ReadItsoShellResult) {
         _uiState.update { it.copy(itsoShellResult = null, emvCardResult = null) }
-        perform(label) {
-            when (val result = read()) {
-                is ReadItsoShellResult.Success -> ActionResult.ItsoShellResultLoaded(result)
-                else -> ActionResult.None
-            }
+        perform(MessageId.READ_ITSO_SHELL) {
+            val result = read()
+            ActionOutcome(
+                result =
+                    if (result is ReadItsoShellResult.Success) {
+                        ActionResult.ItsoShellResultLoaded(
+                            result,
+                        )
+                    } else {
+                        ActionResult.None
+                    },
+                message = result.messageContent(),
+            )
         }
     }
 
@@ -265,12 +301,19 @@ class KardReaderViewModel(
         _uiState.update { it.copy(isBusy = busy) }
     }
 
-    private fun showError(
+    private fun logTechnicalFailure(
+        id: MessageId,
         e: Exception,
-        fallback: String,
     ) {
-        _uiState.update {
-            it.copy(errorMessage = e.message?.takeIf { message -> message.isNotBlank() } ?: fallback)
-        }
+        val detail = e.message?.takeIf { it.isNotBlank() } ?: e::class.simpleName.orEmpty()
+        log.log { line("Error: could not ${id.description}: $detail") }
     }
+
+    private data class ActionOutcome(
+        val result: ActionResult = ActionResult.None,
+        val message: MessageContent? = null,
+    )
 }
+
+private fun loadStoredApdus(): ReadStoredApduListResult =
+    resolveStoredApduFile()?.readStoredApduList() ?: ReadStoredApduListResult.Success(emptyList())

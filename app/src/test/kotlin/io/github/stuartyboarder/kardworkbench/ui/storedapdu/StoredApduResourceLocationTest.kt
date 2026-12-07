@@ -1,6 +1,9 @@
 package io.github.stuartyboarder.kardworkbench.ui.storedapdu
 
 import io.github.stuartyboarder.kardworkbench.ui.KardReaderViewModel
+import io.github.stuartyboarder.kardworkbench.ui.MessageId
+import io.github.stuartyboarder.kardworkbench.ui.MessageSeverity
+import io.kotest.assertions.assertSoftly
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
@@ -41,6 +44,37 @@ class StoredApduResourceLocationTest {
                     val model = KardReaderViewModel(dispatcher = Dispatchers.Unconfined)
                     try {
                         model.uiState.value.apduState.storedApduNames shouldBe listOf("USER APDU")
+                    } finally {
+                        model.close()
+                    }
+                }
+            }
+        } finally {
+            home.toFile().deleteRecursively()
+            resources.toFile().deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `shows a warning when the stored apdu file is malformed`() {
+        val home = Files.createTempDirectory("kard-workbench-home")
+        val resources = Files.createTempDirectory("kard-workbench-resources")
+        try {
+            Files.createDirectories(resources.resolve("data"))
+            resources.resolve("data/apdu.json").toFile().writeText("{ not json")
+
+            withSystemProperty("user.home", home.toString()) {
+                withSystemProperty(COMPOSE_RESOURCES_DIR_PROPERTY, resources.toString()) {
+                    val model = KardReaderViewModel(dispatcher = Dispatchers.Unconfined)
+                    try {
+                        val message =
+                            model.uiState.value.messages
+                                .single()
+                        assertSoftly(message) {
+                            id shouldBe MessageId.STORED_APDUS
+                            severity shouldBe MessageSeverity.WARNING
+                        }
+                        model.uiState.value.apduState.storedApduNames shouldBe emptyList()
                     } finally {
                         model.close()
                     }

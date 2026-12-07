@@ -34,7 +34,7 @@ data class KardReaderUiState(
     val emvCardResult: ReadEmvCardResult.Success? = null,
     val logMessages: PersistentList<String> = persistentListOf(),
     val logSettings: Map<LogItem, Boolean> = CardLog.DEFAULT_LOG_SETTINGS,
-    val errorMessage: String? = null,
+    val messages: PersistentList<UserMessage> = persistentListOf(),
     val isAboutVisible: Boolean = false,
     val isBusy: Boolean = false,
 )

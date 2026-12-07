@@ -5,7 +5,9 @@ import io.github.stuartyboarder.kardworkbench.internal.KardReaderLogFake
 import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadBinaryResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadRecordsResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.SelectResult
+import io.github.stuartyboarder.kardworkbench.iso7816.api.SendApduResult
 import io.github.stuartyboarder.kardworkbench.reader.internal.APDU
+import io.github.stuartyboarder.kardworkbench.reader.internal.APDUResponse
 import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManagerFake
 import io.kotest.assertions.assertSoftly
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -20,14 +22,20 @@ class Iso7816OperationsTest {
     @Test
     fun `sends a command with a blank le as a case 3 apdu`() {
         // given
-        val readerManager = ReaderManagerFake()
+        val readerManager =
+            ReaderManagerFake(
+                commands = mapOf("00820281081122334455667788" to ReaderManagerFake.success()),
+            )
         val operations = Iso7816OperationsAdapter(KardReaderLogFake(), readerManager)
 
         // when
-        operations.sendApdu("00", "82", "02", "81", "1122334455667788", "")
+        val result = operations.sendApdu("00", "82", "02", "81", "1122334455667788", "")
 
         // then
-        readerManager.sentCommands shouldContainExactly listOf("00820281081122334455667788")
+        assertSoftly {
+            result shouldBe SendApduResult.Success(StatusWord.Success)
+            readerManager.sentCommands shouldContainExactly listOf("00820281081122334455667788")
+        }
     }
 
     @Test
@@ -120,12 +128,10 @@ class Iso7816OperationsTest {
             // given
             val status = StatusWord.fromInt(0x6986)
             val readerManager =
-                ReaderManagerFake(
-                    commands =
-                        mapOf(
-                            commandHex(APDU.buildSelectCommand("2F00")) to
-                                ReaderManagerFake.error(status),
-                        ),
+                readerManagerReadingRecordFile(
+                    "2F00",
+                    listOf("0101", "0202"),
+                    ReaderManagerFake.error(status),
                 )
             val operations = Iso7816OperationsAdapter(KardReaderLogFake(), readerManager)
 
@@ -144,17 +150,7 @@ class Iso7816OperationsTest {
             // given
             val status = StatusWord.fromInt(0x6283)
             val readerManager =
-                ReaderManagerFake(
-                    commands =
-                        mapOf(
-                            commandHex(APDU.buildSelectCommand("2F00")) to
-                                ReaderManagerFake.success(),
-                            commandHex(APDU.buildReadRecordCommand(1, 0)) to
-                                ReaderManagerFake.success("0101"),
-                            commandHex(APDU.buildReadRecordCommand(2, 0)) to
-                                ReaderManagerFake.error(status),
-                        ),
-                )
+                readerManagerReadingRecordFile("2F00", listOf("0101", "0202"), lastRecordStatus = status)
             val operations = Iso7816OperationsAdapter(KardReaderLogFake(), readerManager)
 
             // when
@@ -184,16 +180,18 @@ class Iso7816OperationsTest {
         private fun readerManagerReadingRecordFile(
             fid: String,
             records: List<String>,
+            selectResponse: APDUResponse = ReaderManagerFake.success(),
+            lastRecordStatus: StatusWord = StatusWord.RecordNotFound,
         ) = ReaderManagerFake(
             commands =
                 buildMap {
-                    put(commandHex(APDU.buildSelectCommand(fid)), ReaderManagerFake.success())
+                    put(commandHex(APDU.buildSelectCommand(fid)), selectResponse)
                     records.forEachIndexed { index, record ->
                         put(commandHex(APDU.buildReadRecordCommand(index + 1, 0)), ReaderManagerFake.success(record))
                     }
                     put(
                         commandHex(APDU.buildReadRecordCommand(records.size + 1, 0)),
-                        ReaderManagerFake.error(StatusWord.RecordNotFound),
+                        ReaderManagerFake.error(lastRecordStatus),
                     )
                 },
         )
@@ -215,6 +213,25 @@ class Iso7816OperationsTest {
             assertSoftly {
                 result.shouldBeTypeOf<ReadBinaryResult.Success>()
                 result.data shouldBe "AABBCCDD"
+                result.truncated shouldBe false
+            }
+        }
+
+        @Test
+        fun `marks a binary read that stops on an error as truncated`() {
+            // given
+            val readerManager =
+                readerManagerReadingBinaryFile("2F01", listOf("AABB", ""), StatusWord.SecurityStatusNotSatisfied)
+            val operations = Iso7816OperationsAdapter(KardReaderLogFake(), readerManager)
+
+            // when
+            val result = operations.readBinaryFile("2F01")
+
+            // then
+            assertSoftly {
+                result.shouldBeTypeOf<ReadBinaryResult.Success>()
+                result.data shouldBe "AABB"
+                result.truncated shouldBe true
             }
         }
 
@@ -281,6 +298,7 @@ class Iso7816OperationsTest {
         private fun readerManagerReadingBinaryFile(
             fid: String,
             chunks: List<String>,
+            lastChunkStatus: StatusWord = StatusWord.FileNotFound,
         ) = ReaderManagerFake(
             commands =
                 buildMap {
@@ -293,7 +311,7 @@ class Iso7816OperationsTest {
                     }
                     put(
                         commandHex(APDU.buildReadBinaryCommand(chunks.size * 0x0100, 0)),
-                        ReaderManagerFake.error(StatusWord.FileNotFound),
+                        ReaderManagerFake.error(lastChunkStatus),
                     )
                 },
         )
@@ -312,9 +330,9 @@ class Iso7816OperationsTest {
             val result = operations.readAllRecords(31)
 
             // then
-            assertSoftly {
-                result.shouldBeTypeOf<ReadRecordsResult.Success>()
-                result.records shouldContainExactly listOf("0101", "0202")
+            assertSoftly(result) {
+                shouldBeTypeOf<ReadRecordsResult.Success>()
+                records shouldContainExactly listOf("0101", "0202")
             }
         }
 
@@ -367,16 +385,7 @@ class Iso7816OperationsTest {
         fun `returns a failure on an unexpected status word mid read`() {
             // given
             val status = StatusWord.fromInt(0x6283)
-            val readerManager =
-                ReaderManagerFake(
-                    commands =
-                        mapOf(
-                            commandHex(APDU.buildReadRecordCommand(1, 31)) to
-                                ReaderManagerFake.success("0101"),
-                            commandHex(APDU.buildReadRecordCommand(2, 31)) to
-                                ReaderManagerFake.error(status),
-                        ),
-                )
+            val readerManager = readerManagerReadingSfiRecords(31, listOf("0101", "0202"), status)
             val operations = Iso7816OperationsAdapter(KardReaderLogFake(), readerManager)
 
             // when
@@ -392,6 +401,7 @@ class Iso7816OperationsTest {
         private fun readerManagerReadingSfiRecords(
             sfi: Int,
             records: List<String>,
+            lastRecordStatus: StatusWord = StatusWord.RecordNotFound,
         ) = ReaderManagerFake(
             commands =
                 buildMap {
@@ -400,7 +410,7 @@ class Iso7816OperationsTest {
                     }
                     put(
                         commandHex(APDU.buildReadRecordCommand(records.size + 1, sfi)),
-                        ReaderManagerFake.error(StatusWord.RecordNotFound),
+                        ReaderManagerFake.error(lastRecordStatus),
                     )
                 },
         )

@@ -5,20 +5,24 @@ import io.github.stuartyboarder.kardworkbench.api.LogItem
 import io.github.stuartyboarder.kardworkbench.api.ReaderMode
 import io.github.stuartyboarder.kardworkbench.api.ReaderOperations
 import io.github.stuartyboarder.kardworkbench.api.types.CardConnectionResult
+import io.github.stuartyboarder.kardworkbench.api.types.StatusWord
 import io.github.stuartyboarder.kardworkbench.emv.api.EmvOperations
 import io.github.stuartyboarder.kardworkbench.iso7816.api.Iso7816Operations
 import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadBinaryResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadRecordResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadRecordsResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.SelectResult
+import io.github.stuartyboarder.kardworkbench.iso7816.api.SendApduResult
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDate
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoOperations
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
 import io.github.stuartyboarder.kardworkbench.script.api.ScriptOperations
+import io.github.stuartyboarder.kardworkbench.ui.storedapdu.ReadStoredApduListResult
 import io.github.stuartyboarder.kardworkbench.ui.storedapdu.StoredApdu
 import io.kotest.assertions.assertSoftly
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldNotContain
 import kotlinx.coroutines.Dispatchers
 import kotlinx.datetime.LocalDate
 import org.junit.jupiter.api.Test
@@ -53,7 +57,7 @@ class KardReaderViewModelTest {
             iso7816Operations = iso7816Operations,
             itsoOperations = itsoOperations,
             emvOperations = emvOperations,
-            storedApduList = storedApdus,
+            storedApduResult = ReadStoredApduListResult.Success(storedApdus),
             scriptOperations = ScriptOperations(iso7816Operations, log),
             dispatcher = Dispatchers.Unconfined,
         )
@@ -71,8 +75,103 @@ class KardReaderViewModelTest {
             state.selectFileState.fid shouldBe "0006"
             state.readRecordState.record shouldBe "1"
             state.isBusy shouldBe false
-            state.errorMessage shouldBe null
+            state.messages shouldBe emptyList()
         }
+    }
+
+    @Test
+    fun `a domain failure adds a user message`() {
+        val operations = Iso7816OperationsFake(selectResult = SelectResult.FileNotFound)
+        val model = viewModel(iso7816Operations = operations)
+
+        model.onIntent(KardReaderIntent.SelectFile)
+
+        val message =
+            model.uiState.value.messages
+                .single()
+        assertSoftly(message) {
+            id shouldBe MessageId.SELECT_FILE
+            severity shouldBe MessageSeverity.WARNING
+        }
+    }
+
+    @Test
+    fun `an unexpected status word adds a warning`() {
+        val operations = Iso7816OperationsFake(sendStatus = SendApduResult.Failure(StatusWord.Unknown(0x1234)))
+        val model = viewModel(iso7816Operations = operations)
+
+        model.onIntent(KardReaderIntent.SendApdu)
+
+        val message =
+            model.uiState.value.messages
+                .single()
+        assertSoftly(message) {
+            id shouldBe MessageId.SEND_APDU
+            severity shouldBe MessageSeverity.ERROR
+        }
+    }
+
+    @Test
+    fun `a missing card adds a warning`() {
+        val operations = ReaderOperationsFake()
+        val model = viewModel(readerOperations = operations)
+
+        model.onIntent(KardReaderIntent.Connect)
+
+        val message =
+            model.uiState.value.messages
+                .single()
+        assertSoftly(message) {
+            id shouldBe MessageId.CONNECT_READER
+            severity shouldBe MessageSeverity.WARNING
+        }
+    }
+
+    @Test
+    fun `a missing itso application adds a warning`() {
+        val model = viewModel(itsoOperations = ItsoOperationsFake(ReadItsoShellResult.NoItsoApplication))
+
+        model.onIntent(KardReaderIntent.ReadShellCmd2)
+
+        val message =
+            model.uiState.value.messages
+                .single()
+        assertSoftly(message) {
+            id shouldBe MessageId.READ_ITSO_SHELL
+            severity shouldBe MessageSeverity.WARNING
+        }
+    }
+
+    @Test
+    fun `dismissing a message removes it`() {
+        val operations = Iso7816OperationsFake(selectResult = SelectResult.FileNotFound)
+        val model = viewModel(iso7816Operations = operations)
+        model.onIntent(KardReaderIntent.SelectFile)
+
+        val message =
+            model.uiState.value.messages
+                .single()
+        model.onIntent(KardReaderIntent.DismissMessage(message))
+
+        model.uiState.value.messages shouldBe emptyList()
+    }
+
+    @Test
+    fun `repeated failures from the same operation are kept as separate messages`() {
+        val operations =
+            Iso7816OperationsFake(
+                selectResult = SelectResult.FileNotFound,
+                readRecordResult = ReadRecordResult.Failure(StatusWord.RecordNotFound),
+            )
+        val model = viewModel(iso7816Operations = operations)
+
+        model.onIntent(KardReaderIntent.SelectFile)
+        model.onIntent(KardReaderIntent.ReadRecord)
+        model.onIntent(KardReaderIntent.SelectFile)
+
+        model.uiState.value.messages
+            .map { it.id } shouldBe
+            listOf(MessageId.SELECT_FILE, MessageId.READ_RECORD, MessageId.SELECT_FILE)
     }
 
     @Test
@@ -320,6 +419,26 @@ class KardReaderViewModelTest {
     }
 
     @Test
+    fun `an invalid script adds an error and logs the parse detail`() {
+        val file = File.createTempFile("kardreader-test", ".json").apply { writeText("{ not json") }
+        val model = viewModel()
+        try {
+            model.onIntent(KardReaderIntent.LoadScript(file.absolutePath))
+
+            val state = model.uiState.value
+            val message = state.messages.single()
+            assertSoftly {
+                message.id shouldBe MessageId.LOAD_SCRIPT
+                message.severity shouldBe MessageSeverity.ERROR
+                message.message shouldNotContain "not json"
+                state.logMessages.any { it.contains("Error: could not load the script") } shouldBe true
+            }
+        } finally {
+            file.delete()
+        }
+    }
+
+    @Test
     fun `log setting intent updates state and the log`() {
         val log = CardLog()
         val model = viewModel(log = log)
@@ -482,7 +601,13 @@ class KardReaderViewModelTest {
         val le: String?,
     )
 
-    private class Iso7816OperationsFake : Iso7816Operations {
+    private class Iso7816OperationsFake(
+        private val selectResult: SelectResult = SelectResult.Success,
+        private val sendStatus: SendApduResult = SendApduResult.Success(StatusWord.Success),
+        private val readBinaryResult: ReadBinaryResult = ReadBinaryResult.Success(""),
+        private val readRecordResult: ReadRecordResult = ReadRecordResult.Success(""),
+        private val readRecordsResult: ReadRecordsResult = ReadRecordsResult.Success(emptyList()),
+    ) : Iso7816Operations {
         val sentApdus = mutableListOf<SentApdu>()
 
         override fun sendApdu(
@@ -492,27 +617,28 @@ class KardReaderViewModelTest {
             p2: String,
             data: String?,
             le: String?,
-        ) {
+        ): SendApduResult {
             sentApdus += SentApdu(cla, ins, p1, p2, data, le)
+            return sendStatus
         }
 
-        override fun selectFile(fid: String): SelectResult = SelectResult.Success
+        override fun selectFile(fid: String): SelectResult = selectResult
 
         override fun readBinary(
             offset: Int,
             length: Int,
-        ): ReadBinaryResult = ReadBinaryResult.Success("")
+        ): ReadBinaryResult = readBinaryResult
 
-        override fun readBinaryFile(fid: String): ReadBinaryResult = ReadBinaryResult.Success("")
+        override fun readBinaryFile(fid: String): ReadBinaryResult = readBinaryResult
 
         override fun readRecord(
             record: Int,
             sfi: Int,
-        ): ReadRecordResult = ReadRecordResult.Success("")
+        ): ReadRecordResult = readRecordResult
 
-        override fun readAllRecords(fid: String): ReadRecordsResult = ReadRecordsResult.Success(emptyList())
+        override fun readAllRecords(fid: String): ReadRecordsResult = readRecordsResult
 
-        override fun readAllRecords(sfi: Int): ReadRecordsResult = ReadRecordsResult.Success(emptyList())
+        override fun readAllRecords(sfi: Int): ReadRecordsResult = readRecordsResult
     }
 
     private class ReaderOperationsFake(

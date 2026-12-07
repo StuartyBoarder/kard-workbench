@@ -17,7 +17,10 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -32,12 +35,13 @@ import io.github.stuartyboarder.kardworkbench.ui.card.readerCard
 import io.github.stuartyboarder.kardworkbench.ui.card.scriptCard
 import io.github.stuartyboarder.kardworkbench.ui.components.pickScriptFile
 import io.github.stuartyboarder.kardworkbench.ui.dialog.aboutDialog
-import io.github.stuartyboarder.kardworkbench.ui.dialog.errorDialog
+import io.github.stuartyboarder.kardworkbench.ui.notification.notificationCenter
 
 @Composable
 fun FrameWindowScope.kardReaderApp() {
     val viewModel = remember { KardReaderViewModel() }
     val state by viewModel.uiState.collectAsState()
+    var selectedSeverity by remember { mutableStateOf<MessageSeverity?>(null) }
 
     DisposableEffect(viewModel) {
         val systemAbout =
@@ -79,11 +83,26 @@ fun FrameWindowScope.kardReaderApp() {
                             loadScript = ::loadScript,
                             modifier = Modifier.weight(1f),
                         )
-                        statusBar(state.isBusy, state.logMessages.size)
+                        statusBar(
+                            isBusy = state.isBusy,
+                            logCount = state.logMessages.size,
+                            messages = state.messages,
+                            selectedSeverity = selectedSeverity,
+                            onSelectSeverity = { severity ->
+                                selectedSeverity = if (selectedSeverity == severity) null else severity
+                            },
+                            onDismissAll = { viewModel.onIntent(KardReaderIntent.DismissAllMessages) },
+                        )
                     }
                 }
 
-                errorDialog(state.errorMessage, viewModel::onIntent)
+                notificationCenter(
+                    messages = state.messages,
+                    selectedSeverity = selectedSeverity,
+                    send = viewModel::onIntent,
+                    onNewNotification = { selectedSeverity = null },
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 56.dp),
+                )
                 aboutDialog(state.isAboutVisible, viewModel::onIntent)
             }
         }

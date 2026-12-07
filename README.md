@@ -26,6 +26,8 @@ cards, and watch every exchange in a live log.
   directory entries, with short ITSO type names, appear in the Card Details panel.
 - **Live log** — every APDU, response, ATR, EMV line and comment in a
   searchable third-column log; per-category log toggles.
+- **Notifications** — errors and warnings appear in a dismissible stack at the
+  bottom right, with technical detail kept in the live log.
 
 ## Reader support
 
@@ -126,7 +128,9 @@ in this repo). Packaged apps use that bundled copy automatically. If
 `~/.kardworkbench/apdu.json` exists, it is used instead, which lets installed
 apps be customised without editing the installation directory. Pick one from
 the **STORED** dropdown to fill the APDU builder. If the selected file is
-missing, empty, or contains invalid JSON, the list is simply empty.
+missing or empty, the list is simply empty. If it contains invalid JSON, the
+list is empty and a warning appears in the notification centre; the parse error
+is written to the live log.
 
 | Field | Type | Notes |
 | --- | --- | --- |

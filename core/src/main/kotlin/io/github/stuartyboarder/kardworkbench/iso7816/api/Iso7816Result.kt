@@ -2,6 +2,16 @@ package io.github.stuartyboarder.kardworkbench.iso7816.api
 
 import io.github.stuartyboarder.kardworkbench.api.types.StatusWord
 
+sealed interface SendApduResult {
+    data class Success(
+        val statusWord: StatusWord,
+    ) : SendApduResult
+
+    data class Failure(
+        val status: StatusWord,
+    ) : SendApduResult
+}
+
 sealed interface SelectResult {
     data object Success : SelectResult
 
@@ -15,6 +25,7 @@ sealed interface SelectResult {
 sealed interface ReadBinaryResult {
     data class Success(
         val data: String,
+        val truncated: Boolean = false,
     ) : ReadBinaryResult
 
     data object FileNotFound : ReadBinaryResult

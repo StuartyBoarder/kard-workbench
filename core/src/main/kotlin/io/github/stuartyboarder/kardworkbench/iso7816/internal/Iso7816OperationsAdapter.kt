@@ -7,6 +7,7 @@ import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadBinaryResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadRecordResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadRecordsResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.SelectResult
+import io.github.stuartyboarder.kardworkbench.iso7816.api.SendApduResult
 import io.github.stuartyboarder.kardworkbench.reader.internal.APDU
 import io.github.stuartyboarder.kardworkbench.reader.internal.APDU.Companion.buildReadBinaryCommand
 import io.github.stuartyboarder.kardworkbench.reader.internal.APDU.Companion.buildReadRecordCommand
@@ -28,9 +29,13 @@ internal class Iso7816OperationsAdapter(
         p2: String,
         data: String?,
         le: String?,
-    ) {
-        readerManager.sendCommand(APDU.fromHex(cla, ins, p1, p2, data, le))
-    }
+    ): SendApduResult =
+        readerManager.sendCommand(APDU.fromHex(cla, ins, p1, p2, data, le)).run {
+            when {
+                isSuccess -> SendApduResult.Success(status)
+                else -> SendApduResult.Failure(status)
+            }
+        }
 
     override fun selectFile(fid: String): SelectResult =
         readerManager.sendCommand(buildSelectCommand(fid)).run {
@@ -57,12 +62,14 @@ internal class Iso7816OperationsAdapter(
             return ReadBinaryResult.FileNotFound
         }
 
+        var truncated = false
         val data =
             buildByteString {
                 var offset = 0
                 do {
                     val response = readerManager.sendCommand(buildReadBinaryCommand(offset, 0))
                     append(response.data)
+                    truncated = !response.isSuccess && response.status != StatusWord.FileNotFound
                     offset += 0x0100
                 } while (response.isSuccess)
             }
@@ -71,7 +78,7 @@ internal class Iso7816OperationsAdapter(
             line("FID: $fid")
             line(data.toHex())
         }
-        return ReadBinaryResult.Success(data.toHex())
+        return ReadBinaryResult.Success(data.toHex(), truncated)
     }
 
     override fun readRecord(
@@ -117,7 +124,7 @@ internal class Iso7816OperationsAdapter(
 
     private fun readAllRecordsInternal(sfi: Int = 0): ReadRecordsResult {
         val records = mutableListOf<String>()
-        for (i in 1..255) {
+        for (i in 1..MAX_RECORDS) {
             val response = readerManager.sendCommand(buildReadRecordCommand(i, sfi))
             when {
                 response.isSuccess -> records.add(response.data.toHex())
@@ -128,5 +135,9 @@ internal class Iso7816OperationsAdapter(
             }
         }
         return ReadRecordsResult.Success(records)
+    }
+
+    private companion object {
+        const val MAX_RECORDS = 255
     }
 }

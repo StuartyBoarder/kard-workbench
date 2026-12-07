@@ -217,7 +217,7 @@ class NotificationCenterTest {
 
             onNodeWithTag("notification-dismiss-SELECT_FILE").performClick()
 
-            intents shouldBe listOf(KardReaderIntent.DismissMessage(messages.single()))
+            intents shouldBe listOf(KardReaderIntent.DismissMessage(0))
         }
 
     @OptIn(ExperimentalTestApi::class)

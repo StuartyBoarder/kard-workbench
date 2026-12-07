@@ -144,15 +144,15 @@ class KardReaderViewModelTest {
 
     @Test
     fun `dismissing a message removes it`() {
+        // given
         val operations = Iso7816OperationsFake(selectResult = SelectResult.FileNotFound)
         val model = viewModel(iso7816Operations = operations)
         model.onIntent(KardReaderIntent.SelectFile)
 
-        val message =
-            model.uiState.value.messages
-                .single()
-        model.onIntent(KardReaderIntent.DismissMessage(message))
+        // when
+        model.onIntent(KardReaderIntent.DismissMessage(0))
 
+        // then
         model.uiState.value.messages shouldBe emptyList()
     }
 

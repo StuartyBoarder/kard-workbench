@@ -34,6 +34,7 @@ import io.github.stuartyboarder.kardworkbench.ui.Palette
 import io.github.stuartyboarder.kardworkbench.ui.UserMessage
 import io.github.stuartyboarder.kardworkbench.ui.components.sectionBadge
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val DEFAULT_AUTO_HIDE_MILLIS = 2_000L
 
@@ -60,7 +61,7 @@ internal fun notificationCenter(
                 latestVisible = true
                 currentOnNewNotification()
                 if (autoHideMillis > 0) {
-                    delay(autoHideMillis)
+                    delay(autoHideMillis.milliseconds)
                     latestVisible = false
                 }
             }
@@ -82,14 +83,15 @@ internal fun notificationCenter(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         horizontalAlignment = Alignment.End,
     ) {
-        visibleMessages.forEach { message ->
-            notificationCard(message, send)
+        visibleMessages.forEachIndexed { index, message ->
+            notificationCard(index, message, send)
         }
     }
 }
 
 @Composable
 private fun notificationCard(
+    index: Int,
     message: UserMessage,
     send: (KardReaderIntent) -> Unit,
 ) {
@@ -115,7 +117,7 @@ private fun notificationCard(
             }
             Spacer(Modifier.width(8.dp))
             TextButton(
-                onClick = { send(KardReaderIntent.DismissMessage(message)) },
+                onClick = { send(KardReaderIntent.DismissMessage(index)) },
                 modifier = Modifier.testTag("notification-dismiss-${message.id.name}"),
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                 colors = ButtonDefaults.textButtonColors(contentColor = Palette.Muted),

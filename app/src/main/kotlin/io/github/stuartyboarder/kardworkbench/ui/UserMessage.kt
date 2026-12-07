@@ -241,13 +241,11 @@ internal fun KardReaderUiState.showMessage(
         )
     }
 
-internal fun KardReaderUiState.dismissMessage(message: UserMessage): KardReaderUiState {
-    val index = messages.indexOf(message)
-    return if (index < 0) {
+internal fun KardReaderUiState.dismissMessage(index: Int): KardReaderUiState =
+    if (index < 0) {
         this
     } else {
         copy(messages = messages.removingAt(index).toPersistentList())
     }
-}
 
 internal fun KardReaderUiState.dismissAllMessages(): KardReaderUiState = copy(messages = persistentListOf())

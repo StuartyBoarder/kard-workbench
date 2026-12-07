@@ -115,6 +115,7 @@ class ScriptOperationsTest {
 
             // then
             operations.currentLine shouldBe "END"
+            operations.stepScript()
         }
     }
 
@@ -130,6 +131,7 @@ class ScriptOperationsTest {
 
             // then
             operations.currentLine shouldBe "END"
+            operations.stepScript()
         }
     }
 

@@ -85,7 +85,7 @@ internal class ScriptOperationsAdapter(
     }
 
     override fun stepScript() {
-        if (lines.isEmpty()) return
+        if (lines.isEmpty() || currentIndex >= lines.size) return
         lines[currentIndex].execute()
         currentIndex++
     }

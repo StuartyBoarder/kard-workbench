@@ -16,23 +16,23 @@ internal data class APDU(
     val le: UByte? = null,
 ) {
     private val segments: List<ByteString>
-        get() = buildList {
-            add(ByteString(cla.toByte()))
-            add(ByteString(ins.toByte()))
-            add(ByteString(p1.toByte()))
-            add(ByteString(p2.toByte()))
-            data?.takeIf { it.isNotEmpty() }?.let { payload ->
-                add(ByteString(payload.size.toByte()))
-                add(payload)
+        get() =
+            buildList {
+                add(ByteString(cla.toByte()))
+                add(ByteString(ins.toByte()))
+                add(ByteString(p1.toByte()))
+                add(ByteString(p2.toByte()))
+                data?.takeIf { it.isNotEmpty() }?.let { payload ->
+                    add(ByteString(payload.size.toByte()))
+                    add(payload)
+                }
+                le?.let { add(ByteString(it.toByte())) }
             }
-            le?.let { add(ByteString(it.toByte())) }
-        }
 
     val bytes: ByteString
         get() = buildByteString { segments.forEach(::append) }
 
-    fun toHexString(separator: String = " "): String =
-        segments.joinToString(separator) { it.toHex() }
+    fun toHexString(separator: String = " "): String = segments.joinToString(separator) { it.toHex() }
 
     companion object {
         fun fromComponents(

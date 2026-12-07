@@ -100,6 +100,7 @@ fun FrameWindowScope.kardReaderApp() {
                     messages = state.messages,
                     selectedSeverity = selectedSeverity,
                     send = viewModel::onIntent,
+                    onNewNotification = { selectedSeverity = null },
                     modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 56.dp),
                 )
                 aboutDialog(state.isAboutVisible, viewModel::onIntent)

@@ -61,7 +61,8 @@ wording in a view model or composable. Every message has a `MessageId`, a
   whole queue.
 - The status bar shows a count badge for each severity in the queue. Clicking a
   badge filters the notification centre to that severity; without a selection
-  only the latest message is shown, and it hides itself after two seconds.
+  only the latest message is shown, and it hides itself after two seconds. A new
+  notification collapses any expanded severity view.
 - Do not add an ad-hoc modal dialog for a card, script or reader failure. Use the
   notification centre so the user can keep working; reserve blocking dialogs for
   failures that stop the whole app.

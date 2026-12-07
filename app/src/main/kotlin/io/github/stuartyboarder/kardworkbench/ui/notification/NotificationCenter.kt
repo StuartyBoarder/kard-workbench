@@ -22,6 +22,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,18 +44,21 @@ internal fun notificationCenter(
     send: (KardReaderIntent) -> Unit,
     modifier: Modifier = Modifier,
     autoHideMillis: Long = DEFAULT_AUTO_HIDE_MILLIS,
+    onNewNotification: () -> Unit = {},
 ) {
     if (messages.isEmpty()) return
 
     val latest = messages.lastOrNull()
     var latestVisible by remember { mutableStateOf(false) }
     var lastShownCount by remember { mutableStateOf(0) }
+    val currentOnNewNotification by rememberUpdatedState(onNewNotification)
 
     LaunchedEffect(messages.size, autoHideMillis) {
         when {
             messages.size > lastShownCount -> {
                 lastShownCount = messages.size
                 latestVisible = true
+                currentOnNewNotification()
                 if (autoHideMillis > 0) {
                     delay(autoHideMillis)
                     latestVisible = false

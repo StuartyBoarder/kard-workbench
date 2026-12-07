@@ -163,6 +163,40 @@ class NotificationCenterTest {
 
     @OptIn(ExperimentalTestApi::class)
     @Test
+    fun `reports a new notification when a message is added`() =
+        runComposeUiTest {
+            var newNotifications = 0
+            val first = UserMessage(MessageId.SELECT_FILE, MessageSeverity.ERROR, "The file was not found")
+            var messages by mutableStateOf(listOf(first))
+
+            setContent {
+                MaterialTheme {
+                    Box(Modifier.fillMaxSize()) {
+                        notificationCenter(
+                            messages = messages,
+                            selectedSeverity = MessageSeverity.ERROR,
+                            send = {},
+                            autoHideMillis = 0,
+                            onNewNotification = { newNotifications++ },
+                        )
+                    }
+                }
+            }
+
+            waitForIdle()
+            val initialNotifications = newNotifications
+
+            messages =
+                messages +
+                UserMessage(MessageId.CONNECT_READER, MessageSeverity.WARNING, "No card was detected")
+
+            waitForIdle()
+
+            newNotifications shouldBe initialNotifications + 1
+        }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
     fun `dismissing a notification sends the dismiss intent`() =
         runComposeUiTest {
             val intents = mutableListOf<KardReaderIntent>()

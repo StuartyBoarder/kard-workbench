@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.3.0](https://github.com/StuartyBoarder/kard-workbench/compare/v1.2.0...v1.3.0) (2026-12-07)
+
+
+### Features
+
+* **itso:** Improve ITSO shell reading diagnostics ([#87](https://github.com/StuartyBoarder/kard-workbench/issues/87)) ([ed9a0e2](https://github.com/StuartyBoarder/kard-workbench/commit/ed9a0e292a88a674d8175357a70bd4711139a3cd))
+* **ui:** add dismissible user notification centre ([#85](https://github.com/StuartyBoarder/kard-workbench/issues/85)) ([27a46da](https://github.com/StuartyBoarder/kard-workbench/commit/27a46da5dce25e1e8089b4faa5762c927d7a1d70))
+* **ui:** add ITSO details dialog ([#81](https://github.com/StuartyBoarder/kard-workbench/issues/81)) ([071c6b2](https://github.com/StuartyBoarder/kard-workbench/commit/071c6b21d12b96a6a5381185cc937ecb8c6a85ee))
+* **ui:** improve shell and ipe display ([#83](https://github.com/StuartyBoarder/kard-workbench/issues/83)) ([bf77c81](https://github.com/StuartyBoarder/kard-workbench/commit/bf77c81ede2f03c95207b98b4c6423b06754c8a6))
+* **ui:** make reader mode runtime state ([#73](https://github.com/StuartyBoarder/kard-workbench/issues/73)) ([7e7b3a1](https://github.com/StuartyBoarder/kard-workbench/commit/7e7b3a1e72a02749537b2c685abf3a651d7426a1)), closes [#71](https://github.com/StuartyBoarder/kard-workbench/issues/71)
+* **ui:** show EMV card details ([#84](https://github.com/StuartyBoarder/kard-workbench/issues/84)) ([6967197](https://github.com/StuartyBoarder/kard-workbench/commit/696719790cbd53e9981dd3836ec1b037e9b781e9))
+
+
+### Bug Fixes
+
+* **core:** avoid duplicate lc calculation when building apdu bytes/hex ([#88](https://github.com/StuartyBoarder/kard-workbench/issues/88)) ([1dd051d](https://github.com/StuartyBoarder/kard-workbench/commit/1dd051da70223cf5f71ac1ba18f73dba09a3c91d))
+* **script:** guard run and step before a script is loaded ([#86](https://github.com/StuartyBoarder/kard-workbench/issues/86)) ([0832900](https://github.com/StuartyBoarder/kard-workbench/commit/0832900d4ed22d0b0a191048ef247ad68125ecee))
+* **ui:** batch log appends to avoid quadratic copying ([#82](https://github.com/StuartyBoarder/kard-workbench/issues/82)) ([2428c84](https://github.com/StuartyBoarder/kard-workbench/commit/2428c84f224945eb9626c81744106485e8ee755b)), closes [#23](https://github.com/StuartyBoarder/kard-workbench/issues/23)
+
 ## [1.2.0](https://github.com/StuartyBoarder/kard-workbench/compare/v1.1.0...v1.2.0) (2026-12-03)
 
 

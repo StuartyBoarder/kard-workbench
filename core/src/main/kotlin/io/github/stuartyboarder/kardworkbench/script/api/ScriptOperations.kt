@@ -20,7 +20,7 @@ fun ScriptOperations(
 interface ScriptOperations {
     val currentLine: String
 
-    fun loadScript(path: String)
+    fun loadScript(path: String): LoadScriptResult
 
     fun executeScript()
 

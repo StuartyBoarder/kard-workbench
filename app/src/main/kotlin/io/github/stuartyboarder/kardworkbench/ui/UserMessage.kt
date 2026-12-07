@@ -10,6 +10,7 @@ import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadRecordsResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.SelectResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.SendApduResult
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
+import io.github.stuartyboarder.kardworkbench.script.api.LoadScriptResult
 import io.github.stuartyboarder.kardworkbench.ui.storedapdu.ReadStoredApduListResult
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
@@ -65,6 +66,22 @@ internal object UserMessages {
             severity = MessageSeverity.ERROR,
             message = "Could not $description. ${SEE_LOG}",
         )
+
+    fun LoadScriptResult.messageContent(filename: String): MessageContent =
+        when (this) {
+            LoadScriptResult.Success -> {
+                MessageContent(
+                    severity = MessageSeverity.INFO,
+                    message = "Script file $filename loaded.",
+                )
+            }
+            is LoadScriptResult.Failure -> {
+                MessageContent(
+                    severity = MessageSeverity.ERROR,
+                    message = "Failed to load script file $filename, ${this.error}",
+                )
+            }
+        }
 
     fun CardConnectionResult.messageContent(readerName: String): MessageContent =
         when (this) {

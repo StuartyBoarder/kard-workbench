@@ -5,6 +5,7 @@ import io.github.stuartyboarder.kardworkbench.api.LogItem
 import io.github.stuartyboarder.kardworkbench.iso7816.api.Iso7816Operations
 import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManager
 import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManagerFactory
+import io.github.stuartyboarder.kardworkbench.script.api.LoadScriptResult
 import io.github.stuartyboarder.kardworkbench.script.api.ScriptOperations
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -18,7 +19,12 @@ internal class ScriptOperationsAdapter(
     private var lines = listOf<ScriptStep>()
 
     override val currentLine: String
-        get() = lines.getOrNull(currentIndex)?.let { "${currentIndex + 1}: ${it.displayString}" }.orEmpty()
+        get() =
+            when {
+                lines.isEmpty() -> ""
+                currentIndex >= lines.size -> "END"
+                else -> "${currentIndex + 1}: ${lines[currentIndex].displayString}"
+            }
 
     val ScriptStep.displayString: String
         get() =
@@ -27,10 +33,24 @@ internal class ScriptOperationsAdapter(
                 else -> this.javaClass.simpleName
             }
 
-    override fun loadScript(path: String) {
-        lines = Json.decodeFromString<List<ScriptStep>>(File(path).readText())
-        validate(lines)
-        currentIndex = 0
+    override fun loadScript(path: String): LoadScriptResult =
+        try {
+            lines = Json.decodeFromString<List<ScriptStep>>(File(path).readText())
+            validate(lines)
+            currentIndex = 0
+            LoadScriptResult.Success
+        } catch (e: IllegalArgumentException) {
+            LoadScriptResult.Failure(e.message.orEmpty())
+        }
+
+    private val hexByte = Regex("[0-9A-Fa-f]{2}")
+    private val hexBytes = Regex("([0-9A-Fa-f]{2})*")
+
+    private fun requireHexByte(
+        name: String,
+        value: String,
+    ) = require(hexByte.matches(value)) {
+        "An apdu step's $name must be one hex byte, got '$value'"
     }
 
     private fun validate(steps: List<ScriptStep>) {
@@ -39,20 +59,35 @@ internal class ScriptOperationsAdapter(
                 "A readRecords step must specify exactly one of fid or sfi"
             }
         }
+        steps.filterIsInstance<ScriptStep.Apdu>().forEach { apdu ->
+            requireHexByte("cla", apdu.cla)
+            requireHexByte("ins", apdu.ins)
+            requireHexByte("p1", apdu.p1)
+            requireHexByte("p2", apdu.p2)
+            apdu.le?.let { requireHexByte("le", it) }
+            apdu.data?.let { data ->
+                require(hexBytes.matches(data)) {
+                    "An apdu step's data must be an even number of hex digits, got '$data'"
+                }
+                require(data.length / 2 <= 255) {
+                    "An apdu step's data must be at most 255 bytes, got ${data.length / 2}"
+                }
+            }
+        }
     }
 
     override fun executeScript() {
         if (lines.isEmpty()) return
         lines.forEach { step ->
             step.execute()
+            currentIndex++
         }
-        currentIndex = 0
     }
 
     override fun stepScript() {
-        if (lines.isEmpty()) return
+        if (lines.isEmpty() || currentIndex >= lines.size) return
         lines[currentIndex].execute()
-        currentIndex = (currentIndex + 1) % lines.size
+        currentIndex++
     }
 
     private fun ScriptStep.execute() {

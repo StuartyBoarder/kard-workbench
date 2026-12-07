@@ -22,7 +22,7 @@ import io.github.stuartyboarder.kardworkbench.ui.storedapdu.ReadStoredApduListRe
 import io.github.stuartyboarder.kardworkbench.ui.storedapdu.StoredApdu
 import io.kotest.assertions.assertSoftly
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.string.shouldNotContain
+import io.kotest.matchers.string.shouldContain
 import kotlinx.coroutines.Dispatchers
 import kotlinx.datetime.LocalDate
 import org.junit.jupiter.api.Test
@@ -462,8 +462,7 @@ class KardReaderViewModelTest {
             assertSoftly {
                 message.id shouldBe MessageId.LOAD_SCRIPT
                 message.severity shouldBe MessageSeverity.ERROR
-                message.message shouldNotContain "not json"
-                state.logMessages.any { it.contains("Error: could not load the script") } shouldBe true
+                message.message shouldContain "Failed to load script file "
             }
         } finally {
             file.delete()

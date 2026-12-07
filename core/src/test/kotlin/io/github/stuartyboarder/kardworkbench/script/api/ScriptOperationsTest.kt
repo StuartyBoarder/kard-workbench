@@ -5,7 +5,6 @@ import io.github.stuartyboarder.kardworkbench.api.LogItem
 import io.github.stuartyboarder.kardworkbench.internal.CardLogAdapter
 import io.github.stuartyboarder.kardworkbench.iso7816.internal.Iso7816OperationsAdapter
 import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManagerFake
-import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import java.nio.charset.StandardCharsets
@@ -216,9 +215,10 @@ class ScriptOperationsTest {
             val operations = operations(ReaderManagerFake())
 
             // when
-            operations.loadScript(path)
+            val result = operations.loadScript(path)
 
             // then
+            result shouldBe LoadScriptResult.Success
             operations.currentLine shouldBe "1: SELECT MF"
         }
     }
@@ -227,10 +227,33 @@ class ScriptOperationsTest {
     fun `rejects a read records step without fid or sfi`() {
         val file = Files.createTempFile("kardreader-script", ".json")
         try {
+            // given
             Files.write(file, "[{\"type\":\"readRecords\"}]".toByteArray(StandardCharsets.UTF_8))
             val operations = operations(ReaderManagerFake())
 
-            shouldThrow<IllegalArgumentException> { operations.loadScript(file.toString()) }
+            // when
+            val result = operations.loadScript(file.toString())
+
+            // then
+            result shouldBe LoadScriptResult.Failure("A readRecords step must specify exactly one of fid or sfi")
+        } finally {
+            Files.deleteIfExists(file)
+        }
+    }
+
+    @Test
+    fun `rejects a script with invalid hex`() {
+        val file = Files.createTempFile("kardreader-script", ".json")
+        try {
+            // given
+            Files.write(file, invalidHex.toByteArray(StandardCharsets.UTF_8))
+            val operations = operations(ReaderManagerFake())
+
+            // when
+            val result = operations.loadScript(file.toString())
+
+            // then
+            result shouldBe LoadScriptResult.Failure("An apdu step's cla must be one hex byte, got '0G'")
         } finally {
             Files.deleteIfExists(file)
         }
@@ -241,6 +264,13 @@ class ScriptOperationsTest {
         [
           {"type":"apdu","label":"FIRST","cla":"00","ins":"A4","p1":"00","p2":"00","le":"00"},
           {"type":"apdu","label":"SECOND","cla":"00","ins":"B0","p1":"00","p2":"00","le":"00"}
+        ]
+        """.trimIndent()
+
+    private val invalidHex =
+        """
+        [
+          {"type":"apdu","label":"FIRST","cla":"0G","ins":"A4","p1":"00","p2":"00","le":"00"}
         ]
         """.trimIndent()
 

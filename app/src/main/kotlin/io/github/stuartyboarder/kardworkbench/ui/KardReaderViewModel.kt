@@ -117,8 +117,11 @@ class KardReaderViewModel(
             }
             is KardReaderIntent.LoadScript -> {
                 perform(MessageId.LOAD_SCRIPT) {
-                    scriptOperations.loadScript(action.path)
-                    ActionOutcome(ActionResult.ScriptLoaded(action.path, scriptOperations.currentLine))
+                    val result = scriptOperations.loadScript(action.path)
+                    ActionOutcome(
+                        ActionResult.ScriptLoaded(action.path, scriptOperations.currentLine),
+                        result.messageContent(action.path),
+                    )
                 }
             }
             KardReaderIntent.Connect -> {

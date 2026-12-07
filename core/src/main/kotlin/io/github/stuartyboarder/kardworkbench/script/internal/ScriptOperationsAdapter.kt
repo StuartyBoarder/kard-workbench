@@ -5,6 +5,7 @@ import io.github.stuartyboarder.kardworkbench.api.LogItem
 import io.github.stuartyboarder.kardworkbench.iso7816.api.Iso7816Operations
 import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManager
 import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManagerFactory
+import io.github.stuartyboarder.kardworkbench.script.api.LoadScriptResult
 import io.github.stuartyboarder.kardworkbench.script.api.ScriptOperations
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -27,16 +28,43 @@ internal class ScriptOperationsAdapter(
                 else -> this.javaClass.simpleName
             }
 
-    override fun loadScript(path: String) {
-        lines = Json.decodeFromString<List<ScriptStep>>(File(path).readText())
-        validate(lines)
-        currentIndex = 0
-    }
+    override fun loadScript(path: String) : LoadScriptResult =
+        try {
+            lines = Json.decodeFromString<List<ScriptStep>>(File(path).readText())
+            validate(lines)
+            currentIndex = 0
+            LoadScriptResult.Success
+        } catch (e: IllegalArgumentException) {
+            LoadScriptResult.Failure(e.message.orEmpty())
+        }
+
+    private val HEX_BYTE = Regex("[0-9A-Fa-f]{2}")
+    private val HEX_BYTES = Regex("([0-9A-Fa-f]{2})*")
+
+    private fun requireHexByte(name: String, value: String) =
+        require(HEX_BYTE.matches(value)) {
+            "An apdu step's $name must be one hex byte, got '$value'"
+        }
 
     private fun validate(steps: List<ScriptStep>) {
         steps.filterIsInstance<ScriptStep.ReadRecords>().forEach {
             require((it.fid == null) != (it.sfi == null)) {
                 "A readRecords step must specify exactly one of fid or sfi"
+            }
+        }
+        steps.filterIsInstance<ScriptStep.Apdu>().forEach { apdu ->
+            requireHexByte("cla", apdu.cla)
+            requireHexByte("ins", apdu.ins)
+            requireHexByte("p1", apdu.p1)
+            requireHexByte("p2", apdu.p2)
+            apdu.le?.let { requireHexByte("le", it) }
+            apdu.data?.let { data ->
+                require(HEX_BYTES.matches(data)) {
+                    "An apdu step's data must be an even number of hex digits, got '$data'"
+                }
+                require(data.length / 2 <= 255) {
+                    "An apdu step's data must be at most 255 bytes, got ${data.length / 2}"
+                }
             }
         }
     }

@@ -1,5 +1,6 @@
 package io.github.stuartyboarder.kardworkbench.itso.api
 
+import io.github.stuartyboarder.kardworkbench.api.types.StatusWord
 import kotlinx.serialization.Serializable
 
 sealed interface ReadItsoShellResult {
@@ -12,5 +13,12 @@ sealed interface ReadItsoShellResult {
 
     data object NoItsoApplication : ReadItsoShellResult
 
-    data object Failure : ReadItsoShellResult
+    data object InvalidShellEnvironment : ReadItsoShellResult
+
+    data object InvalidDirectory : ReadItsoShellResult
+
+    data class ReadSectorFailed(
+        val sectorNumber: Int,
+        val statusWord: StatusWord,
+    ) : ReadItsoShellResult
 }

@@ -187,27 +187,19 @@ internal object UserMessages {
             }
         }
 
-    fun ReadItsoShellResult.messageContent(): MessageContent =
+    fun ReadItsoShellResult.messageContent() =
+        MessageContent(
+            severity = if (this is ReadItsoShellResult.Success) MessageSeverity.INFO else MessageSeverity.WARNING,
+            message = message(),
+        )
+
+    private fun ReadItsoShellResult.message() =
         when (this) {
-            is ReadItsoShellResult.Success -> {
-                MessageContent(
-                    severity = MessageSeverity.INFO,
-                    message = "ITSO shell read successfully.",
-                )
-            }
-            ReadItsoShellResult.NoItsoApplication -> {
-                MessageContent(
-                    severity = MessageSeverity.WARNING,
-                    message = "This card does not contain an ITSO application.",
-                )
-            }
-            ReadItsoShellResult.Failure -> {
-                // TODO return richer ITSO errors
-                MessageContent(
-                    severity = MessageSeverity.ERROR,
-                    message = "Could not read the ITSO card. $SEE_LOG",
-                )
-            }
+            ReadItsoShellResult.InvalidDirectory -> "Card contains an invalid ITSO directory."
+            ReadItsoShellResult.InvalidShellEnvironment -> "Card contains an invalid ITSO shell environment."
+            ReadItsoShellResult.NoItsoApplication -> "Card does not contain an ITSO application."
+            is ReadItsoShellResult.ReadSectorFailed -> "Reading sector $sectorNumber failed."
+            is ReadItsoShellResult.Success -> "ITSO shell read successfully."
         }
 
     fun ReadStoredApduListResult.messageContent(): MessageContent? =

@@ -693,7 +693,7 @@ class KardReaderViewModelTest {
     }
 
     private class ItsoOperationsFake(
-        var result: ReadItsoShellResult = ReadItsoShellResult.Failure,
+        var result: ReadItsoShellResult = ReadItsoShellResult.InvalidShellEnvironment,
         private val onRead: () -> Unit = {},
     ) : ItsoOperations {
         override fun readShellCmd2(): ReadItsoShellResult = result.also { onRead() }

@@ -1,5 +1,6 @@
 package io.github.stuartyboarder.kardworkbench.itso.internal
 
+import io.github.oshai.kotlinlogging.KotlinLogging
 import io.github.stuartyboarder.kardworkbench.itso.api.Isrn
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoShellEnvironmentDataGroup
 import io.github.stuartyboarder.kardworkbench.util.BitReader
@@ -7,6 +8,8 @@ import kotlinx.io.bytestring.ByteString
 
 private const val BLOCK_SIZE = 4
 private const val MCRN_PRESENT_FLAG = 0x02
+
+private val logger = KotlinLogging.logger {}
 
 internal fun parseItsoShellEnvironmentDataGroup(bytes: ByteString): ItsoShellEnvironmentDataGroup? =
     runCatching {
@@ -58,4 +61,6 @@ internal fun parseItsoShellEnvironmentDataGroup(bytes: ByteString): ItsoShellEnv
             mcrn = mcrn,
             seCrc = seCrc,
         )
+    }.onFailure {
+        logger.error(it) { "failed to parse shell environment" }
     }.getOrNull()

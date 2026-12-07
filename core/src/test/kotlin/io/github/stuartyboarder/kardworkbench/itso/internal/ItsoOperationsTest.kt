@@ -65,7 +65,7 @@ class ItsoOperationsTest {
             val result = operations.readShellCmd7()
 
             // then
-            result shouldBe ReadItsoShellResult.Failure
+            result shouldBe ReadItsoShellResult.NoItsoApplication
         }
 
         @Test
@@ -83,7 +83,7 @@ class ItsoOperationsTest {
             val result = operations.readShellCmd7()
 
             // then
-            result shouldBe ReadItsoShellResult.Failure
+            result shouldBe ReadItsoShellResult.ReadSectorFailed(1, StatusWord.SecurityStatusNotSatisfied)
         }
 
         @Test
@@ -99,7 +99,7 @@ class ItsoOperationsTest {
             val result = operations.readShellCmd7()
 
             // then
-            result shouldBe ReadItsoShellResult.Failure
+            result shouldBe ReadItsoShellResult.InvalidShellEnvironment
         }
 
         @Test
@@ -118,7 +118,7 @@ class ItsoOperationsTest {
             val result = operations.readShellCmd7()
 
             // then
-            result shouldBe ReadItsoShellResult.Failure
+            result shouldBe ReadItsoShellResult.InvalidDirectory
         }
     }
 
@@ -167,7 +167,7 @@ class ItsoOperationsTest {
             val result = operations.readShellCmd2()
 
             // then
-            result shouldBe ReadItsoShellResult.Failure
+            result shouldBe ReadItsoShellResult.NoItsoApplication
         }
 
         @Test
@@ -186,7 +186,7 @@ class ItsoOperationsTest {
             val result = operations.readShellCmd2()
 
             // then
-            result shouldBe ReadItsoShellResult.Failure
+            result shouldBe ReadItsoShellResult.ReadSectorFailed(1, StatusWord.SecurityStatusNotSatisfied)
         }
 
         @Test
@@ -205,7 +205,7 @@ class ItsoOperationsTest {
             val result = operations.readShellCmd2()
 
             // then
-            result shouldBe ReadItsoShellResult.Failure
+            result shouldBe ReadItsoShellResult.ReadSectorFailed(1, StatusWord.SecurityStatusNotSatisfied)
         }
 
         @Test
@@ -222,7 +222,7 @@ class ItsoOperationsTest {
             val result = operations.readShellCmd2()
 
             // then
-            result shouldBe ReadItsoShellResult.Failure
+            result shouldBe ReadItsoShellResult.InvalidShellEnvironment
         }
 
         @Test
@@ -245,7 +245,7 @@ class ItsoOperationsTest {
             val result = operations.readShellCmd2()
 
             // then
-            result shouldBe ReadItsoShellResult.Failure
+            result shouldBe ReadItsoShellResult.InvalidDirectory
         }
     }
 

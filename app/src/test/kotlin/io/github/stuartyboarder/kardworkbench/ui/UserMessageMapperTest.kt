@@ -129,14 +129,14 @@ class UserMessageMapperTest {
     }
 
     @Test
-    fun `maps an itso failure to an error`() {
+    fun `maps an itso failure to a warning`() {
         // when
-        val message = ReadItsoShellResult.Failure.messageContent()
+        val message = ReadItsoShellResult.InvalidShellEnvironment.messageContent()
 
         // then
         assertSoftly(message) {
-            severity shouldBe MessageSeverity.ERROR
-            message.message shouldContain "ITSO card"
+            severity shouldBe MessageSeverity.WARNING
+            message.message shouldBe "Card contains an invalid ITSO shell environment."
         }
     }
 

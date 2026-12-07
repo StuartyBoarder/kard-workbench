@@ -91,6 +91,7 @@ fun FrameWindowScope.kardReaderApp() {
                             onSelectSeverity = { severity ->
                                 selectedSeverity = if (selectedSeverity == severity) null else severity
                             },
+                            onDismissAll = { viewModel.onIntent(KardReaderIntent.DismissAllMessages) },
                         )
                     }
                 }

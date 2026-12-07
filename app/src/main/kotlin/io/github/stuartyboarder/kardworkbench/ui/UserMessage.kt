@@ -11,6 +11,7 @@ import io.github.stuartyboarder.kardworkbench.iso7816.api.SelectResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.SendApduResult
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
 import io.github.stuartyboarder.kardworkbench.ui.storedapdu.ReadStoredApduListResult
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 
 enum class MessageSeverity(
@@ -256,3 +257,5 @@ internal fun KardReaderUiState.dismissMessage(message: UserMessage): KardReaderU
         copy(messages = messages.removingAt(index).toPersistentList())
     }
 }
+
+internal fun KardReaderUiState.dismissAllMessages(): KardReaderUiState = copy(messages = persistentListOf())

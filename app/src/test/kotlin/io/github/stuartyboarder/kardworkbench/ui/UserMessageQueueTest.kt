@@ -60,5 +60,16 @@ class UserMessageQueueTest {
         state.messages shouldBe listOf(info)
     }
 
+    @Test
+    fun `dismissing all messages clears the queue`() {
+        val state =
+            KardReaderUiState()
+                .showMessage(MessageId.SELECT_FILE, message("first"))
+                .showMessage(MessageId.READ_RECORD, message("second"))
+                .dismissAllMessages()
+
+        state.messages shouldBe emptyList()
+    }
+
     private fun message(text: String = "message") = MessageContent(MessageSeverity.WARNING, text)
 }

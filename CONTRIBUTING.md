@@ -57,7 +57,8 @@ wording in a view model or composable. Every message has a `MessageId`, a
 - Messages stay until the user dismisses them through
   `KardReaderIntent.DismissMessage(message)`. Every result adds a new message,
   even when it repeats an earlier `MessageId`; dismissing removes the exact
-  message that was clicked.
+  message that was clicked. `KardReaderIntent.DismissAllMessages` clears the
+  whole queue.
 - The status bar shows a count badge for each severity in the queue. Clicking a
   badge filters the notification centre to that severity; without a selection
   only the latest message is shown, and it hides itself after two seconds.

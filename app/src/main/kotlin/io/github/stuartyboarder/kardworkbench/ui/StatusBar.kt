@@ -28,6 +28,7 @@ internal fun statusBar(
     messages: List<UserMessage>,
     selectedSeverity: MessageSeverity?,
     onSelectSeverity: (MessageSeverity) -> Unit,
+    onDismissAll: () -> Unit,
 ) {
     Row(
         Modifier
@@ -65,6 +66,18 @@ internal fun statusBar(
                     Text(count.toString(), style = MaterialTheme.typography.overline, color = Palette.Text)
                 }
             }
+            Spacer(Modifier.width(8.dp))
+        }
+        if (messages.isNotEmpty()) {
+            Text(
+                "DISMISS ALL",
+                style = MaterialTheme.typography.overline.copy(color = Palette.Muted),
+                modifier =
+                    Modifier
+                        .testTag("notification-dismiss-all")
+                        .clickable { onDismissAll() }
+                        .padding(horizontal = 6.dp, vertical = 4.dp),
+            )
             Spacer(Modifier.width(8.dp))
         }
         if (isBusy) {

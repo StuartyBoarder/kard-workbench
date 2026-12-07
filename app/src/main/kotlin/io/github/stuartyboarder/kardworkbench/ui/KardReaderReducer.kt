@@ -48,6 +48,9 @@ internal fun KardReaderUiState.reduce(
         is KardReaderIntent.DismissMessage -> {
             dismissMessage(update.message)
         }
+        KardReaderIntent.DismissAllMessages -> {
+            dismissAllMessages()
+        }
         KardReaderIntent.OpenAbout -> {
             copy(isAboutVisible = true)
         }

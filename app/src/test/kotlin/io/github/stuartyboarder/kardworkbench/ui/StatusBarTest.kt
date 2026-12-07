@@ -30,6 +30,7 @@ class StatusBarTest {
                     messages = messages,
                     selectedSeverity = null,
                     onSelectSeverity = {},
+                    onDismissAll = {},
                 )
             }
 
@@ -55,12 +56,37 @@ class StatusBarTest {
                     messages = messages,
                     selectedSeverity = null,
                     onSelectSeverity = { selected = it },
+                    onDismissAll = {},
                 )
             }
 
             onNodeWithTag("notification-badge-ERROR").performClick()
 
             selected shouldBe MessageSeverity.ERROR
+        }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun `clicking dismiss all reports the action`() =
+        runComposeUiTest {
+            var dismissed = false
+            val messages =
+                listOf(UserMessage(MessageId.SELECT_FILE, MessageSeverity.ERROR, "first"))
+
+            setContent {
+                statusBar(
+                    isBusy = false,
+                    logCount = 0,
+                    messages = messages,
+                    selectedSeverity = null,
+                    onSelectSeverity = {},
+                    onDismissAll = { dismissed = true },
+                )
+            }
+
+            onNodeWithTag("notification-dismiss-all").performClick()
+
+            dismissed shouldBe true
         }
 
     @OptIn(ExperimentalTestApi::class)
@@ -74,11 +100,13 @@ class StatusBarTest {
                     messages = emptyList(),
                     selectedSeverity = null,
                     onSelectSeverity = {},
+                    onDismissAll = {},
                 )
             }
 
             onAllNodesWithTag("notification-badge-ERROR").assertCountEquals(0)
             onAllNodesWithTag("notification-badge-WARNING").assertCountEquals(0)
             onAllNodesWithTag("notification-badge-INFO").assertCountEquals(0)
+            onAllNodesWithTag("notification-dismiss-all").assertCountEquals(0)
         }
 }

@@ -81,6 +81,8 @@ sealed interface KardReaderIntent {
         val message: UserMessage,
     ) : Update
 
+    data object DismissAllMessages : Update
+
     data object OpenAbout : Update
 
     data object DismissAbout : Update

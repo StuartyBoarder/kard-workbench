@@ -79,4 +79,7 @@ data class ReadFileState(
 data class ScriptState(
     val file: String = "",
     val line: String = "",
-)
+) {
+    val isLoaded: Boolean
+        get() = file.isNotBlank()
+}

@@ -18,7 +18,7 @@ internal class ScriptOperationsAdapter(
     private var lines = listOf<ScriptStep>()
 
     override val currentLine: String
-        get() = "${currentIndex + 1}: ${lines[currentIndex].displayString}"
+        get() = lines.getOrNull(currentIndex)?.let { "${currentIndex + 1}: ${it.displayString}" }.orEmpty()
 
     val ScriptStep.displayString: String
         get() =
@@ -42,6 +42,7 @@ internal class ScriptOperationsAdapter(
     }
 
     override fun executeScript() {
+        if (lines.isEmpty()) return
         lines.forEach { step ->
             step.execute()
         }

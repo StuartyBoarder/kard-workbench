@@ -13,6 +13,71 @@ import java.nio.file.Files
 
 class ScriptOperationsTest {
     @Test
+    fun `exposes no current line before a script is loaded`() {
+        val operations = operations()
+
+        // when
+        val line = operations.currentLine
+
+        // then
+        line shouldBe ""
+    }
+
+    @Test
+    fun `ignores run before a script is loaded`() {
+        val fake = ReaderManagerFake()
+        val operations = operations(fake)
+
+        // when
+        operations.executeScript()
+
+        // then
+        fake.sentCommands shouldBe emptyList()
+    }
+
+    @Test
+    fun `ignores step before a script is loaded`() {
+        val fake = ReaderManagerFake()
+        val operations = operations(fake)
+
+        // when
+        operations.stepScript()
+
+        // then
+        fake.sentCommands shouldBe emptyList()
+    }
+
+    @Test
+    fun `exposes no current line after loading an empty script`() {
+        withScript("[]") { path ->
+            val operations = operations()
+            operations.loadScript(path)
+
+            // when
+            val line = operations.currentLine
+
+            // then
+            line shouldBe ""
+        }
+    }
+
+    @Test
+    fun `ignores run and step after loading an empty script`() {
+        withScript("[]") { path ->
+            val fake = ReaderManagerFake()
+            val operations = operations(fake)
+            operations.loadScript(path)
+
+            // when
+            operations.executeScript()
+            operations.stepScript()
+
+            // then
+            fake.sentCommands shouldBe emptyList()
+        }
+    }
+
+    @Test
     fun `exposes the next step after loading a script`() {
         withScript(twoSteps) { path ->
             val operations = operations()

@@ -401,6 +401,38 @@ class KardReaderViewModelTest {
     }
 
     @Test
+    fun `running the script before loading one is ignored`() {
+        val operations = Iso7816OperationsFake()
+        val model = viewModel(iso7816Operations = operations)
+
+        model.onIntent(KardReaderIntent.RunScript)
+
+        assertSoftly(model.uiState.value) {
+            messages shouldBe emptyList()
+            scriptState.file shouldBe ""
+            scriptState.line shouldBe ""
+            isBusy shouldBe false
+        }
+        operations.sentApdus shouldBe emptyList()
+    }
+
+    @Test
+    fun `stepping the script before loading one is ignored`() {
+        val operations = Iso7816OperationsFake()
+        val model = viewModel(iso7816Operations = operations)
+
+        model.onIntent(KardReaderIntent.StepScript)
+
+        assertSoftly(model.uiState.value) {
+            messages shouldBe emptyList()
+            scriptState.file shouldBe ""
+            scriptState.line shouldBe ""
+            isBusy shouldBe false
+        }
+        operations.sentApdus shouldBe emptyList()
+    }
+
+    @Test
     fun `load script intent records the path and current line`() {
         val file = scriptFile()
         val model = viewModel()

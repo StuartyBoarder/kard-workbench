@@ -90,7 +90,8 @@ property, so prefer `./gradlew :app:run`; otherwise pass
 A script is a JSON array of steps. In the Script panel, **LOAD** opens a file
 chooser, **RUN** executes every step in order, and **STEP** executes the
 current step then advances to the next (wrapping back to the first after the
-last). A ready-made example lives at `app/appResources/common/data/script.json`.
+last). **RUN** and **STEP** stay disabled until a script has loaded. A
+ready-made example lives at `app/appResources/common/data/script.json`.
 
 Every step accepts an optional `"label"` string. It appears in the Script
 panel's **CURRENT** row and is written to the log as a comment when the step

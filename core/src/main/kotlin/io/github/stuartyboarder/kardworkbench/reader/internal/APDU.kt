@@ -15,32 +15,24 @@ internal data class APDU(
     val data: ByteString? = null,
     val le: UByte? = null,
 ) {
-    val bytes: ByteString
+    private val segments: List<ByteString>
         get() =
-            buildByteString {
-                append(cla.toByte())
-                append(ins.toByte())
-                append(p1.toByte())
-                append(p2.toByte())
+            buildList {
+                add(ByteString(cla.toByte()))
+                add(ByteString(ins.toByte()))
+                add(ByteString(p1.toByte()))
+                add(ByteString(p2.toByte()))
                 data?.takeIf { it.isNotEmpty() }?.let { payload ->
-                    append(payload.size.toByte())
-                    append(payload)
+                    add(ByteString(payload.size.toByte()))
+                    add(payload)
                 }
-                le?.let { append(it.toByte()) }
+                le?.let { add(ByteString(it.toByte())) }
             }
 
-    fun toHexString(separator: String = " "): String =
-        buildList {
-            add(cla.toHex())
-            add(ins.toHex())
-            add(p1.toHex())
-            add(p2.toHex())
-            data?.takeIf { it.isNotEmpty() }?.let {
-                add(it.size.toByte().toHex())
-                add(it.toHex())
-            }
-            le?.let { add(it.toHex()) }
-        }.joinToString(separator)
+    val bytes: ByteString
+        get() = buildByteString { segments.forEach(::append) }
+
+    fun toHexString(separator: String = " "): String = segments.joinToString(separator) { it.toHex() }
 
     companion object {
         fun fromComponents(

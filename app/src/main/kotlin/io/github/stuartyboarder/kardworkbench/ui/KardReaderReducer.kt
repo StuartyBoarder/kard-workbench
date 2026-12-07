@@ -46,7 +46,7 @@ internal fun KardReaderUiState.reduce(
             copy(logSettings = logSettings + (update.item to update.enabled))
         }
         is KardReaderIntent.DismissMessage -> {
-            dismissMessage(update.message)
+            dismissMessage(update.index)
         }
         KardReaderIntent.DismissAllMessages -> {
             dismissAllMessages()

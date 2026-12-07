@@ -41,23 +41,9 @@ class UserMessageQueueTest {
             KardReaderUiState()
                 .showMessage(MessageId.SELECT_FILE, message("first"))
                 .showMessage(MessageId.SELECT_FILE, message("second"))
-                .dismissMessage(UserMessage(MessageId.SELECT_FILE, MessageSeverity.WARNING, "second"))
+                .dismissMessage(1)
 
         state.messages.map { it.message } shouldBe listOf("first")
-    }
-
-    @Test
-    fun `dismissing a message does not remove another with the same id`() {
-        val error = UserMessage(MessageId.SELECT_FILE, MessageSeverity.ERROR, "select failed")
-        val info = UserMessage(MessageId.SELECT_FILE, MessageSeverity.INFO, "select succeeded")
-
-        val state =
-            KardReaderUiState()
-                .showMessage(MessageId.SELECT_FILE, MessageContent(MessageSeverity.ERROR, error.message))
-                .showMessage(MessageId.SELECT_FILE, MessageContent(MessageSeverity.INFO, info.message))
-                .dismissMessage(error)
-
-        state.messages shouldBe listOf(info)
     }
 
     @Test

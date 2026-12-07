@@ -18,9 +18,6 @@ internal class ItsoOperationsAdapter(
 ) : ItsoOperations {
     override fun readShellCmd2() =
         when (selectCmd2Application()) {
-            SelectCmd2ApplicationResult.Error -> {
-                ReadItsoShellResult.Failure
-            }
             SelectCmd2ApplicationResult.NotFound -> {
                 ReadItsoShellResult.NoItsoApplication
             }
@@ -31,9 +28,6 @@ internal class ItsoOperationsAdapter(
 
     override fun readShellCmd7() =
         when (selectCmd7Application()) {
-            SelectCmd7ApplicationResult.Error -> {
-                ReadItsoShellResult.Failure
-            }
             SelectCmd7ApplicationResult.NotFound -> {
                 ReadItsoShellResult.NoItsoApplication
             }
@@ -48,16 +42,13 @@ internal class ItsoOperationsAdapter(
         ) : SelectCmd2ApplicationResult
 
         data object NotFound : SelectCmd2ApplicationResult
-
-        data object Error : SelectCmd2ApplicationResult
     }
 
     private fun selectCmd2Application() =
         readerManager.sendCommand(SELECT_ITSO_SHELL_CMD2).run {
             when {
                 isSuccess -> SelectCmd2ApplicationResult.Found(parseTlv(data))
-                status == StatusWord.FileNotFound -> SelectCmd2ApplicationResult.NotFound
-                else -> SelectCmd2ApplicationResult.Error
+                else -> SelectCmd2ApplicationResult.NotFound
             }
         }
 
@@ -66,7 +57,9 @@ internal class ItsoOperationsAdapter(
             val content: ByteString,
         ) : ReadSectorResult
 
-        data object Error : ReadSectorResult
+        data class Error(
+            val statusWord: StatusWord,
+        ) : ReadSectorResult
     }
 
     private enum class DirectoryCopies {
@@ -85,10 +78,11 @@ internal class ItsoOperationsAdapter(
                 logger.debug { "sh=$content" }
                 val shellEnvironment =
                     parseItsoShellEnvironmentDataGroup(content)
-                        ?: return ReadItsoShellResult.Failure
+                        ?: return ReadItsoShellResult.InvalidShellEnvironment
                 log.logIf(LogItem.ITSO) { line("Shell environment: $shellEnvironment") }
                 if (shellEnvironment.sectorCount < 3) {
-                    return ReadItsoShellResult.Failure
+                    logger.warn { "shell environment sector count (${shellEnvironment.sectorCount}) is less than 3" }
+                    return ReadItsoShellResult.InvalidShellEnvironment
                 }
                 sectors.add(content)
 
@@ -106,7 +100,10 @@ internal class ItsoOperationsAdapter(
                     val sectorContent =
                         when (val sector = readSector(sectorNumber)) {
                             is ReadSectorResult.Sector -> sector.content
-                            ReadSectorResult.Error -> return ReadItsoShellResult.Failure
+                            is ReadSectorResult.Error -> return ReadItsoShellResult.ReadSectorFailed(
+                                sectorNumber,
+                                sector.statusWord,
+                            )
                         }
                     sectors.add(sectorContent)
 
@@ -123,20 +120,22 @@ internal class ItsoOperationsAdapter(
                 }
                 log.logIf(LogItem.ITSO) { line("Directory: $directory") }
 
-                directory?.let { selectedDirectory ->
-                    val ipes = assembleIpeData(shellEnvironment, selectedDirectory, sectors)
+                if (directory == null) {
+                    ReadItsoShellResult.InvalidDirectory
+                } else {
+                    val ipes = assembleIpeData(shellEnvironment, directory, sectors)
                     ipes.forEach {
                         log.logIf(LogItem.ITSO) { line("IPE: $it") }
                     }
                     ReadItsoShellResult.Success(
                         shellEnvironment = shellEnvironment,
-                        directory = selectedDirectory,
+                        directory = directory,
                         ipes = ipes,
                     )
-                } ?: ReadItsoShellResult.Failure
+                }
             }
-            ReadSectorResult.Error -> {
-                ReadItsoShellResult.Failure
+            is ReadSectorResult.Error -> {
+                ReadItsoShellResult.ReadSectorFailed(0, sector0.statusWord)
             }
         }
     }
@@ -152,14 +151,14 @@ internal class ItsoOperationsAdapter(
     private fun readCmd2Sector(sector: Int): ReadSectorResult {
         val path = ByteString(0xDF.toByte(), 0x10, 0x01, sector.toByte())
         val selectPath = APDU.fromComponents(0x00, 0xA4, 0x08, 0x00, path, 0x00)
-        if (readerManager.sendCommand(selectPath).isError) {
-            return ReadSectorResult.Error
+        val selectPathResponse = readerManager.sendCommand(selectPath)
+        if (selectPathResponse.isError) {
+            return ReadSectorResult.Error(selectPathResponse.status)
         }
-        return readerManager.sendCommand(READ_BINARY).run {
-            when {
-                isSuccess -> ReadSectorResult.Sector(data)
-                else -> ReadSectorResult.Error
-            }
+        val readBinaryResponse = readerManager.sendCommand(READ_BINARY)
+        return when {
+            readBinaryResponse.isSuccess -> ReadSectorResult.Sector(readBinaryResponse.data)
+            else -> ReadSectorResult.Error(readBinaryResponse.status)
         }
     }
 
@@ -167,16 +166,13 @@ internal class ItsoOperationsAdapter(
         data object Found : SelectCmd7ApplicationResult
 
         data object NotFound : SelectCmd7ApplicationResult
-
-        data object Error : SelectCmd7ApplicationResult
     }
 
     private fun selectCmd7Application() =
         readerManager.sendCommand(SELECT_ITSO_SHELL_CMD7).run {
             when {
                 isSuccess -> SelectCmd7ApplicationResult.Found
-                status == StatusWord.FileNotFound -> SelectCmd7ApplicationResult.NotFound
-                else -> SelectCmd7ApplicationResult.Error
+                else -> SelectCmd7ApplicationResult.NotFound
             }
         }
 
@@ -187,7 +183,7 @@ internal class ItsoOperationsAdapter(
         val response = readerManager.sendCommand(readSector)
         return when {
             response.isSuccess -> ReadSectorResult.Sector(response.data)
-            else -> ReadSectorResult.Error
+            else -> ReadSectorResult.Error(response.status)
         }
     }
 

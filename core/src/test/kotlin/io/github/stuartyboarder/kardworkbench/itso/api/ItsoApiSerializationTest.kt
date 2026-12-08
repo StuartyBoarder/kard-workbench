@@ -208,7 +208,7 @@ class ItsoApiSerializationTest {
                 iin = "633597",
             )
         private val ipeTyp23 =
-            IpeTyp23(
+            ipeTyp23Fixture(
                 entryIndex = 2,
                 entry = ipeEntry,
                 ipeHeader = IpeHeader(6, 0x3F, 2),

@@ -11,6 +11,8 @@ import io.github.stuartyboarder.kardworkbench.itso.api.Name
 import io.github.stuartyboarder.kardworkbench.itso.api.PaymentMethod
 import io.github.stuartyboarder.kardworkbench.itso.api.Percentage
 import io.github.stuartyboarder.kardworkbench.itso.api.ValueGroupHeader
+import io.github.stuartyboarder.kardworkbench.itso.internal.ItsoDateDecoder.decodeDate
+import io.github.stuartyboarder.kardworkbench.itso.internal.ItsoDateDecoder.decodeDateTime
 import io.github.stuartyboarder.kardworkbench.util.BitReader
 import io.github.stuartyboarder.kardworkbench.util.toHex
 import kotlinx.datetime.LocalDate
@@ -30,9 +32,9 @@ internal fun BitReader.readValueGroupHeader() =
         readBits(4),
     )
 
-internal fun BitReader.readItsoDate(): ItsoDate = ItsoDateDecoder.decodeDate(readBits(14))
+internal fun BitReader.readItsoDate(): ItsoDate = readBits(14).decodeDate()
 
-internal fun BitReader.readItsoDateTime(): ItsoDateTime = ItsoDateDecoder.decodeDateTime(readBits(24))
+internal fun BitReader.readItsoDateTime(): ItsoDateTime = readBits(24).decodeDateTime()
 
 internal fun BitReader.readDateOfBirth(): DateOfBirth? {
     val raw = readBcdDigits(8)

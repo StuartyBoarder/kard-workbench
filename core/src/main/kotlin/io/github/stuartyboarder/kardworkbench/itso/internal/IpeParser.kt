@@ -16,28 +16,27 @@ private val logger = KotlinLogging.logger {}
 // TYP 16, TYP 22 and TYP 23 have typed parsers; every other TYP keeps its raw payload. A typed
 // IPE that cannot be parsed is also returned as unparsed data so callers still see the original
 // bytes.
-internal fun parseIpeData(
+internal fun List<ByteString>.parseIpeData(
     entryIndex: Int,
     entry: ItsoDirectoryEntry.Ipe,
-    payload: List<ByteString>,
 ): IpeData =
     runCatching {
         when (entry.typ) {
             16 -> {
-                parseIpeTyp16(entryIndex, entry, payload.first())
+                first().parseIpeTyp16(entryIndex, entry)
             }
             22 -> {
-                parseIpeTyp22(entryIndex, entry, payload)
+                parseIpeTyp22(entryIndex, entry)
             }
             23 -> {
-                parseIpeTyp23(entryIndex, entry, payload)
+                parseIpeTyp23(entryIndex, entry)
             }
             else -> {
                 logger.warn { "Unknown IPE type: ${entry.typ}" }
                 IpeData.UnparsedIpeData(
                     entryIndex = entryIndex,
                     entry = entry,
-                    payload = payload.first(),
+                    payload = first(),
                     reason = IpeParseFailureReason.UnsupportedTyp,
                 )
             }
@@ -47,18 +46,17 @@ internal fun parseIpeData(
         IpeData.UnparsedIpeData(
             entryIndex = entryIndex,
             entry = entry,
-            payload = payload.first(),
+            payload = first(),
             reason = IpeParseFailureReason.MalformedData,
         )
     }
 
-internal fun parseValueRecordDataGroup(
+internal fun ByteString.parseValueRecordDataGroup(
     entry: ItsoDirectoryEntry.Ipe,
     expectedFormatRevision: Int,
-    payload: ByteString,
 ): ValueRecordDataGroup =
     runCatching {
-        val reader = BitReader(payload)
+        val reader = BitReader(this)
         val header = reader.readValueGroupHeader()
         require(header.formatRevision == expectedFormatRevision) {
             "unsupported VGFormatRevision ${header.formatRevision}"
@@ -67,7 +65,7 @@ internal fun parseValueRecordDataGroup(
         val valueRecords =
             buildList {
                 repeat(bitMap.numValueRecord) {
-                    add(parseValueRecord(entry, reader.readBytes(15)))
+                    add(reader.readBytes(15).parseValueRecord(entry))
                 }
             }
         ValueRecordDataGroup.Parsed(
@@ -76,19 +74,18 @@ internal fun parseValueRecordDataGroup(
         )
     }.getOrElse {
         ValueRecordDataGroup.Unparsed(
-            payload = payload,
+            payload = this,
             reason = ValueRecordParseFailureReason.MalformedData,
         )
     }
 
-internal fun parseValueRecord(
+internal fun ByteString.parseValueRecord(
     entry: ItsoDirectoryEntry.Ipe,
-    data: ByteString,
 ): ValueRecord =
     when (entry.typ) {
-        22 -> parseIpeTyp22ValueRecord(data)
-        23 -> parseIpeTyp23ValueRecord(data)
-        else -> ValueRecord.UnparsedValueRecord(data)
+        22 -> parseIpeTyp22ValueRecord()
+        23 -> parseIpeTyp23ValueRecord()
+        else -> ValueRecord.UnparsedValueRecord(this)
     }
 
 // ITSO TS 1000-2:2025-03, clause 7.2.3, Table 14: every value record begins with the same fields.

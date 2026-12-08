@@ -1,6 +1,6 @@
 package io.github.stuartyboarder.kardworkbench.itso.api
 
-import io.github.stuartyboarder.kardworkbench.itso.internal.ItsoDateDecoder
+import io.github.stuartyboarder.kardworkbench.itso.internal.ItsoDateDecoder.decodeDateTime
 import io.kotest.matchers.shouldBe
 import kotlinx.io.bytestring.hexToByteString
 import org.junit.jupiter.api.Test
@@ -9,7 +9,7 @@ class ParsedValueRecordTest {
     @Test
     fun `exposes the fields common to every parsed value record`() {
         // given
-        val dateTime = ItsoDateDecoder.decodeDateTime(0x333333)
+        val dateTime = 0x333333.decodeDateTime()
         val records: List<ParsedValueRecord> =
             listOf(
                 IpeTyp22ValueRecord(

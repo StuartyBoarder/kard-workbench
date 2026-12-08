@@ -6,19 +6,19 @@ import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp23ValueRecord
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.api.PaymentAmount
 import io.github.stuartyboarder.kardworkbench.itso.api.ValueRecord
+import io.github.stuartyboarder.kardworkbench.itso.internal.ItsoDateDecoder.decodeDateTime
 import io.github.stuartyboarder.kardworkbench.util.BitReader
 import kotlinx.io.bytestring.ByteString
 
-internal fun parseIpeTyp23(
+internal fun List<ByteString>.parseIpeTyp23(
     entryIndex: Int,
     entry: ItsoDirectoryEntry.Ipe,
-    payload: List<ByteString>,
 ): IpeTyp23 {
-    val reader = BitReader(payload.first())
+    val reader = BitReader(first())
 
     val header = reader.readIpeHeader()
     require(header.formatRevision in 1..3) { "unsupported IPEFormatRevision ${header.formatRevision}" }
-    val bitMap = decodeIpeTyp23BitMap(header.bitMap, header.formatRevision)
+    val bitMap = header.bitMap.decodeIpeTyp23BitMap(header.formatRevision)
 
     val removeDate = reader.readBits(8)
     val productRetailer = reader.readBits(16)
@@ -29,7 +29,7 @@ internal fun parseIpeTyp23(
     val issueDate = reader.readItsoDate()
     val validityStartDts =
         if (header.formatRevision == 3) {
-            ItsoDateDecoder.decodeDateTime(reader.readBits(24))
+            reader.readBits(24).decodeDateTime()
         } else {
             null
         }
@@ -103,8 +103,8 @@ internal fun parseIpeTyp23(
 
     val valueRecordDataGroups =
         if (entry.valueGroupPresent) {
-            payload.drop(1).map {
-                parseValueRecordDataGroup(entry, header.formatRevision + 8, it)
+            drop(1).map {
+                it.parseValueRecordDataGroup(entry, header.formatRevision + 8)
             }
         } else {
             null
@@ -144,8 +144,8 @@ internal fun parseIpeTyp23(
     )
 }
 
-internal fun parseIpeTyp23ValueRecord(data: ByteString): ValueRecord {
-    val reader = BitReader(data)
+internal fun ByteString.parseIpeTyp23ValueRecord(): ValueRecord {
+    val reader = BitReader(this)
     val common = reader.readValueRecordCommon()
     val countRemainingRidesJourneys = reader.readByte().toInt() and 0xFF
     val countTransfers = reader.readByte().toInt() and 0xFF
@@ -171,23 +171,22 @@ private data class IpeTyp23BitMap(
     val optionalGroupPresent: Boolean,
 )
 
-private fun decodeIpeTyp23BitMap(
-    raw: Int,
+private fun Int.decodeIpeTyp23BitMap(
     ifr: Int,
 ) = IpeTyp23BitMap(
-    iinPresent = raw and 0x01 != 0,
-    destination1Present = raw and 0x02 != 0,
+    iinPresent = this and 0x01 != 0,
+    destination1Present = this and 0x02 != 0,
     origin1Present =
         if (ifr == 1) {
-            raw and 0x04 != 0
+            this and 0x04 != 0
         } else {
-            raw and 0x02 != 0
+            this and 0x02 != 0
         },
     routeCodePresent =
         if (ifr == 1) {
             false
         } else {
-            raw and 0x02 != 0
+            this and 0x02 != 0
         },
-    optionalGroupPresent = raw and 0x08 != 0,
+    optionalGroupPresent = this and 0x08 != 0,
 )

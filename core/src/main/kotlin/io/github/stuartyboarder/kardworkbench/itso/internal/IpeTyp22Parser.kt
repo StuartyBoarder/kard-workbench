@@ -16,21 +16,20 @@ import io.github.stuartyboarder.kardworkbench.itso.api.ValueRecord
 import io.github.stuartyboarder.kardworkbench.util.BitReader
 import kotlinx.io.bytestring.ByteString
 
-internal fun parseIpeTyp22(
+internal fun List<ByteString>.parseIpeTyp22(
     entryIndex: Int,
     entry: ItsoDirectoryEntry.Ipe,
-    payload: List<ByteString>,
 ): IpeTyp22 {
-    val reader = BitReader(payload.first())
+    val reader = BitReader(first())
 
     val header = reader.readIpeHeader()
     require(header.formatRevision in 1..3) { "unsupported IPEFormatRevision ${header.formatRevision}" }
-    val bitMap = decodeIpeTyp22BitMap(header.bitMap, header.formatRevision)
+    val bitMap = header.bitMap.decodeIpeTyp22BitMap(header.formatRevision)
     val ifr = header.formatRevision
 
     val removeDate = reader.readBits(8)
     val productRetailer = reader.readBits(16)
-    val typ22Flags = decodeIpeTyp22Flags(reader.readBits(16), ifr)
+    val typ22Flags = reader.readBits(16).decodeIpeTyp22Flags(ifr)
     reader.readBits(2) // RFU
     val passbackTimeMinutes = reader.readBits(6)
     val issueDate = reader.readItsoDate()
@@ -125,8 +124,8 @@ internal fun parseIpeTyp22(
 
     val valueRecordDataGroups =
         if (entry.valueGroupPresent) {
-            payload.drop(1).map {
-                parseValueRecordDataGroup(entry, ifr + 8, it)
+            drop(1).map {
+                it.parseValueRecordDataGroup(entry, ifr + 8)
             }
         } else {
             null
@@ -167,11 +166,11 @@ internal fun parseIpeTyp22(
     )
 }
 
-internal fun parseIpeTyp22ValueRecord(data: ByteString): ValueRecord {
-    val reader = BitReader(data)
+internal fun ByteString.parseIpeTyp22ValueRecord(): ValueRecord {
+    val reader = BitReader(this)
     val common = reader.readValueRecordCommon()
     val numberRemainingPasses = reader.readBits(6)
-    val typ22ValueFlags = decodeIpeTyp22ValueFlags(reader.readBits(6))
+    val typ22ValueFlags = reader.readBits(6).decodeIpeTyp22ValueFlags()
     val expiryDateSp = reader.readItsoDate()
     val expiryDateCurrent = reader.readItsoDate()
 
@@ -198,44 +197,42 @@ private data class IpeTyp22BitMap(
     val cpiccPresent: Boolean,
 )
 
-private fun decodeIpeTyp22BitMap(
-    raw: Int,
+private fun Int.decodeIpeTyp22BitMap(
     ifr: Int,
 ): IpeTyp22BitMap {
-    require(raw and 0x20 == 0) { "unsupported IPEBitMap ${raw.toString(16).uppercase()}" }
+    require(this and 0x20 == 0) { "unsupported IPEBitMap ${toString(16).uppercase()}" }
     return IpeTyp22BitMap(
-        iinPresent = raw and 0x01 != 0,
-        routeCodePresent = ifr != 1 && raw and 0x02 != 0,
-        validAtOrFromPresent = raw and 0x02 != 0,
-        validToPresent = raw and (if (ifr == 1) 0x04 else 0x02) != 0,
-        passDurationPresent = raw and 0x08 != 0,
-        identityDocumentPresent = ifr == 3 && raw and 0x04 != 0,
-        cpiccPresent = raw and 0x10 != 0,
+        iinPresent = this and 0x01 != 0,
+        routeCodePresent = ifr != 1 && this and 0x02 != 0,
+        validAtOrFromPresent = this and 0x02 != 0,
+        validToPresent = this and (if (ifr == 1) 0x04 else 0x02) != 0,
+        passDurationPresent = this and 0x08 != 0,
+        identityDocumentPresent = ifr == 3 && this and 0x04 != 0,
+        cpiccPresent = this and 0x10 != 0,
     )
 }
 
-private fun decodeIpeTyp22Flags(
-    raw: Int,
+private fun Int.decodeIpeTyp22Flags(
     ifr: Int,
 ) = IpeTyp22Flags(
-    raw = raw,
-    transferable = raw and 0x0001 != 0,
-    printTicket = raw and 0x0020 != 0,
-    printReceipt = raw and 0x0040 != 0,
-    treatmentOfExpiredSp = if (ifr == 3) raw and 0x0080 != 0 else null,
-    offPeakOnly = raw and 0x0100 != 0,
-    validAmWeekdays = raw and 0x0200 != 0,
-    validPmWeekdays = raw and 0x0400 != 0,
-    validAmSaturdays = raw and 0x0800 != 0,
-    validPmSaturdays = raw and 0x1000 != 0,
-    validAmSundays = raw and 0x2000 != 0,
-    validPmSundays = raw and 0x4000 != 0,
-    validPublicHoliday = raw and 0x8000 != 0,
+    raw = this,
+    transferable = this and 0x0001 != 0,
+    printTicket = this and 0x0020 != 0,
+    printReceipt = this and 0x0040 != 0,
+    treatmentOfExpiredSp = if (ifr == 3) this and 0x0080 != 0 else null,
+    offPeakOnly = this and 0x0100 != 0,
+    validAmWeekdays = this and 0x0200 != 0,
+    validPmWeekdays = this and 0x0400 != 0,
+    validAmSaturdays = this and 0x0800 != 0,
+    validPmSaturdays = this and 0x1000 != 0,
+    validAmSundays = this and 0x2000 != 0,
+    validPmSundays = this and 0x4000 != 0,
+    validPublicHoliday = this and 0x8000 != 0,
 )
 
-private fun decodeIpeTyp22ValueFlags(raw: Int) =
+private fun Int.decodeIpeTyp22ValueFlags() =
     IpeTyp22ValueFlags(
-        raw = raw,
-        autoRenewEnabled = raw and 0x01 != 0,
-        storedTicketsEnabled = raw and 0x02 != 0,
+        raw = this,
+        autoRenewEnabled = this and 0x01 != 0,
+        storedTicketsEnabled = this and 0x02 != 0,
     )

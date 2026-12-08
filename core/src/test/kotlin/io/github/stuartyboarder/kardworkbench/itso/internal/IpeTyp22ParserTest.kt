@@ -16,6 +16,8 @@ import io.github.stuartyboarder.kardworkbench.itso.api.PaymentMethod
 import io.github.stuartyboarder.kardworkbench.itso.api.Percentage
 import io.github.stuartyboarder.kardworkbench.itso.api.ValueRecordDataGroup
 import io.github.stuartyboarder.kardworkbench.itso.api.ValueRecordParseFailureReason
+import io.github.stuartyboarder.kardworkbench.itso.internal.ItsoDateDecoder.decodeDate
+import io.github.stuartyboarder.kardworkbench.itso.internal.ItsoDateDecoder.decodeDateTime
 import io.kotest.assertions.assertSoftly
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.nulls.shouldBeNull
@@ -29,15 +31,14 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
 private fun parseTyp22(payload: ByteString) =
-    parseIpeTyp22(entryIndex = 1, entry = ipeDirEntry(typ = 22), payload = listOf(payload))
+    listOf(payload).parseIpeTyp22(entryIndex = 1, entry = ipeDirEntry(typ = 22))
 
 private fun parseTyp22WithValueGroups(
     ipe: ByteString,
     valueGroups: List<ByteString>,
-) = parseIpeTyp22(
+) = (listOf(ipe) + valueGroups).parseIpeTyp22(
     entryIndex = 1,
     entry = ipeDirEntry(typ = 22, valueGroupPresent = true),
-    payload = listOf(ipe) + valueGroups,
 )
 
 private fun valueRecordDataGroup(
@@ -533,22 +534,22 @@ class IpeTyp22ParserTest {
             val valueRecord = typ22ValueRecord()
 
             // when
-            val result = parseIpeTyp22ValueRecord(valueRecord)
+            val result = valueRecord.parseIpeTyp22ValueRecord()
 
             // then
             result.shouldBeTypeOf<IpeTyp22ValueRecord>()
             assertSoftly(result) {
                 transactionType shouldBe 0x1
                 transactionSequenceNumber shouldBe 0x222
-                dateTimeStamp shouldBe ItsoDateDecoder.decodeDateTime(0x333333)
+                dateTimeStamp shouldBe 0x333333.decodeDateTime()
                 isamIdModifier shouldBe "44444444".hexToByteString()
                 actionSequenceNumber shouldBe 0x55
                 numberRemainingPasses shouldBe 0x15
                 typ22ValueFlags.raw shouldBe 0x03
                 typ22ValueFlags.autoRenewEnabled shouldBe true
                 typ22ValueFlags.storedTicketsEnabled shouldBe true
-                expiryDateSp shouldBe ItsoDateDecoder.decodeDate(1000)
-                expiryDateCurrent shouldBe ItsoDateDecoder.decodeDate(2000)
+                expiryDateSp shouldBe 1000.decodeDate()
+                expiryDateCurrent shouldBe 2000.decodeDate()
             }
         }
     }
@@ -667,10 +668,9 @@ class IpeTyp22ParserTest {
 
         // when
         val result =
-            parseIpeData(
+            listOf(payload).parseIpeData(
                 entryIndex = 1,
                 entry = ipeDirEntry(typ = 22),
-                payload = listOf(payload),
             )
 
         // then
@@ -686,10 +686,9 @@ class IpeTyp22ParserTest {
 
         // when
         val result =
-            parseIpeData(
+            listOf(payload).parseIpeData(
                 entryIndex = 1,
                 entry = ipeDirEntry(typ = 22),
-                payload = listOf(payload),
             )
 
         // then

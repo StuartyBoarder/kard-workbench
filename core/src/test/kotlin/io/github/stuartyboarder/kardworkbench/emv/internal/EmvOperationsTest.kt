@@ -1,5 +1,6 @@
 package io.github.stuartyboarder.kardworkbench.emv.internal
 
+import io.github.stuartyboarder.kardworkbench.api.LogItem
 import io.github.stuartyboarder.kardworkbench.emv.api.ReadEmvCardResult
 import io.github.stuartyboarder.kardworkbench.internal.CardLogAdapter
 import io.github.stuartyboarder.kardworkbench.internal.KardReaderLogFake
@@ -18,22 +19,7 @@ class EmvOperationsTest {
     @Test
     fun `fake scripts a complete contactless card read`() {
         // given
-        val fake =
-            ReaderManagerFake(
-                rawCommands =
-                    mapOf(
-                        "00A404000E325041592E5359532E444446303100" to
-                            "6F23840E325041592E5359532E4444463031A511BF0C0E610C4F07A00000000310108701019000",
-                        "00A4040007A000000003101000" to
-                            "6F1D8407A0000000031010A512500A564953412044454249549F38039F66029000",
-                        "80A80000048302278000" to
-                            "770E82022000940808010100100102019000",
-                        "00B2010C00" to
-                            "700F570D4111111111111111D2512101FF9000",
-                        "00B2011400" to
-                            "701B5F200F43415244484F4C4445522F544553545F24032912315F25032401019000",
-                    ),
-            )
+        val fake = visaReaderManager()
         val log = CardLogAdapter()
         val lines = mutableListOf<String>()
         log.setSink { lines.add(it) }
@@ -46,6 +32,43 @@ class EmvOperationsTest {
         result.card.shouldNotBeNull()
         lines shouldContainInOrder listOf("PAN: 4111111111111111", "Type: VISA")
         fake.sentCommands shouldContain "80A80000048302278000"
+    }
+
+    @Test
+    fun `logs EMV results when the EMV log item is enabled`() {
+        // given
+        val log = CardLogAdapter()
+        val lines = mutableListOf<String>()
+        log.setSink { lines.add(it) }
+        log.setEnabled(LogItem.EMV, true)
+
+        // when
+        val result = EmvOperationsAdapter(log, visaReaderManager()).readCard()
+
+        // then
+        result.shouldBeTypeOf<ReadEmvCardResult.Success>()
+        lines shouldContainInOrder listOf("PAN: 4111111111111111", "Type: VISA")
+    }
+
+    @Test
+    fun `suppresses EMV results when the EMV log item is disabled`() {
+        // given
+        val log = CardLogAdapter()
+        val lines = mutableListOf<String>()
+        log.setSink { lines.add(it) }
+        log.setEnabled(LogItem.EMV, false)
+
+        // when
+        val result = EmvOperationsAdapter(log, visaReaderManager()).readCard()
+
+        // then
+        result.shouldBeTypeOf<ReadEmvCardResult.Success>()
+        result.card.shouldNotBeNull()
+        val emvLines =
+            lines.filter {
+                it.startsWith("PAN: ") || it.startsWith("Type: ")
+            }
+        emvLines.shouldBeEmpty()
     }
 
     @Test
@@ -75,6 +98,23 @@ class EmvOperationsTest {
         result shouldBe ReadEmvCardResult.Failure("boom")
         log.lines.shouldBeEmpty()
     }
+
+    private fun visaReaderManager(): ReaderManagerFake =
+        ReaderManagerFake(
+            rawCommands =
+                mapOf(
+                    "00A404000E325041592E5359532E444446303100" to
+                        "6F23840E325041592E5359532E4444463031A511BF0C0E610C4F07A00000000310108701019000",
+                    "00A4040007A000000003101000" to
+                        "6F1D8407A0000000031010A512500A564953412044454249549F38039F66029000",
+                    "80A80000048302278000" to
+                        "770E82022000940808010100100102019000",
+                    "00B2010C00" to
+                        "700F570D4111111111111111D2512101FF9000",
+                    "00B2011400" to
+                        "701B5F200F43415244484F4C4445522F544553545F24032912315F25032401019000",
+                ),
+        )
 
     private fun failingReaderManager(exception: Exception): ReaderManager =
         object : ReaderManager by ReaderManagerFake() {

@@ -2,6 +2,7 @@ package io.github.stuartyboarder.kardworkbench.emv.internal
 
 import com.github.devnied.emvnfccard.parser.EmvTemplate
 import io.github.stuartyboarder.kardworkbench.api.CardLog
+import io.github.stuartyboarder.kardworkbench.api.LogItem
 import io.github.stuartyboarder.kardworkbench.emv.api.EmvOperations
 import io.github.stuartyboarder.kardworkbench.emv.api.ReadEmvCardResult
 import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManager
@@ -31,7 +32,7 @@ internal class EmvOperationsAdapter(
             val start = System.currentTimeMillis()
             val emvCard = template.readEmvCard()
             val end = System.currentTimeMillis()
-            log.log {
+            log.logIf(LogItem.EMV) {
                 line("PAN: ${emvCard.cardNumber}")
                 line("Type: ${emvCard.type}")
                 line("Read time: ${end - start}ms")

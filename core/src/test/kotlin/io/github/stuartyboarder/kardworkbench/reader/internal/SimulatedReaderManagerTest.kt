@@ -86,7 +86,8 @@ internal class SimulatedReaderManagerTest {
         readerManager.sendCommand(selectCmd2Path("0106"))
         val directoryData = readerManager.sendCommand(readBinary8100()).data
 
-        directoryData.parseDirectoryDataGroup(simulatedShellEnvironment())
+        directoryData
+            .parseDirectoryDataGroup(simulatedShellEnvironment())
             .shouldNotBeNull()
             .entries
             .filterIsInstance<DirectoryEntry.Ipe>() shouldBe EXPECTED_IPE_ENTRIES
@@ -98,7 +99,8 @@ internal class SimulatedReaderManagerTest {
         readerManager.sendCommand(selectCmd7())
         val directoryData = readerManager.sendCommand(readCmd7Sector(7)).data
 
-        directoryData.parseDirectoryDataGroup(simulatedShellEnvironment())
+        directoryData
+            .parseDirectoryDataGroup(simulatedShellEnvironment())
             .shouldNotBeNull()
             .entries
             .filterIsInstance<DirectoryEntry.Ipe>() shouldBe EXPECTED_IPE_ENTRIES

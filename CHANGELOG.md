@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.4.0](https://github.com/StuartyBoarder/kard-workbench/compare/v1.3.0...v1.4.0) (2026-12-08)
+
+
+### Features
+
+* **itso:** expose TYP 23 value records newest first ([#93](https://github.com/StuartyBoarder/kard-workbench/issues/93)) ([76f47f8](https://github.com/StuartyBoarder/kard-workbench/commit/76f47f82459ffeca1424203061c65218ebfd4d09))
+* **itso:** implement typ2 ipe parsing ([#95](https://github.com/StuartyBoarder/kard-workbench/issues/95)) ([dff3d9d](https://github.com/StuartyBoarder/kard-workbench/commit/dff3d9dc4ffe005768664bd28ca290b912964d0c))
+* **itso:** Implement typ22 ipe parsing ([#94](https://github.com/StuartyBoarder/kard-workbench/issues/94)) ([b88d992](https://github.com/StuartyBoarder/kard-workbench/commit/b88d992537b53731ffbed2672ea64a62acc06c20))
+
+
+### Bug Fixes
+
+* **emv:** make EMV logging conditional ([#96](https://github.com/StuartyBoarder/kard-workbench/issues/96)) ([fdd05b3](https://github.com/StuartyBoarder/kard-workbench/commit/fdd05b3b306510b954b5751d2a4d568318bdb0d4))
+* **itso:** fix simulated itso data ([#97](https://github.com/StuartyBoarder/kard-workbench/issues/97)) ([c441b6e](https://github.com/StuartyBoarder/kard-workbench/commit/c441b6e5cdf5b59a40ab6a79c70ee52a16e31c36))
+* **itso:** log ITSO read failures ([#90](https://github.com/StuartyBoarder/kard-workbench/issues/90)) ([c9477b8](https://github.com/StuartyBoarder/kard-workbench/commit/c9477b89864a3f04d4d67931aea00e6437476146))
+
 ## [1.3.0](https://github.com/StuartyBoarder/kard-workbench/compare/v1.2.0...v1.3.0) (2026-12-07)
 
 

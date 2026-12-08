@@ -197,9 +197,7 @@ private data class IpeTyp22BitMap(
     val cpiccPresent: Boolean,
 )
 
-private fun Int.decodeIpeTyp22BitMap(
-    ifr: Int,
-): IpeTyp22BitMap {
+private fun Int.decodeIpeTyp22BitMap(ifr: Int): IpeTyp22BitMap {
     require(this and 0x20 == 0) { "unsupported IPEBitMap ${toString(16).uppercase()}" }
     return IpeTyp22BitMap(
         iinPresent = this and 0x01 != 0,
@@ -212,23 +210,22 @@ private fun Int.decodeIpeTyp22BitMap(
     )
 }
 
-private fun Int.decodeIpeTyp22Flags(
-    ifr: Int,
-) = IpeTyp22Flags(
-    raw = this,
-    transferable = this and 0x0001 != 0,
-    printTicket = this and 0x0020 != 0,
-    printReceipt = this and 0x0040 != 0,
-    treatmentOfExpiredSp = if (ifr == 3) this and 0x0080 != 0 else null,
-    offPeakOnly = this and 0x0100 != 0,
-    validAmWeekdays = this and 0x0200 != 0,
-    validPmWeekdays = this and 0x0400 != 0,
-    validAmSaturdays = this and 0x0800 != 0,
-    validPmSaturdays = this and 0x1000 != 0,
-    validAmSundays = this and 0x2000 != 0,
-    validPmSundays = this and 0x4000 != 0,
-    validPublicHoliday = this and 0x8000 != 0,
-)
+private fun Int.decodeIpeTyp22Flags(ifr: Int) =
+    IpeTyp22Flags(
+        raw = this,
+        transferable = this and 0x0001 != 0,
+        printTicket = this and 0x0020 != 0,
+        printReceipt = this and 0x0040 != 0,
+        treatmentOfExpiredSp = if (ifr == 3) this and 0x0080 != 0 else null,
+        offPeakOnly = this and 0x0100 != 0,
+        validAmWeekdays = this and 0x0200 != 0,
+        validPmWeekdays = this and 0x0400 != 0,
+        validAmSaturdays = this and 0x0800 != 0,
+        validPmSaturdays = this and 0x1000 != 0,
+        validAmSundays = this and 0x2000 != 0,
+        validPmSundays = this and 0x4000 != 0,
+        validPublicHoliday = this and 0x8000 != 0,
+    )
 
 private fun Int.decodeIpeTyp22ValueFlags() =
     IpeTyp22ValueFlags(

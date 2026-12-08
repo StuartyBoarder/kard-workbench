@@ -79,9 +79,7 @@ internal fun ByteString.parseValueRecordDataGroup(
         )
     }
 
-internal fun ByteString.parseValueRecord(
-    entry: ItsoDirectoryEntry.Ipe,
-): ValueRecord =
+internal fun ByteString.parseValueRecord(entry: ItsoDirectoryEntry.Ipe): ValueRecord =
     when (entry.typ) {
         22 -> parseIpeTyp22ValueRecord()
         23 -> parseIpeTyp23ValueRecord()

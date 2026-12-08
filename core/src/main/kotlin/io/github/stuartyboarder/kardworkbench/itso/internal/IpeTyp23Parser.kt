@@ -171,22 +171,21 @@ private data class IpeTyp23BitMap(
     val optionalGroupPresent: Boolean,
 )
 
-private fun Int.decodeIpeTyp23BitMap(
-    ifr: Int,
-) = IpeTyp23BitMap(
-    iinPresent = this and 0x01 != 0,
-    destination1Present = this and 0x02 != 0,
-    origin1Present =
-        if (ifr == 1) {
-            this and 0x04 != 0
-        } else {
-            this and 0x02 != 0
-        },
-    routeCodePresent =
-        if (ifr == 1) {
-            false
-        } else {
-            this and 0x02 != 0
-        },
-    optionalGroupPresent = this and 0x08 != 0,
-)
+private fun Int.decodeIpeTyp23BitMap(ifr: Int) =
+    IpeTyp23BitMap(
+        iinPresent = this and 0x01 != 0,
+        destination1Present = this and 0x02 != 0,
+        origin1Present =
+            if (ifr == 1) {
+                this and 0x04 != 0
+            } else {
+                this and 0x02 != 0
+            },
+        routeCodePresent =
+            if (ifr == 1) {
+                false
+            } else {
+                this and 0x02 != 0
+            },
+        optionalGroupPresent = this and 0x08 != 0,
+    )

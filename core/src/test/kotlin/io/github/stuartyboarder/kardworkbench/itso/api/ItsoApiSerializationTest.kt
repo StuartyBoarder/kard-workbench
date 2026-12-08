@@ -319,6 +319,55 @@ class ItsoApiSerializationTest {
                 iin = "633597",
                 valueRecordDataGroups = listOf(typ22ValueRecordDataGroup),
             )
+        private val typ2Flags =
+            IpeTyp2Flags(
+                raw = 0x60,
+                printTicket = true,
+                printReceipt = true,
+            )
+        private val typ2ValueFlags =
+            IpeTyp2ValueFlags(
+                raw = 0x05,
+                autoTopUp = true,
+                ipePriorityOverride = false,
+                autoTopUpInternal = true,
+            )
+        private val typ2ValueRecord =
+            IpeTyp2ValueRecord(
+                transactionType = 1,
+                transactionSequenceNumber = 2,
+                dateTimeStamp = dateTime,
+                isamIdModifier = "01020304".hexToByteString(),
+                actionSequenceNumber = 3,
+                value = -200,
+                valueCurrency = currency,
+                countJourneyLegs = 2,
+                cumulativeFare = 450,
+                typ2ValueFlags = typ2ValueFlags,
+            )
+        private val ipeTyp2 =
+            IpeTyp2(
+                entryIndex = 5,
+                entry = ipeEntry,
+                ipeHeader = IpeHeader(7, 0x01, 1),
+                removeDate = 0xFF,
+                productRetailer = 1234,
+                typ2Flags = typ2Flags,
+                threshold = 500,
+                topUpAmount = 1000,
+                maxValue2 = 5000,
+                maximumNegativeAmount = 250,
+                deposit = paymentAmount,
+                startDateAutoTopUp = date,
+                iin = "633597",
+                valueRecordDataGroups =
+                    listOf(
+                        ValueRecordDataGroup.Parsed(
+                            header = ValueGroupHeader(5, 0x3E, 9),
+                            valueRecords = listOf(typ2ValueRecord),
+                        ),
+                    ),
+            )
         private val unparsedIpe =
             IpeData.UnparsedIpeData(
                 entryIndex = 3,
@@ -337,7 +386,7 @@ class ItsoApiSerializationTest {
             ReadItsoShellResult.Success(
                 shellEnvironment = shellEnvironment,
                 directory = directory,
-                ipes = listOf(ipeTyp16, ipeTyp23, ipeTyp22, unparsedIpe, failedIpe),
+                ipes = listOf(ipeTyp16, ipeTyp23, ipeTyp22, ipeTyp2, unparsedIpe, failedIpe),
             )
 
         @JvmStatic
@@ -413,6 +462,11 @@ class ItsoApiSerializationTest {
                 Arguments.of("IpeTyp16IdFlags", ipeTyp16.idFlags, serializer<IpeTyp16IdFlags>()),
                 Arguments.of("IpeTyp23", ipeTyp23, serializer<IpeTyp23>()),
                 Arguments.of("IpeTyp22", ipeTyp22, serializer<IpeTyp22>()),
+                Arguments.of("IpeTyp2", ipeTyp2, serializer<IpeTyp2>()),
+                Arguments.of("IpeTyp2 as IpeData", ipeTyp2, serializer<IpeData>()),
+                Arguments.of("IpeTyp2Flags", typ2Flags, serializer<IpeTyp2Flags>()),
+                Arguments.of("IpeTyp2ValueFlags", typ2ValueFlags, serializer<IpeTyp2ValueFlags>()),
+                Arguments.of("IpeTyp2ValueRecord", typ2ValueRecord, serializer<ValueRecord>()),
                 Arguments.of("ReadItsoShellResult.Success", success, serializer<ReadItsoShellResult.Success>()),
             )
     }

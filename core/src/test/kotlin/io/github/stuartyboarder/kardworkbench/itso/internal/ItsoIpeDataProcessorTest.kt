@@ -5,6 +5,7 @@ import io.github.stuartyboarder.kardworkbench.itso.api.IpeData
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeFailureReason
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeParseFailureReason
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp16
+import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp2
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp22
 import io.github.stuartyboarder.kardworkbench.itso.api.Isrn
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDate
@@ -289,6 +290,29 @@ class ItsoIpeDataProcessorTest {
             ipeHeader.formatRevision shouldBe 1
             typ22Flags.transferable shouldBe true
             productRetailer shouldBe 0x1234
+        }
+    }
+
+    @Test
+    fun `parses a typ 2 ipe while assembling the data`() {
+        // given
+        val payload = typ2Payload(flags = 0x20)
+        val shell = shellEnvironment(sectorSize = payload.size)
+        val directory = directory(listOf(typ2IpeEntry()), listOf(1, 2, 3))
+        val sectors = sectors(shell, 1 to payload)
+
+        // when
+        val result = assembleIpeData(shell, directory, sectors)
+
+        // then
+        val parsed = result.single().shouldBeTypeOf<IpeTyp2>()
+        assertSoftly(parsed) {
+            entryIndex shouldBe 0
+            entry.typ shouldBe 2
+            ipeHeader.formatRevision shouldBe 1
+            typ2Flags.printTicket shouldBe true
+            productRetailer shouldBe TYP2_PRODUCT_RETAILER
+            threshold shouldBe TYP2_THRESHOLD
         }
     }
 

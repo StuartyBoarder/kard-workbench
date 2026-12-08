@@ -21,10 +21,10 @@ internal class TransitTerminal : ITerminal {
                     byteArrayOf(0x27, 0x80.toByte(), 0x40, 0x00)
                 }
                 EmvTags.TERMINAL_COUNTRY_CODE -> {
-                    numericValue(countryCode.numeric, length)
+                    countryCode.numeric.numericValue(length)
                 }
                 EmvTags.TRANSACTION_CURRENCY_CODE -> {
-                    numericValue(CurrencyEnum.find(countryCode, CurrencyEnum.GBP).isoCodeNumeric, length)
+                    CurrencyEnum.find(countryCode, CurrencyEnum.GBP).isoCodeNumeric.numericValue(length)
                 }
                 EmvTags.TRANSACTION_DATE -> {
                     BytesUtils.fromString(SimpleDateFormat("yyMMdd").format(Date()))
@@ -42,21 +42,19 @@ internal class TransitTerminal : ITerminal {
                     ByteArray(0)
                 }
             }
-        return rightAlign(value, length)
+        return value.rightAlign(length)
     }
 
-    private fun numericValue(
-        number: Int,
+    private fun Int.numericValue(
         length: Int,
-    ): ByteArray = BytesUtils.fromString(number.toString().padStart(length * 2, '0'))
+    ): ByteArray = BytesUtils.fromString(this.toString().padStart(length * 2, '0'))
 
-    private fun rightAlign(
-        value: ByteArray,
+    private fun ByteArray.rightAlign(
         length: Int,
     ): ByteArray =
         ByteArray(length).also { result ->
-            val size = minOf(value.size, length)
-            value.copyInto(result, destinationOffset = length - size, endIndex = size)
+            val size = minOf(size, length)
+            copyInto(result, destinationOffset = length - size, endIndex = size)
         }
 
     companion object {

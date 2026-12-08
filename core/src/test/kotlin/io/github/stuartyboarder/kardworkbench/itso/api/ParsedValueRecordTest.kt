@@ -1,6 +1,6 @@
 package io.github.stuartyboarder.kardworkbench.itso.api
 
-import io.github.stuartyboarder.kardworkbench.itso.internal.ItsoDateDecoder.decodeDateTime
+import io.github.stuartyboarder.kardworkbench.itso.internal.DateDecoder.decodeDateTime
 import io.kotest.matchers.shouldBe
 import kotlinx.io.bytestring.hexToByteString
 import org.junit.jupiter.api.Test

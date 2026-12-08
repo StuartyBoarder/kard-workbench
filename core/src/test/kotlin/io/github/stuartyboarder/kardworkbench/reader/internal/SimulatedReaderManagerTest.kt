@@ -2,10 +2,10 @@ package io.github.stuartyboarder.kardworkbench.reader.internal
 
 import io.github.stuartyboarder.kardworkbench.api.types.CardConnectionResult
 import io.github.stuartyboarder.kardworkbench.api.types.StatusWord
+import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDate
-import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
-import io.github.stuartyboarder.kardworkbench.itso.internal.parseItsoDirectoryDataGroup
-import io.github.stuartyboarder.kardworkbench.itso.internal.parseItsoShellEnvironmentDataGroup
+import io.github.stuartyboarder.kardworkbench.itso.internal.parseDirectoryDataGroup
+import io.github.stuartyboarder.kardworkbench.itso.internal.parseShellEnvironmentDataGroup
 import io.github.stuartyboarder.kardworkbench.util.toHex
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -45,7 +45,7 @@ internal class SimulatedReaderManagerTest {
         val firstData = readerManager.sendCommand(readBinary8100()).data
 
         // then
-        val shellEnvironment = parseItsoShellEnvironmentDataGroup(firstData).shouldNotBeNull()
+        val shellEnvironment = firstData.parseShellEnvironmentDataGroup().shouldNotBeNull()
         shellEnvironment.sectorSize shouldBe 36
         shellEnvironment.sectorCount shouldBe 8
     }
@@ -75,7 +75,7 @@ internal class SimulatedReaderManagerTest {
         val firstData = readerManager.sendCommand(readCmd7Sector(0)).data
 
         // then
-        val shellEnvironment = parseItsoShellEnvironmentDataGroup(firstData).shouldNotBeNull()
+        val shellEnvironment = firstData.parseShellEnvironmentDataGroup().shouldNotBeNull()
         shellEnvironment.sectorSize shouldBe 36
         shellEnvironment.sectorCount shouldBe 8
     }
@@ -86,10 +86,10 @@ internal class SimulatedReaderManagerTest {
         readerManager.sendCommand(selectCmd2Path("0106"))
         val directoryData = readerManager.sendCommand(readBinary8100()).data
 
-        parseItsoDirectoryDataGroup(directoryData, simulatedShellEnvironment())
+        directoryData.parseDirectoryDataGroup(simulatedShellEnvironment())
             .shouldNotBeNull()
             .entries
-            .filterIsInstance<ItsoDirectoryEntry.Ipe>() shouldBe EXPECTED_IPE_ENTRIES
+            .filterIsInstance<DirectoryEntry.Ipe>() shouldBe EXPECTED_IPE_ENTRIES
     }
 
     @Test
@@ -98,10 +98,10 @@ internal class SimulatedReaderManagerTest {
         readerManager.sendCommand(selectCmd7())
         val directoryData = readerManager.sendCommand(readCmd7Sector(7)).data
 
-        parseItsoDirectoryDataGroup(directoryData, simulatedShellEnvironment())
+        directoryData.parseDirectoryDataGroup(simulatedShellEnvironment())
             .shouldNotBeNull()
             .entries
-            .filterIsInstance<ItsoDirectoryEntry.Ipe>() shouldBe EXPECTED_IPE_ENTRIES
+            .filterIsInstance<DirectoryEntry.Ipe>() shouldBe EXPECTED_IPE_ENTRIES
     }
 
     @Test
@@ -285,7 +285,7 @@ internal class SimulatedReaderManagerTest {
 
         private val EXPECTED_IPE_ENTRIES =
             listOf(
-                ItsoDirectoryEntry.Ipe(
+                DirectoryEntry.Ipe(
                     oidExtensionFlag = false,
                     oid = 0x123,
                     typ = 2,
@@ -295,7 +295,7 @@ internal class SimulatedReaderManagerTest {
                     expiryDate =
                         ItsoDate.Valid(date = LocalDate(2018, 11, 21), rawBits = 0x1F3A),
                 ),
-                ItsoDirectoryEntry.Ipe(
+                DirectoryEntry.Ipe(
                     oidExtensionFlag = false,
                     oid = 0x234,
                     typ = 3,
@@ -305,7 +305,7 @@ internal class SimulatedReaderManagerTest {
                     expiryDate =
                         ItsoDate.Valid(date = LocalDate(2027, 5, 8), rawBits = 0x2B4C),
                 ),
-                ItsoDirectoryEntry.Ipe(
+                DirectoryEntry.Ipe(
                     oidExtensionFlag = false,
                     oid = 0x345,
                     typ = 4,
@@ -329,7 +329,7 @@ internal class SimulatedReaderManagerTest {
                 .hexToByteString()
 
         private fun simulatedShellEnvironment() =
-            parseItsoShellEnvironmentDataGroup(CMD2_SHELL_ENVIRONMENT).shouldNotBeNull()
+            CMD2_SHELL_ENVIRONMENT.parseShellEnvironmentDataGroup().shouldNotBeNull()
 
         private fun ipeSector(
             startByte: Int,

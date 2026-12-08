@@ -1,5 +1,6 @@
 package io.github.stuartyboarder.kardworkbench.itso.internal
 
+import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryInstanceId
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeData
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeFailureReason
@@ -10,9 +11,8 @@ import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp22
 import io.github.stuartyboarder.kardworkbench.itso.api.Isrn
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDate
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDateTime
-import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryDataGroup
-import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
-import io.github.stuartyboarder.kardworkbench.itso.api.ItsoShellEnvironmentDataGroup
+import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryDataGroup
+import io.github.stuartyboarder.kardworkbench.itso.api.ShellEnvironmentDataGroup
 import io.kotest.assertions.assertSoftly
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -24,7 +24,7 @@ import kotlinx.io.bytestring.ByteString
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
-class ItsoIpeDataProcessorTest {
+class IpeDataProcessorTest {
     @Test
     fun `assembles a single-sector ipe payload`() {
         // given
@@ -33,7 +33,7 @@ class ItsoIpeDataProcessorTest {
         val sectors = sectors(shell, 1 to ipeBytes(32))
 
         // when
-        val result = assembleIpeData(shell, directory, sectors)
+        val result = sectors.assembleIpeData(shell, directory)
 
         // then
         result shouldContainExactly
@@ -61,7 +61,7 @@ class ItsoIpeDataProcessorTest {
             )
 
         // when
-        val result = assembleIpeData(shell, directory, sectors)
+        val result = sectors.assembleIpeData(shell, directory)
 
         // then
         result shouldContainExactly
@@ -83,7 +83,7 @@ class ItsoIpeDataProcessorTest {
         val sectors = sectors(shell, 1 to ipeBytes(32))
 
         // when
-        val result = assembleIpeData(shell, directory, sectors)
+        val result = sectors.assembleIpeData(shell, directory)
 
         // then
         result shouldContainExactly
@@ -111,7 +111,7 @@ class ItsoIpeDataProcessorTest {
             )
 
         // when
-        val result = assembleIpeData(shell, directory, sectors)
+        val result = sectors.assembleIpeData(shell, directory)
 
         // then
         result shouldContainExactly
@@ -135,7 +135,7 @@ class ItsoIpeDataProcessorTest {
             )
         val directory =
             directory(
-                listOf(ipeDirEntry(0x111), ItsoDirectoryEntry.Empty, log(), ipeDirEntry(0x222)),
+                listOf(ipeDirEntry(0x111), DirectoryEntry.Empty, log(), ipeDirEntry(0x222)),
                 listOf(1, 0, 0, 4, 0, 0, 0),
             )
         val ipeBytesA = ipeBytes(32, 0x0A)
@@ -148,7 +148,7 @@ class ItsoIpeDataProcessorTest {
             )
 
         // when
-        val result = assembleIpeData(shell, directory, sectors)
+        val result = sectors.assembleIpeData(shell, directory)
 
         // then
         result shouldContainExactly
@@ -176,7 +176,7 @@ class ItsoIpeDataProcessorTest {
         val sectors = sectors(shell)
 
         // when
-        val result = assembleIpeData(shell, directory, sectors)
+        val result = sectors.assembleIpeData(shell, directory)
 
         // then
         result shouldContainExactly
@@ -198,7 +198,7 @@ class ItsoIpeDataProcessorTest {
         val sectors = sectors(shell)
 
         // when
-        val result = assembleIpeData(shell, directory, sectors)
+        val result = sectors.assembleIpeData(shell, directory)
 
         // then
         result.shouldBeEmpty()
@@ -212,7 +212,7 @@ class ItsoIpeDataProcessorTest {
         val sectors = sectors(shell)
 
         // when
-        val result = assembleIpeData(shell, directory, sectors)
+        val result = sectors.assembleIpeData(shell, directory)
 
         // then
         result shouldContainExactly
@@ -238,7 +238,7 @@ class ItsoIpeDataProcessorTest {
         val sectors = sectors(shell)
 
         // when
-        val result = assembleIpeData(shell, directory, sectors)
+        val result = sectors.assembleIpeData(shell, directory)
 
         // then
         assertSoftly {
@@ -260,7 +260,7 @@ class ItsoIpeDataProcessorTest {
         val sectors = sectors(shell, 1 to payload)
 
         // when
-        val result = assembleIpeData(shell, directory, sectors)
+        val result = sectors.assembleIpeData(shell, directory)
 
         // then
         val parsed = result.single().shouldBeTypeOf<IpeTyp16>()
@@ -280,7 +280,7 @@ class ItsoIpeDataProcessorTest {
         val sectors = sectors(shell, 1 to payload)
 
         // when
-        val result = assembleIpeData(shell, directory, sectors)
+        val result = sectors.assembleIpeData(shell, directory)
 
         // then
         val parsed = result.single().shouldBeTypeOf<IpeTyp22>()
@@ -302,7 +302,7 @@ class ItsoIpeDataProcessorTest {
         val sectors = sectors(shell, 1 to payload)
 
         // when
-        val result = assembleIpeData(shell, directory, sectors)
+        val result = sectors.assembleIpeData(shell, directory)
 
         // then
         val parsed = result.single().shouldBeTypeOf<IpeTyp2>()
@@ -325,7 +325,7 @@ class ItsoIpeDataProcessorTest {
             val sectors = listOf(ipeBytes)
 
             // when
-            val result = combineIpeSectors(sectors)
+            val result = sectors.combineIpeSectors()
 
             // then
             result shouldContainExactly listOf(ipeBytes)
@@ -338,7 +338,7 @@ class ItsoIpeDataProcessorTest {
             val sectors = listOf(ipeBytes.substring(0, 16), ipeBytes.substring(16))
 
             // when
-            val result = combineIpeSectors(sectors)
+            val result = sectors.combineIpeSectors()
 
             // then
             result shouldContainExactly listOf(ipeBytes)
@@ -351,7 +351,7 @@ class ItsoIpeDataProcessorTest {
             val sectors = listOf(ipeBytes)
 
             // when
-            val result = combineIpeSectors(sectors)
+            val result = sectors.combineIpeSectors()
 
             // then
             result shouldContainExactly listOf(ipeBytes.substring(0, 32))
@@ -366,7 +366,7 @@ class ItsoIpeDataProcessorTest {
             val sectors = listOf(ipeBytes, vrdgBytes)
 
             // when
-            val result = combineIpeSectors(sectors)
+            val result = sectors.combineIpeSectors()
 
             // then
             result shouldContainExactly listOf(ipeBytes, vrdgBytes)
@@ -382,7 +382,7 @@ class ItsoIpeDataProcessorTest {
             val sectors = listOf(ipeBytes, vrdgBytes.substring(0, 12), vrdgBytes.substring(12))
 
             // when
-            val result = combineIpeSectors(sectors)
+            val result = sectors.combineIpeSectors()
 
             // then
             result shouldContainExactly listOf(ipeBytes, vrdgBytes)
@@ -398,7 +398,7 @@ class ItsoIpeDataProcessorTest {
 
             // expect
             shouldThrow<IllegalStateException> {
-                combineIpeSectors(listOf(complete, truncated))
+                listOf(complete, truncated).combineIpeSectors()
             }
         }
     }
@@ -407,7 +407,7 @@ class ItsoIpeDataProcessorTest {
         sectorCount: Int = 6,
         sectorChainTableSize: Int = 2,
         sectorSize: Int = 32,
-    ) = ItsoShellEnvironmentDataGroup(
+    ) = ShellEnvironmentDataGroup(
         shellLength = 6,
         shellBitMap = 1,
         shellFormatRevision = 1,
@@ -428,9 +428,9 @@ class ItsoIpeDataProcessorTest {
     )
 
     private fun directory(
-        entries: List<ItsoDirectoryEntry>,
+        entries: List<DirectoryEntry>,
         table: List<Int>,
-    ) = ItsoDirectoryDataGroup(
+    ) = DirectoryDataGroup(
         directoryLength = 0,
         directoryBitMap = 0,
         shellBlocked = false,
@@ -443,7 +443,7 @@ class ItsoIpeDataProcessorTest {
     )
 
     private fun log() =
-        ItsoDirectoryEntry.Log(
+        DirectoryEntry.Log(
             pointerFlag = false,
             pointer = 0,
             entryExitIndicator = 0,
@@ -453,7 +453,7 @@ class ItsoIpeDataProcessorTest {
         )
 
     private fun sectors(
-        shell: ItsoShellEnvironmentDataGroup,
+        shell: ShellEnvironmentDataGroup,
         vararg overrides: Pair<Int, ByteString>,
     ): List<ByteString> {
         val sectors = MutableList(shell.sectorCount) { ipeBytes(shell.sectorSize) }

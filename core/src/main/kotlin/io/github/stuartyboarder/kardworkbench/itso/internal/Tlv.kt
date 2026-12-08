@@ -11,8 +11,8 @@ internal data class Tlv(
     val children: List<Tlv> = emptyList(),
 )
 
-internal fun parseTlv(bytes: ByteString): List<Tlv> {
-    val stream = BerTlvInputStream(ByteArray(bytes.size) { bytes[it] })
+internal fun ByteString.parseTlv(): List<Tlv> {
+    val stream = BerTlvInputStream(ByteArray(size) { this[it] })
     val result = mutableListOf<Tlv>()
     while (stream.available() > 0) {
         val remainingBefore = stream.available()
@@ -23,7 +23,7 @@ internal fun parseTlv(bytes: ByteString): List<Tlv> {
             continue
         }
         val value = ByteString(parsed.valueBytes)
-        val children = if (parsed.tag.isConstructed) parseTlv(value) else emptyList()
+        val children = if (parsed.tag.isConstructed) value.parseTlv() else emptyList()
         result += Tlv(parsed.tag.tagBytes.toHex(), value, children)
     }
     return result

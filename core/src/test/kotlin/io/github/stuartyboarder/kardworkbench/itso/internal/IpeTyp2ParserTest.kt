@@ -10,8 +10,8 @@ import io.github.stuartyboarder.kardworkbench.itso.api.PaymentMethod
 import io.github.stuartyboarder.kardworkbench.itso.api.Percentage
 import io.github.stuartyboarder.kardworkbench.itso.api.ValueRecordDataGroup
 import io.github.stuartyboarder.kardworkbench.itso.api.ValueRecordParseFailureReason
-import io.github.stuartyboarder.kardworkbench.itso.internal.ItsoDateDecoder.decodeDate
-import io.github.stuartyboarder.kardworkbench.itso.internal.ItsoDateDecoder.decodeDateTime
+import io.github.stuartyboarder.kardworkbench.itso.internal.DateDecoder.decodeDate
+import io.github.stuartyboarder.kardworkbench.itso.internal.DateDecoder.decodeDateTime
 import io.kotest.assertions.assertSoftly
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty

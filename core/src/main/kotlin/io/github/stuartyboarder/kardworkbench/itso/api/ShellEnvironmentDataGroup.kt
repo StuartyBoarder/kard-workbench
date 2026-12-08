@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 
 // ITSO TS 1000-2:2025-03, Table 1: ITSO Shell Environment Dataset Data Elements.
 @Serializable
-data class ItsoShellEnvironmentDataGroup(
+data class ShellEnvironmentDataGroup(
     val shellLength: Int,
     val shellBitMap: Int,
     val shellFormatRevision: Int,

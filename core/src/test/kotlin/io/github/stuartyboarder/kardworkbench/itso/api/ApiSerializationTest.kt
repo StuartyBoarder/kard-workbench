@@ -13,7 +13,7 @@ import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
 import java.util.stream.Stream
 
-class ItsoApiSerializationTest {
+class ApiSerializationTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("serializableValues")
     fun `survives a JSON round trip`(
@@ -70,7 +70,7 @@ class ItsoApiSerializationTest {
                 vatSalesTax = Percentage(500),
             )
         private val ipeEntry =
-            ItsoDirectoryEntry.Ipe(
+            DirectoryEntry.Ipe(
                 oidExtensionFlag = true,
                 oid = 0x123,
                 typ = 2,
@@ -80,7 +80,7 @@ class ItsoApiSerializationTest {
                 expiryDate = date,
             )
         private val logEntry =
-            ItsoDirectoryEntry.Log(
+            DirectoryEntry.Log(
                 pointerFlag = true,
                 pointer = 3,
                 entryExitIndicator = 0,
@@ -95,19 +95,19 @@ class ItsoApiSerializationTest {
                 isamId = "01020304",
             )
         private val directory =
-            ItsoDirectoryDataGroup(
+            DirectoryDataGroup(
                 directoryLength = 0,
                 directoryBitMap = 2,
                 shellBlocked = false,
                 directoryFormatRevision = 1,
-                entries = listOf(ipeEntry, ItsoDirectoryEntry.Empty, logEntry),
+                entries = listOf(ipeEntry, DirectoryEntry.Empty, logEntry),
                 sectorChainTable = listOf(1, 2, 0, 6, 7),
                 sequenceNumber = 42,
                 instanceId = directoryInstanceId,
                 seal = "0011223344556677",
             )
         private val shellEnvironment =
-            ItsoShellEnvironmentDataGroup(
+            ShellEnvironmentDataGroup(
                 shellLength = 6,
                 shellBitMap = 1,
                 shellFormatRevision = 1,
@@ -421,16 +421,16 @@ class ItsoApiSerializationTest {
                     serializer<Loc1Payload>(),
                 ),
                 Arguments.of("Loc1Payload.RawBytes", rawLoc1.locationCode, serializer<Loc1Payload>()),
-                Arguments.of("ItsoDirectoryEntry.Ipe", ipeEntry, serializer<ItsoDirectoryEntry>()),
-                Arguments.of("ItsoDirectoryEntry.Log", logEntry, serializer<ItsoDirectoryEntry>()),
-                Arguments.of("ItsoDirectoryEntry.Empty", ItsoDirectoryEntry.Empty, serializer<ItsoDirectoryEntry>()),
+                Arguments.of("ItsoDirectoryEntry.Ipe", ipeEntry, serializer<DirectoryEntry>()),
+                Arguments.of("ItsoDirectoryEntry.Log", logEntry, serializer<DirectoryEntry>()),
+                Arguments.of("ItsoDirectoryEntry.Empty", DirectoryEntry.Empty, serializer<DirectoryEntry>()),
                 Arguments.of("DirectoryInstanceId", directoryInstanceId, serializer<DirectoryInstanceId>()),
-                Arguments.of("ItsoDirectoryDataGroup", directory, serializer<ItsoDirectoryDataGroup>()),
+                Arguments.of("ItsoDirectoryDataGroup", directory, serializer<DirectoryDataGroup>()),
                 Arguments.of("Isrn", shellEnvironment.isrn, serializer<Isrn>()),
                 Arguments.of(
                     "ItsoShellEnvironmentDataGroup",
                     shellEnvironment,
-                    serializer<ItsoShellEnvironmentDataGroup>(),
+                    serializer<ShellEnvironmentDataGroup>(),
                 ),
                 Arguments.of("IpeData.UnparsedIpeData", unparsedIpe, serializer<IpeData>()),
                 Arguments.of("IpeData.Failure", failedIpe, serializer<IpeData>()),

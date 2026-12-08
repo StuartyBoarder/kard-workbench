@@ -11,12 +11,12 @@ import kotlinx.serialization.UseSerializers
 @Serializable
 sealed interface IpeData {
     val entryIndex: Int
-    val entry: ItsoDirectoryEntry.Ipe
+    val entry: DirectoryEntry.Ipe
 
     @Serializable
     data class UnparsedIpeData(
         override val entryIndex: Int,
-        override val entry: ItsoDirectoryEntry.Ipe,
+        override val entry: DirectoryEntry.Ipe,
         val payload: ByteString,
         val reason: IpeParseFailureReason,
     ) : IpeData
@@ -24,7 +24,7 @@ sealed interface IpeData {
     @Serializable
     data class Failure(
         override val entryIndex: Int,
-        override val entry: ItsoDirectoryEntry.Ipe,
+        override val entry: DirectoryEntry.Ipe,
         val reason: IpeFailureReason,
         val detail: String,
     ) : IpeData
@@ -91,7 +91,7 @@ internal inline fun <reified T : ParsedValueRecord> List<ValueRecordDataGroup>?.
 
 private const val VALUE_RECORD_SEQUENCE_MASK = 0xFFF
 
-private fun List<out ParsedValueRecord>.highestSequenceNumber(): Int? {
+private fun List<ParsedValueRecord>.highestSequenceNumber(): Int? {
     // A copy holds a small window of consecutive TS# values, so the largest empty gap on the
     // 12-bit ring marks the rollover; the value before that gap is the highest in the window.
     val sequenceNumbers = map { it.transactionSequenceNumber and VALUE_RECORD_SEQUENCE_MASK }.sorted()

@@ -1,6 +1,7 @@
 package io.github.stuartyboarder.kardworkbench.itso.internal
 
 import io.github.stuartyboarder.kardworkbench.itso.api.Currency
+import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp22
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp22Flags
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp22IdentityDocument
@@ -9,7 +10,6 @@ import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp22ValueFlags
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp22ValueRecord
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDate
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDateTime
-import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1
 import io.github.stuartyboarder.kardworkbench.itso.api.PaymentAmount
 import io.github.stuartyboarder.kardworkbench.itso.api.ValueRecord
@@ -18,7 +18,7 @@ import kotlinx.io.bytestring.ByteString
 
 internal fun List<ByteString>.parseIpeTyp22(
     entryIndex: Int,
-    entry: ItsoDirectoryEntry.Ipe,
+    entry: DirectoryEntry.Ipe,
 ): IpeTyp22 {
     val reader = BitReader(first())
 

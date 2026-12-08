@@ -1,6 +1,6 @@
 package io.github.stuartyboarder.kardworkbench.itso.api
 
-import io.github.stuartyboarder.kardworkbench.itso.internal.parseItsoDirectoryDataGroup
+import io.github.stuartyboarder.kardworkbench.itso.internal.parseDirectoryDataGroup
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.datetime.LocalDate
@@ -8,20 +8,20 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.io.bytestring.hexToByteString
 import org.junit.jupiter.api.Test
 
-class ItsoDirectoryDataGroupTest {
+class DirectoryDataGroupTest {
     @Test
     fun `parses a directory data group`() {
-        val dataGroup = parseItsoDirectoryDataGroup(DIRECTORY_HEX.hexToByteString(), shellEnvironment())
+        val dataGroup = DIRECTORY_HEX.hexToByteString().parseDirectoryDataGroup(shellEnvironment())
 
         dataGroup shouldBe
-            ItsoDirectoryDataGroup(
+            DirectoryDataGroup(
                 directoryLength = 0,
                 directoryBitMap = 2,
                 shellBlocked = false,
                 directoryFormatRevision = 1,
                 entries =
                     listOf(
-                        ItsoDirectoryEntry.Ipe(
+                        DirectoryEntry.Ipe(
                             oidExtensionFlag = false,
                             oid = 0x123,
                             typ = 2,
@@ -31,8 +31,8 @@ class ItsoDirectoryDataGroupTest {
                             expiryDate =
                                 ItsoDate.Valid(date = LocalDate(2018, 11, 21), rawBits = 0x1F3A),
                         ),
-                        ItsoDirectoryEntry.Empty,
-                        ItsoDirectoryEntry.Log(
+                        DirectoryEntry.Empty,
+                        DirectoryEntry.Log(
                             pointerFlag = true,
                             pointer = 3,
                             entryExitIndicator = 0,
@@ -59,12 +59,12 @@ class ItsoDirectoryDataGroupTest {
 
     @Test
     fun `returns null for malformed data`() {
-        parseItsoDirectoryDataGroup("00".hexToByteString(), shellEnvironment()).shouldBeNull()
+        "00".hexToByteString().parseDirectoryDataGroup(shellEnvironment()).shouldBeNull()
     }
 
     @Test
     fun `returns null for an erased sector`() {
-        parseItsoDirectoryDataGroup("FF".repeat(33).hexToByteString(), shellEnvironment()).shouldBeNull()
+        "FF".repeat(33).hexToByteString().parseDirectoryDataGroup(shellEnvironment()).shouldBeNull()
     }
 
     @Test
@@ -72,7 +72,7 @@ class ItsoDirectoryDataGroupTest {
         listOf("00A1", "0061", "0121", "0221").forEach { header ->
             val data = header + DIRECTORY_HEX.substring(4)
 
-            parseItsoDirectoryDataGroup(data.hexToByteString(), shellEnvironment()).shouldBeNull()
+            data.hexToByteString().parseDirectoryDataGroup(shellEnvironment()).shouldBeNull()
         }
     }
 
@@ -80,11 +80,11 @@ class ItsoDirectoryDataGroupTest {
     fun `returns null for a reserved shell iteration number`() {
         val data = DIRECTORY_HEX.replaceRange(40, 42, "5F")
 
-        parseItsoDirectoryDataGroup(data.hexToByteString(), shellEnvironment()).shouldBeNull()
+        data.hexToByteString().parseDirectoryDataGroup(shellEnvironment()).shouldBeNull()
     }
 
     private fun shellEnvironment() =
-        ItsoShellEnvironmentDataGroup(
+        ShellEnvironmentDataGroup(
             shellLength = 6,
             shellBitMap = 1,
             shellFormatRevision = 1,

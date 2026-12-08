@@ -13,8 +13,8 @@ import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadRecordResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadRecordsResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.SelectResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.SendApduResult
+import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDate
-import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoOperations
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
 import io.github.stuartyboarder.kardworkbench.script.api.ScriptOperations
@@ -560,7 +560,7 @@ class KardReaderViewModelTest {
         model.uiState.value.itsoShellResult
             ?.directory
             ?.entries
-            ?.filterIsInstance<ItsoDirectoryEntry.Ipe>() shouldBe
+            ?.filterIsInstance<DirectoryEntry.Ipe>() shouldBe
             listOf(
                 ipe(
                     0x123,

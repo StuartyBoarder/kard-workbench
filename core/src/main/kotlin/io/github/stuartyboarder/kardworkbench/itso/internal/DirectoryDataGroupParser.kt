@@ -1,12 +1,12 @@
 package io.github.stuartyboarder.kardworkbench.itso.internal
 
 import io.github.oshai.kotlinlogging.KotlinLogging
+import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryDataGroup
+import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryInstanceId
-import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryDataGroup
-import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
-import io.github.stuartyboarder.kardworkbench.itso.api.ItsoShellEnvironmentDataGroup
-import io.github.stuartyboarder.kardworkbench.itso.internal.ItsoDateDecoder.decodeDate
-import io.github.stuartyboarder.kardworkbench.itso.internal.ItsoDateDecoder.decodeDateTime
+import io.github.stuartyboarder.kardworkbench.itso.api.ShellEnvironmentDataGroup
+import io.github.stuartyboarder.kardworkbench.itso.internal.DateDecoder.decodeDate
+import io.github.stuartyboarder.kardworkbench.itso.internal.DateDecoder.decodeDateTime
 import io.github.stuartyboarder.kardworkbench.util.BitReader
 import io.github.stuartyboarder.kardworkbench.util.toPaddedHex
 import kotlinx.io.bytestring.ByteString
@@ -15,7 +15,6 @@ import kotlinx.io.bytestring.indices
 private const val DIRECTORY_HEADER_SIZE = 2
 private const val DIRECTORY_ENTRY_SIZE = 5
 private const val DIRECTORY_SEQUENCE_SIZE = 1
-private const val INSTANCE_ID_SIZE = 5
 private const val MIN_SEAL_SIZE = 8
 private const val SHELL_BLOCKED_FLAG = 0x01
 private const val LOG_ENTRY_FLAGS = 0x02
@@ -25,10 +24,9 @@ private const val RESERVED_SECTORS = 3
 
 private val logger = KotlinLogging.logger {}
 
-internal fun parseItsoDirectoryDataGroup(
-    bytes: ByteString,
-    shellEnvironment: ItsoShellEnvironmentDataGroup,
-): ItsoDirectoryDataGroup? =
+internal fun ByteString.parseDirectoryDataGroup(
+    shellEnvironment: ShellEnvironmentDataGroup,
+): DirectoryDataGroup? =
     runCatching {
         val entryCount = shellEnvironment.directoryEntryCount
         val sectorChainTableSize = shellEnvironment.sectorChainTableSize
@@ -40,7 +38,7 @@ internal fun parseItsoDirectoryDataGroup(
                 DIRECTORY_ENTRY_SIZE * entryCount +
                 sectorChainTableSize +
                 DIRECTORY_SEQUENCE_SIZE
-        val reader = BitReader(bytes)
+        val reader = BitReader(this@parseDirectoryDataGroup)
 
         val directoryLength = reader.readBits(6)
         val directoryBitMap = reader.readBits(6)
@@ -52,7 +50,7 @@ internal fun parseItsoDirectoryDataGroup(
         val entries =
             (0 until entryCount).map { index ->
                 val entryBytes = reader.readBytes(DIRECTORY_ENTRY_SIZE)
-                parseDirectoryEntry(entryBytes, isLog = lastEntryIsLog && index == entryCount - 1)
+                entryBytes.parseDirectoryEntry(isLog = lastEntryIsLog && index == entryCount - 1)
             }
 
         reader.seek(DIRECTORY_HEADER_SIZE + DIRECTORY_ENTRY_SIZE * entryCount)
@@ -74,10 +72,10 @@ internal fun parseItsoDirectoryDataGroup(
                 isamId = reader.readBits(32).toPaddedHex(8),
             )
 
-        val seal = buildString { while (reader.hasRemaining()) append(reader.readHexByte()) }
+        val seal = buildString { while (reader.hasRemaining()) this.append(reader.readHexByte()) }
         require(seal.length >= MIN_SEAL_SIZE * 2)
 
-        ItsoDirectoryDataGroup(
+        DirectoryDataGroup(
             directoryLength = directoryLength,
             directoryBitMap = directoryBitMap,
             shellBlocked = directoryBitMap and SHELL_BLOCKED_FLAG != 0,
@@ -92,17 +90,16 @@ internal fun parseItsoDirectoryDataGroup(
         logger.warn(it) { "failed to parse directory" }
     }.getOrNull()
 
-private fun parseDirectoryEntry(
-    bytes: ByteString,
+private fun ByteString.parseDirectoryEntry(
     isLog: Boolean,
-): ItsoDirectoryEntry {
-    if (bytes.indices.all { bytes[it] == 0.toByte() }) {
-        return ItsoDirectoryEntry.Empty
+): DirectoryEntry {
+    if (indices.all { this[it] == 0.toByte() }) {
+        return DirectoryEntry.Empty
     }
 
-    val reader = BitReader(bytes)
+    val reader = BitReader(this)
     return if (isLog) {
-        ItsoDirectoryEntry.Log(
+        DirectoryEntry.Log(
             pointerFlag = reader.readBits(1) == 1,
             pointer = reader.readBits(5),
             entryExitIndicator = reader.readBits(2),
@@ -111,7 +108,7 @@ private fun parseDirectoryEntry(
             passbackTime = reader.readBits(6),
         )
     } else {
-        ItsoDirectoryEntry.Ipe(
+        DirectoryEntry.Ipe(
             oidExtensionFlag = reader.readBits(1) == 1,
             oid = reader.readBits(13),
             typ = reader.readBits(5),

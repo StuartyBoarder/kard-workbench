@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 
 // ITSO TS 1000-2:2025-03, Tables 5, 8 and 9: Directory Dataset, InstanceID and Entries.
 @Serializable
-sealed interface ItsoDirectoryEntry {
+sealed interface DirectoryEntry {
     @Serializable
     data class Ipe(
         val oidExtensionFlag: Boolean,
@@ -14,7 +14,7 @@ sealed interface ItsoDirectoryEntry {
         val valueGroupPresent: Boolean,
         val iinInIpeDataset: Boolean,
         val expiryDate: ItsoDate,
-    ) : ItsoDirectoryEntry
+    ) : DirectoryEntry
 
     @Serializable
     data class Log(
@@ -25,10 +25,10 @@ sealed interface ItsoDirectoryEntry {
         val recordOffset: Int,
         // PTLBM: six-bit passback time in minutes (TS 1000-2 Table 16, TS 1000-5), not a DATE/DTS.
         val passbackTime: Int,
-    ) : ItsoDirectoryEntry
+    ) : DirectoryEntry
 
     @Serializable
-    data object Empty : ItsoDirectoryEntry
+    data object Empty : DirectoryEntry
 }
 
 @Serializable
@@ -39,12 +39,12 @@ data class DirectoryInstanceId(
 )
 
 @Serializable
-data class ItsoDirectoryDataGroup(
+data class DirectoryDataGroup(
     val directoryLength: Int,
     val directoryBitMap: Int,
     val shellBlocked: Boolean,
     val directoryFormatRevision: Int,
-    val entries: List<ItsoDirectoryEntry>,
+    val entries: List<DirectoryEntry>,
     val sectorChainTable: List<Int>,
     val sequenceNumber: Int,
     val instanceId: DirectoryInstanceId,

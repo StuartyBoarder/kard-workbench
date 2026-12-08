@@ -6,7 +6,7 @@ import kotlinx.io.bytestring.ByteString
 internal fun ipeTyp22Fixture(
     valueRecordDataGroups: List<ValueRecordDataGroup>? = null,
     entryIndex: Int = 1,
-    entry: ItsoDirectoryEntry.Ipe = ipeDirEntry(typ = 22, valueGroupPresent = valueRecordDataGroups != null),
+    entry: DirectoryEntry.Ipe = ipeDirEntry(typ = 22, valueGroupPresent = valueRecordDataGroups != null),
     ipeHeader: IpeHeader = IpeHeader(length = 1, bitMap = 0, formatRevision = 1),
     removeDate: Int = 0,
     productRetailer: Int = 0,

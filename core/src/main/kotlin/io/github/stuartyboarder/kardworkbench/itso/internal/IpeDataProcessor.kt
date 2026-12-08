@@ -1,11 +1,11 @@
 package io.github.stuartyboarder.kardworkbench.itso.internal
 
 import io.github.oshai.kotlinlogging.KotlinLogging
+import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryDataGroup
+import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeData
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeFailureReason
-import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryDataGroup
-import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
-import io.github.stuartyboarder.kardworkbench.itso.api.ItsoShellEnvironmentDataGroup
+import io.github.stuartyboarder.kardworkbench.itso.api.ShellEnvironmentDataGroup
 import io.github.stuartyboarder.kardworkbench.util.BitReader
 import kotlinx.io.bytestring.ByteString
 import kotlinx.io.bytestring.ByteStringBuilder
@@ -23,16 +23,15 @@ private const val USED_END_MARKER_OFFSET = 1
 
 private val logger = KotlinLogging.logger {}
 
-internal fun assembleIpeData(
-    shellEnvironment: ItsoShellEnvironmentDataGroup,
-    directory: ItsoDirectoryDataGroup,
-    sectors: List<ByteString>,
+internal fun List<ByteString>.assembleIpeData(
+    shellEnvironment: ShellEnvironmentDataGroup,
+    directory: DirectoryDataGroup,
 ): List<IpeData> {
     val ipes = mutableListOf<IpeData>()
 
     fun failure(
         entryIndex: Int,
-        entry: ItsoDirectoryEntry.Ipe,
+        entry: DirectoryEntry.Ipe,
         reason: IpeFailureReason,
         detail: String,
     ): IpeData.Failure {
@@ -46,7 +45,7 @@ internal fun assembleIpeData(
     val usedEndMarker = shellEnvironment.sectorCount - USED_END_MARKER_OFFSET
 
     directory.entries.forEachIndexed { entryIndex, entry ->
-        if (entry !is ItsoDirectoryEntry.Ipe) return@forEachIndexed
+        if (entry !is DirectoryEntry.Ipe) return@forEachIndexed
 
         val startSector = entryIndex + 1
         if (startSector > dataSectorCount || startSector > directory.sectorChainTable.size) {
@@ -88,7 +87,7 @@ internal fun assembleIpeData(
                 return@forEachIndexed
             }
             visited.add(sectorNumber)
-            ipeSectors.add(sectors[sectorNumber])
+            ipeSectors.add(this[sectorNumber])
 
             when (val link = directory.sectorChainTable[sectorNumber - 1]) {
                 sectorNumber, FREE_SECTOR_MARKER, blockedEndMarker, usedEndMarker -> {
@@ -117,7 +116,7 @@ internal fun assembleIpeData(
             }
         }
 
-        val ipeDataGroups = combineIpeSectors(ipeSectors)
+        val ipeDataGroups = ipeSectors.combineIpeSectors()
         ipes.add(ipeDataGroups.parseIpeData(entryIndex, entry))
     }
 
@@ -126,9 +125,9 @@ internal fun assembleIpeData(
 
 internal const val IPE_TRAILER_BYTES = 16
 
-internal fun combineIpeSectors(ipeSectors: List<ByteString>): List<ByteString> =
+internal fun List<ByteString>.combineIpeSectors(): List<ByteString> =
     buildList {
-        val iterator = ipeSectors.iterator()
+        val iterator = this@combineIpeSectors.iterator()
         while (iterator.hasNext()) {
             var block = iterator.next()
             val ipeLength = BitReader(block).readIpeHeader().byteLength + IPE_TRAILER_BYTES

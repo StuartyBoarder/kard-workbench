@@ -6,8 +6,8 @@ import kotlinx.serialization.Serializable
 sealed interface ReadItsoShellResult {
     @Serializable
     data class Success(
-        val shellEnvironment: ItsoShellEnvironmentDataGroup,
-        val directory: ItsoDirectoryDataGroup,
+        val shellEnvironment: ShellEnvironmentDataGroup,
+        val directory: DirectoryDataGroup,
         val ipes: List<IpeData> = emptyList(),
     ) : ReadItsoShellResult
 

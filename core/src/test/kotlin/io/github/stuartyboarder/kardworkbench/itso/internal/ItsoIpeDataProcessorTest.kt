@@ -5,6 +5,7 @@ import io.github.stuartyboarder.kardworkbench.itso.api.IpeData
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeFailureReason
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeParseFailureReason
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp16
+import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp22
 import io.github.stuartyboarder.kardworkbench.itso.api.Isrn
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDate
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDateTime
@@ -266,6 +267,28 @@ class ItsoIpeDataProcessorTest {
             entryIndex shouldBe 0
             entry.typ shouldBe 16
             entitlementExpiryDate.toString() shouldBe "2002-06-24 (07D0)"
+        }
+    }
+
+    @Test
+    fun `parses a typ 22 ipe while assembling the data`() {
+        // given
+        val payload = typ22Ifr1NoOptional()
+        val shell = shellEnvironment(sectorSize = payload.size)
+        val directory = directory(listOf(typ22IpeEntry()), listOf(1, 2, 3))
+        val sectors = sectors(shell, 1 to payload)
+
+        // when
+        val result = assembleIpeData(shell, directory, sectors)
+
+        // then
+        val parsed = result.single().shouldBeTypeOf<IpeTyp22>()
+        assertSoftly(parsed) {
+            entryIndex shouldBe 0
+            entry.typ shouldBe 22
+            ipeHeader.formatRevision shouldBe 1
+            typ22Flags.transferable shouldBe true
+            productRetailer shouldBe 0x1234
         }
     }
 

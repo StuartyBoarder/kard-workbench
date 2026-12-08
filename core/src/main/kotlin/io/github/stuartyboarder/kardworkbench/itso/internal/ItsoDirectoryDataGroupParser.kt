@@ -5,6 +5,8 @@ import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryInstanceId
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryDataGroup
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoShellEnvironmentDataGroup
+import io.github.stuartyboarder.kardworkbench.itso.internal.ItsoDateDecoder.decodeDate
+import io.github.stuartyboarder.kardworkbench.itso.internal.ItsoDateDecoder.decodeDateTime
 import io.github.stuartyboarder.kardworkbench.util.BitReader
 import io.github.stuartyboarder.kardworkbench.util.toPaddedHex
 import kotlinx.io.bytestring.ByteString
@@ -104,7 +106,7 @@ private fun parseDirectoryEntry(
             pointerFlag = reader.readBits(1) == 1,
             pointer = reader.readBits(5),
             entryExitIndicator = reader.readBits(2),
-            dateTimeStamp = ItsoDateDecoder.decodeDateTime(reader.readBits(24)),
+            dateTimeStamp = reader.readBits(24).decodeDateTime(),
             recordOffset = reader.readBits(2),
             passbackTime = reader.readBits(6),
         )
@@ -116,7 +118,7 @@ private fun parseDirectoryEntry(
             ptyp = reader.readBits(5),
             valueGroupPresent = reader.readBits(1) == 1,
             iinInIpeDataset = reader.readBits(1) == 1,
-            expiryDate = ItsoDateDecoder.decodeDate(reader.readBits(14)),
+            expiryDate = reader.readBits(14).decodeDate(),
         )
     }
 }

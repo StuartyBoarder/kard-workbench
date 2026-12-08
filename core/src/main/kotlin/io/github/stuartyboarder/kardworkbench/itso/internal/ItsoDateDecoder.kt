@@ -20,26 +20,26 @@ internal object ItsoDateDecoder {
     private const val DATE_TIME_MODULUS = 0x1000000
     private const val MAX_DATE_TIME_BITS = 0xFFFFFF
 
-    fun decodeDate(bits: Int): ItsoDate =
-        if (bits in 1..MAX_DATE_BITS) {
-            ItsoDate.Valid(date = dateEpoch.plus(bits.toLong(), DateTimeUnit.DAY), rawBits = bits)
+    fun Int.decodeDate(): ItsoDate =
+        if (this in 1..MAX_DATE_BITS) {
+            ItsoDate.Valid(date = dateEpoch.plus(toLong(), DateTimeUnit.DAY), rawBits = this)
         } else {
-            ItsoDate.Invalid(rawBits = bits)
+            ItsoDate.Invalid(rawBits = this)
         }
 
-    fun decodeDateTime(bits: Int): ItsoDateTime =
-        if (bits !in 0..MAX_DATE_TIME_BITS) {
-            ItsoDateTime.Invalid(rawBits = bits)
+    fun Int.decodeDateTime(): ItsoDateTime =
+        if (this !in 0..MAX_DATE_TIME_BITS) {
+            ItsoDateTime.Invalid(rawBits = this)
         } else {
             val offsetMinutes =
-                if (bits and DATE_TIME_SIGN_BIT != 0) bits - DATE_TIME_MODULUS else bits
+                if (this and DATE_TIME_SIGN_BIT != 0) this - DATE_TIME_MODULUS else this
             ItsoDateTime.Valid(
                 value =
                     dateTimeEpoch
                         .toInstant(TimeZone.UTC)
                         .plus(offsetMinutes, DateTimeUnit.MINUTE)
                         .toLocalDateTime(TimeZone.UTC),
-                rawBits = bits,
+                rawBits = this,
             )
         }
 }

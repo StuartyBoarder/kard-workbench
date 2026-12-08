@@ -3,6 +3,7 @@ package io.github.stuartyboarder.kardworkbench.itso.internal
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.github.stuartyboarder.kardworkbench.itso.api.Isrn
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoShellEnvironmentDataGroup
+import io.github.stuartyboarder.kardworkbench.itso.internal.ItsoDateDecoder.decodeDate
 import io.github.stuartyboarder.kardworkbench.util.BitReader
 import kotlinx.io.bytestring.ByteString
 
@@ -35,7 +36,7 @@ internal fun parseItsoShellEnvironmentDataGroup(bytes: ByteString): ItsoShellEnv
         val ksc = reader.readHexByte()
         val kvc = reader.readHexByte()
         reader.readBits(2)
-        val expiryDate = ItsoDateDecoder.decodeDate(reader.readBits(14))
+        val expiryDate = reader.readBits(14).decodeDate()
         val sectorSize = reader.readBits(8)
         val sectorCount = reader.readBits(8)
         val directoryEntryCount = reader.readBits(8)

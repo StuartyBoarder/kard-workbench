@@ -12,20 +12,19 @@ import kotlinx.io.bytestring.ByteString
 
 private const val HOLDER_ID_MASK = 0xFFFFFFFFL
 
-internal fun parseIpeTyp16(
+internal fun ByteString.parseIpeTyp16(
     entryIndex: Int,
     entry: ItsoDirectoryEntry.Ipe,
-    payload: ByteString,
 ): IpeTyp16 {
-    val reader = BitReader(payload)
+    val reader = BitReader(this)
 
     val header = reader.readIpeHeader()
-    val bitMap = decodeBitMap(header.bitMap)
+    val bitMap = header.bitMap.decodeBitMap()
     require(header.formatRevision in 1..2) { "unsupported IPEFormatRevision ${header.formatRevision}" }
 
     val removeDate = reader.readBits(8)
     val cpicc = reader.readBits(16)
-    val idFlags = decodeIdFlags(reader.readBits(8))
+    val idFlags = reader.readBits(8).decodeIdFlags()
     val roundingFlagsEnable = reader.readBits(1) == 1
     reader.readBits(1) // RFU
     val passbackTimeMinutes = reader.readBits(6)
@@ -113,23 +112,23 @@ private data class IpeTyp16BitMap(
     val validToPresent: Boolean,
 )
 
-private fun decodeBitMap(raw: Int) =
+private fun Int.decodeBitMap() =
     IpeTyp16BitMap(
-        iinPresent = raw and 0x01 != 0,
-        secondaryHolderIdPresent = raw and 0x02 != 0,
-        holderNamePresent = raw and 0x04 != 0,
-        validityAreaPresent = raw and 0x08 != 0,
-        validToPresent = raw and 0x10 != 0,
+        iinPresent = this and 0x01 != 0,
+        secondaryHolderIdPresent = this and 0x02 != 0,
+        holderNamePresent = this and 0x04 != 0,
+        validityAreaPresent = this and 0x08 != 0,
+        validToPresent = this and 0x10 != 0,
     )
 
-private fun decodeIdFlags(raw: Int) =
+private fun Int.decodeIdFlags() =
     IpeTyp16IdFlags(
-        raw = raw,
-        personalised = raw and 0x80 != 0,
-        gender = Gender.fromCode((raw shr 5) and 0x03),
-        uri = raw and 0x10 != 0,
-        companionAllowed = raw and 0x08 != 0,
-        printTicket = raw and 0x04 != 0,
-        depositRefundable = raw and 0x02 != 0,
-        shellDepositRefundable = raw and 0x01 != 0,
+        raw = this,
+        personalised = this and 0x80 != 0,
+        gender = Gender.fromCode((this shr 5) and 0x03),
+        uri = this and 0x10 != 0,
+        companionAllowed = this and 0x08 != 0,
+        printTicket = this and 0x04 != 0,
+        depositRefundable = this and 0x02 != 0,
+        shellDepositRefundable = this and 0x01 != 0,
     )

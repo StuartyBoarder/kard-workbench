@@ -23,7 +23,7 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 
 private fun parseTyp16(payload: ByteString) =
-    parseIpeTyp16(entryIndex = TYP16_ENTRY_INDEX, entry = typ16IpeEntry(), payload = payload)
+    payload.parseIpeTyp16(entryIndex = TYP16_ENTRY_INDEX, entry = typ16IpeEntry())
 
 class ItsoIpeTyp16ParserTest {
     @Test

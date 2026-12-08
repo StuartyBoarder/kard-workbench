@@ -154,6 +154,47 @@ class ItsoApiSerializationTest {
                 countTransfers = 0,
                 typ23ValueFlags = 0x01,
             )
+        private val typ22Flags =
+            IpeTyp22Flags(
+                raw = 0x84E1,
+                transferable = true,
+                printTicket = true,
+                printReceipt = true,
+                treatmentOfExpiredSp = true,
+                offPeakOnly = false,
+                validAmWeekdays = false,
+                validPmWeekdays = true,
+                validAmSaturdays = false,
+                validPmSaturdays = false,
+                validAmSundays = false,
+                validPmSundays = false,
+                validPublicHoliday = true,
+            )
+        private val typ22ValueFlags =
+            IpeTyp22ValueFlags(
+                raw = 0x03,
+                autoRenewEnabled = true,
+                storedTicketsEnabled = true,
+            )
+        private val typ22ValueRecord =
+            IpeTyp22ValueRecord(
+                transactionType = 1,
+                transactionSequenceNumber = 2,
+                dateTimeStamp = dateTime,
+                isamIdModifier = "0102".hexToByteString(),
+                actionSequenceNumber = 3,
+                numberRemainingPasses = 4,
+                typ22ValueFlags = typ22ValueFlags,
+                expiryDateSp = date,
+                expiryDateCurrent = date,
+            )
+        private val typ22IdentityDocument =
+            IpeTyp22IdentityDocument(
+                rawType = 2,
+                type = IpeTyp22IdentityDocumentType.Ascii,
+                length = 3,
+                value = "414243".hexToByteString(),
+            )
         private val valueRecordDataGroup =
             ValueRecordDataGroup.Parsed(
                 header = ValueGroupHeader(3, 0x01, 1),
@@ -167,6 +208,11 @@ class ItsoApiSerializationTest {
             ValueRecordDataGroup.Unparsed(
                 payload = "AABB".hexToByteString(),
                 reason = ValueRecordParseFailureReason.MalformedData,
+            )
+        private val typ22ValueRecordDataGroup =
+            ValueRecordDataGroup.Parsed(
+                header = ValueGroupHeader(5, 0x01, 9),
+                valueRecords = listOf(typ22ValueRecord),
             )
         private val ipeTyp16 =
             IpeTyp16(
@@ -240,6 +286,39 @@ class ItsoApiSerializationTest {
                 iin = "633597",
                 valueRecordDataGroups = listOf(valueRecordDataGroup),
             )
+        private val ipeTyp22 =
+            ipeTyp22Fixture(
+                entryIndex = 2,
+                entry = ipeEntry,
+                ipeHeader = IpeHeader(15, 0x1F, 3),
+                removeDate = 0x13,
+                productRetailer = 1234,
+                typ22Flags = typ22Flags,
+                passbackTimeMinutes = 15,
+                issueDate = date,
+                expiryTime = 900,
+                autoRenewQuantity = 6,
+                classCode = 5,
+                validityCode = 7,
+                validityStartDate = date,
+                validityStartTime = 900,
+                promotionCode = 0x22,
+                validOnDayCode = 0x3E,
+                partySizeAdult = 1,
+                partySizeChild = 2,
+                partySizeConcession = 3,
+                amountPaid = paymentAmount,
+                cpicc = 0xBEEF,
+                passDuration = 12,
+                passDurationCode = 1,
+                expiryDateSpDuration = 365,
+                routeCode = "0102030405".hexToByteString(),
+                validAtOrFrom = busFareLoc1,
+                validTo = shortRailLoc1,
+                identityDocument = typ22IdentityDocument,
+                iin = "633597",
+                valueRecordDataGroups = listOf(typ22ValueRecordDataGroup),
+            )
         private val unparsedIpe =
             IpeData.UnparsedIpeData(
                 entryIndex = 3,
@@ -258,7 +337,7 @@ class ItsoApiSerializationTest {
             ReadItsoShellResult.Success(
                 shellEnvironment = shellEnvironment,
                 directory = directory,
-                ipes = listOf(ipeTyp16, ipeTyp23, unparsedIpe, failedIpe),
+                ipes = listOf(ipeTyp16, ipeTyp23, ipeTyp22, unparsedIpe, failedIpe),
             )
 
         @JvmStatic
@@ -322,9 +401,18 @@ class ItsoApiSerializationTest {
                     serializer<ValueRecord>(),
                 ),
                 Arguments.of("IpeTyp23ValueRecord", valueRecord, serializer<ValueRecord>()),
+                Arguments.of("IpeTyp22Flags", typ22Flags, serializer<IpeTyp22Flags>()),
+                Arguments.of("IpeTyp22ValueFlags", typ22ValueFlags, serializer<IpeTyp22ValueFlags>()),
+                Arguments.of("IpeTyp22ValueRecord", typ22ValueRecord, serializer<ValueRecord>()),
+                Arguments.of(
+                    "IpeTyp22IdentityDocument",
+                    typ22IdentityDocument,
+                    serializer<IpeTyp22IdentityDocument>(),
+                ),
                 Arguments.of("IpeTyp16", ipeTyp16, serializer<IpeTyp16>()),
                 Arguments.of("IpeTyp16IdFlags", ipeTyp16.idFlags, serializer<IpeTyp16IdFlags>()),
                 Arguments.of("IpeTyp23", ipeTyp23, serializer<IpeTyp23>()),
+                Arguments.of("IpeTyp22", ipeTyp22, serializer<IpeTyp22>()),
                 Arguments.of("ReadItsoShellResult.Success", success, serializer<ReadItsoShellResult.Success>()),
             )
     }

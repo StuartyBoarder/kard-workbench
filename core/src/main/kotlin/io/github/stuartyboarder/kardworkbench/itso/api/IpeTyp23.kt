@@ -40,7 +40,54 @@ data class IpeTyp23(
     val destination1: Loc1?,
     val iin: String?,
     val valueRecordDataGroups: List<ValueRecordDataGroup>?,
-) : IpeData
+) : IpeData {
+    /**
+     * The TYP 23 value records across every parsed VRDG copy, newest first.
+     *
+     * The current copy is first in the SCT chain (ITSO TS 1000-2:2025-03, clause 5.1.5.3.3) and
+     * TS# increases by one per record, rolling over from 0xFFF to 0x000. The current copy's highest
+     * TS# anchors the 12-bit sequence window so records either side of the rollover sort correctly.
+     * Records with the same TS# keep their group and dataset order.
+     */
+    val valueRecords: List<IpeTyp23ValueRecord>
+        get() {
+            val recordsByGroup =
+                valueRecordDataGroups
+                    .orEmpty()
+                    .filterIsInstance<ValueRecordDataGroup.Parsed>()
+                    .map { group -> group.valueRecords.filterIsInstance<IpeTyp23ValueRecord>() }
+            val currentCopy = recordsByGroup.firstOrNull { it.isNotEmpty() } ?: return emptyList()
+            val currentSequenceNumber = currentCopy.highestSequenceNumber() ?: return emptyList()
+            val nextSequenceNumber = (currentSequenceNumber + 1) and VALUE_RECORD_SEQUENCE_MASK
+
+            return recordsByGroup
+                .flatten()
+                .sortedBy {
+                    (nextSequenceNumber - it.transactionSequenceNumber) and VALUE_RECORD_SEQUENCE_MASK
+                }
+        }
+}
+
+private const val VALUE_RECORD_SEQUENCE_MASK = 0xFFF
+
+private fun List<IpeTyp23ValueRecord>.highestSequenceNumber(): Int? {
+    // A copy holds a small window of consecutive TS# values, so the largest empty gap on the
+    // 12-bit ring marks the rollover; the value before that gap is the highest in the window.
+    val sequenceNumbers = map { it.transactionSequenceNumber and VALUE_RECORD_SEQUENCE_MASK }.sorted()
+    if (sequenceNumbers.isEmpty()) return null
+
+    var highest = sequenceNumbers.last()
+    var largestGap = -1
+    sequenceNumbers.forEachIndexed { index, sequenceNumber ->
+        val next = sequenceNumbers[(index + 1) % sequenceNumbers.size]
+        val gap = (next - sequenceNumber) and VALUE_RECORD_SEQUENCE_MASK
+        if (gap > largestGap) {
+            largestGap = gap
+            highest = sequenceNumber
+        }
+    }
+    return highest
+}
 
 @Serializable
 data class IpeTyp23ValueRecord(

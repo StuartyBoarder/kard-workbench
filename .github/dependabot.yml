@@ -2,9 +2,9 @@
 - "directory": "/"
   "package-ecosystem": "github-actions"
   "schedule":
-    "interval": "weekly"
+    "interval": "daily"
 - "directory": "/"
   "package-ecosystem": "gradle"
   "schedule":
-    "interval": "weekly"
+    "interval": "daily"
 "version": 2

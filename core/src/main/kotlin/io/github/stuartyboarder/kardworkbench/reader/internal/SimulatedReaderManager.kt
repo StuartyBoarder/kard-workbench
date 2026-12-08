@@ -34,7 +34,7 @@ internal class SimulatedReaderManager : ReaderManager {
             readCmd7Sector(5) to success(STR_VRDG.hexToByteString()),
             // Hardware anti-tear uses only copy B, so S-2 holds no directory copy.
             readCmd7Sector(6) to success("00".repeat(ITSO_SECTOR_SIZE)),
-            readCmd7Sector(7) to success(directoryB),
+            readCmd7Sector(7) to success(directoryCmd7),
         )
 
     private var selectedCmd2Path: String? = null
@@ -47,8 +47,8 @@ internal class SimulatedReaderManager : ReaderManager {
             selectPath("0103") to ipeSector(0x80, lengthBlocks = 8),
             selectPath("0104") to STR_VRDG.hexToByteString(),
             selectPath("0105") to STR_VRDG.hexToByteString(),
-            selectPath("0106") to directoryA,
-            selectPath("0107") to directoryB,
+            selectPath("0106") to directoryCmd2A,
+            selectPath("0107") to directoryCmd2B,
         )
 
     val rawCommands: Map<String, String> =
@@ -103,12 +103,15 @@ internal class SimulatedReaderManager : ReaderManager {
     companion object {
         private const val INSTANCE_ID = "11111111111111111111111111111111"
         private const val STR_DATA =
-            "1801ff12340001f403e8138800fa012c0fa000015123000000000000000000000000000000000000" + INSTANCE_ID
-        private const val STR_VRDG = "230910043333334444444455019053d5e51002333333444444445500c853d5e5" + INSTANCE_ID
+            "1801ff12340001f403e8138800fa012c0fa000015123000000000000000000000000000000000000$INSTANCE_ID"
+        private const val STR_VRDG = "230910043333334444444455019053d5e51002333333444444445500c853d5e5$INSTANCE_ID"
         private const val ITSO_SECTOR_SIZE = 128
 
-        // Packed 3-bit SCT entries for sectors 1..5: [4, 5, 3, 6, 7].
-        private const val SECTOR_CHAIN_TABLE_HEX = "95EE000000"
+        // Packed 3-bit SCT entries for sectors 1..5: [4, 7, 7, 5, 7].
+        private const val SECTOR_CHAIN_TABLE_CMD2 = "9FDE000000"
+
+        // Packed 3-bit SCT entries for sectors 1..5: [4, 7, 7, 7, 0].
+        private const val SECTOR_CHAIN_TABLE_CMD7 = "9FF0000000"
 
         private fun select(fid: String) = "00A4000002${fid}00"
 
@@ -149,24 +152,34 @@ internal class SimulatedReaderManager : ReaderManager {
             },
         )
 
-        private val directoryA =
+        private val directoryCmd2A =
             buildString {
                 append("0001")
                 append("048C459F3A")
                 append("08D067AB4C")
                 append("0D1488BC5D")
-                append(SECTOR_CHAIN_TABLE_HEX)
+                append(SECTOR_CHAIN_TABLE_CMD2)
                 append("2953010203040011223344556677")
             }.hexToByteString()
 
-        private val directoryB =
+        private val directoryCmd2B =
             buildString {
                 append("0001")
                 append("048C459F3A")
                 append("08D067AB4C")
                 append("0D1488BC5D")
-                append(SECTOR_CHAIN_TABLE_HEX)
+                append(SECTOR_CHAIN_TABLE_CMD2)
                 append("2A53010203040011223344556677")
+            }.hexToByteString()
+
+        private val directoryCmd7 =
+            buildString {
+                append("0001")
+                append("048C459F3A")
+                append("08D067AB4C")
+                append("0D1488BC5D")
+                append(SECTOR_CHAIN_TABLE_CMD7)
+                append("2953010203040011223344556677")
             }.hexToByteString()
 
         private fun success(dataHex: String = "") =

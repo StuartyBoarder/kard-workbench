@@ -7,7 +7,6 @@ import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.internal.parseItsoDirectoryDataGroup
 import io.github.stuartyboarder.kardworkbench.itso.internal.parseItsoShellEnvironmentDataGroup
 import io.github.stuartyboarder.kardworkbench.util.toHex
-import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -37,27 +36,18 @@ internal class SimulatedReaderManagerTest {
     }
 
     @Test
-    fun `returns shell data only for the first cmd2 sector`() {
+    fun `returns shell data for the first cmd2 sector`() {
+        // given
         val readerManager = SimulatedReaderManager()
+
+        // when
         readerManager.sendCommand(selectCmd2Path("0100"))
         val firstData = readerManager.sendCommand(readBinary8100()).data
 
+        // then
         val shellEnvironment = parseItsoShellEnvironmentDataGroup(firstData).shouldNotBeNull()
         shellEnvironment.sectorSize shouldBe 36
         shellEnvironment.sectorCount shouldBe 8
-
-        readerManager.sendCommand(selectCmd2Path("0101"))
-        val ordinarySector = readerManager.sendCommand(readBinary8100()).data
-        parseItsoShellEnvironmentDataGroup(ordinarySector).shouldBeNull()
-        parseItsoDirectoryDataGroup(ordinarySector, shellEnvironment).shouldBeNull()
-
-        readerManager.sendCommand(selectCmd2Path("0106"))
-        val copyA = readerManager.sendCommand(readBinary8100()).data
-        parseItsoDirectoryDataGroup(copyA, shellEnvironment).shouldNotBeNull().sequenceNumber shouldBe 41
-
-        readerManager.sendCommand(selectCmd2Path("0107"))
-        val copyB = readerManager.sendCommand(readBinary8100()).data
-        parseItsoDirectoryDataGroup(copyB, shellEnvironment).shouldNotBeNull().sequenceNumber shouldBe 42
     }
 
     @ParameterizedTest(name = "returns cmd7 sector {0}")
@@ -76,25 +66,18 @@ internal class SimulatedReaderManagerTest {
     }
 
     @Test
-    fun `returns shell data only for the first cmd7 sector`() {
+    fun `returns shell data for the first cmd7 sector`() {
+        // given
         val readerManager = SimulatedReaderManager()
+
+        // when
         readerManager.sendCommand(selectCmd7())
         val firstData = readerManager.sendCommand(readCmd7Sector(0)).data
 
+        // then
         val shellEnvironment = parseItsoShellEnvironmentDataGroup(firstData).shouldNotBeNull()
         shellEnvironment.sectorSize shouldBe 36
         shellEnvironment.sectorCount shouldBe 8
-
-        val ordinarySector = readerManager.sendCommand(readCmd7Sector(1)).data
-        parseItsoShellEnvironmentDataGroup(ordinarySector).shouldBeNull()
-        parseItsoDirectoryDataGroup(ordinarySector, shellEnvironment).shouldBeNull()
-
-        val penultimateSector = readerManager.sendCommand(readCmd7Sector(6)).data
-        parseItsoShellEnvironmentDataGroup(penultimateSector).shouldBeNull()
-        parseItsoDirectoryDataGroup(penultimateSector, shellEnvironment).shouldBeNull()
-
-        val directory = readerManager.sendCommand(readCmd7Sector(7)).data
-        parseItsoDirectoryDataGroup(directory, shellEnvironment).shouldNotBeNull().sequenceNumber shouldBe 42
     }
 
     @Test

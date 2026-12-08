@@ -13,7 +13,7 @@ import kotlinx.io.bytestring.ByteString
 
 private val logger = KotlinLogging.logger {}
 
-// TYP 16, TYP 22 and TYP 23 have typed parsers; every other TYP keeps its raw payload. A typed
+// TYP 2, TYP 16, TYP 22 and TYP 23 have typed parsers; every other TYP keeps its raw payload. A typed
 // IPE that cannot be parsed is also returned as unparsed data so callers still see the original
 // bytes.
 internal fun List<ByteString>.parseIpeData(
@@ -22,6 +22,9 @@ internal fun List<ByteString>.parseIpeData(
 ): IpeData =
     runCatching {
         when (entry.typ) {
+            2 -> {
+                parseIpeTyp2(entryIndex, entry)
+            }
             16 -> {
                 first().parseIpeTyp16(entryIndex, entry)
             }
@@ -81,6 +84,7 @@ internal fun ByteString.parseValueRecordDataGroup(
 
 internal fun ByteString.parseValueRecord(entry: ItsoDirectoryEntry.Ipe): ValueRecord =
     when (entry.typ) {
+        2 -> parseIpeTyp2ValueRecord()
         22 -> parseIpeTyp22ValueRecord()
         23 -> parseIpeTyp23ValueRecord()
         else -> ValueRecord.UnparsedValueRecord(this)

@@ -4,7 +4,7 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 import io.github.stuartyboarder.kardworkbench.api.CardLog
 import io.github.stuartyboarder.kardworkbench.api.LogItem
 import io.github.stuartyboarder.kardworkbench.api.types.StatusWord
-import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryDataGroup
+import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryDataGroup
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoOperations
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
 import io.github.stuartyboarder.kardworkbench.reader.internal.APDU
@@ -45,7 +45,7 @@ internal class ItsoOperationsAdapter(
 
         logger.debug { "sh=$shellSector" }
         val shellEnvironment =
-            parseItsoShellEnvironmentDataGroup(shellSector)
+            shellSector.parseShellEnvironmentDataGroup()
                 ?: return ReadItsoShellResult.InvalidShellEnvironment
         log.logIf(LogItem.ITSO) { line("Shell environment: $shellEnvironment") }
         if (shellEnvironment.sectorCount !in 3..maxSectors) {
@@ -62,7 +62,7 @@ internal class ItsoOperationsAdapter(
                     setOf(shellEnvironment.sectorCount - 1)
                 }
             }
-        var directory: ItsoDirectoryDataGroup? = null
+        var directory: DirectoryDataGroup? = null
         for (sectorNumber in 1 until shellEnvironment.sectorCount) {
             val sectorContent =
                 when (val sector = readSector(sectorNumber)) {
@@ -79,7 +79,7 @@ internal class ItsoOperationsAdapter(
             }
 
             val parsed =
-                parseItsoDirectoryDataGroup(sectorContent, shellEnvironment) ?: continue
+                sectorContent.parseDirectoryDataGroup(shellEnvironment) ?: continue
             val latest = directory
             if (latest == null || parsed.isNewerThan(latest)) {
                 directory = parsed
@@ -90,7 +90,7 @@ internal class ItsoOperationsAdapter(
         return if (directory == null) {
             ReadItsoShellResult.InvalidDirectory
         } else {
-            val ipes = assembleIpeData(shellEnvironment, directory, sectors)
+            val ipes = sectors.assembleIpeData(shellEnvironment, directory)
             ipes.forEach {
                 log.logIf(LogItem.ITSO) { line("IPE: $it") }
             }
@@ -117,7 +117,7 @@ internal class ItsoOperationsAdapter(
         HardwareAntiTear,
     }
 
-    private fun ItsoDirectoryDataGroup.isNewerThan(other: ItsoDirectoryDataGroup): Boolean =
+    private fun DirectoryDataGroup.isNewerThan(other: DirectoryDataGroup): Boolean =
         when (sequenceNumber) {
             0x00 if other.sequenceNumber == 0xFF -> true
             0xFF if other.sequenceNumber == 0x00 -> false

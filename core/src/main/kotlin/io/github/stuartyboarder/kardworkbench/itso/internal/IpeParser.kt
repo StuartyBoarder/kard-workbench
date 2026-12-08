@@ -1,10 +1,10 @@
 package io.github.stuartyboarder.kardworkbench.itso.internal
 
 import io.github.oshai.kotlinlogging.KotlinLogging
+import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeData
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeParseFailureReason
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDateTime
-import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.api.ValueRecord
 import io.github.stuartyboarder.kardworkbench.itso.api.ValueRecordDataGroup
 import io.github.stuartyboarder.kardworkbench.itso.api.ValueRecordParseFailureReason
@@ -18,7 +18,7 @@ private val logger = KotlinLogging.logger {}
 // bytes.
 internal fun List<ByteString>.parseIpeData(
     entryIndex: Int,
-    entry: ItsoDirectoryEntry.Ipe,
+    entry: DirectoryEntry.Ipe,
 ): IpeData =
     runCatching {
         when (entry.typ) {
@@ -55,7 +55,7 @@ internal fun List<ByteString>.parseIpeData(
     }
 
 internal fun ByteString.parseValueRecordDataGroup(
-    entry: ItsoDirectoryEntry.Ipe,
+    entry: DirectoryEntry.Ipe,
     expectedFormatRevision: Int,
 ): ValueRecordDataGroup =
     runCatching {
@@ -82,7 +82,7 @@ internal fun ByteString.parseValueRecordDataGroup(
         )
     }
 
-internal fun ByteString.parseValueRecord(entry: ItsoDirectoryEntry.Ipe): ValueRecord =
+internal fun ByteString.parseValueRecord(entry: DirectoryEntry.Ipe): ValueRecord =
     when (entry.typ) {
         2 -> parseIpeTyp2ValueRecord()
         22 -> parseIpeTyp22ValueRecord()

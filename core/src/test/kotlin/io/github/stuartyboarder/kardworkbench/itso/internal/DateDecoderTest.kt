@@ -2,14 +2,14 @@ package io.github.stuartyboarder.kardworkbench.itso.internal
 
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDate
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDateTime
-import io.github.stuartyboarder.kardworkbench.itso.internal.ItsoDateDecoder.decodeDate
-import io.github.stuartyboarder.kardworkbench.itso.internal.ItsoDateDecoder.decodeDateTime
+import io.github.stuartyboarder.kardworkbench.itso.internal.DateDecoder.decodeDate
+import io.github.stuartyboarder.kardworkbench.itso.internal.DateDecoder.decodeDateTime
 import io.kotest.matchers.shouldBe
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import org.junit.jupiter.api.Test
 
-class ItsoDateDecoderTest {
+class DateDecoderTest {
     @Test
     fun `decodes the first valid date after the epoch`() {
         // expect

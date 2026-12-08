@@ -1,10 +1,10 @@
 package io.github.stuartyboarder.kardworkbench.itso.internal
 
 import io.github.stuartyboarder.kardworkbench.itso.api.Currency
+import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.api.Gender
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp16
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp16IdFlags
-import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.api.Language
 import io.github.stuartyboarder.kardworkbench.itso.api.PaymentAmount
 import io.github.stuartyboarder.kardworkbench.util.BitReader
@@ -14,7 +14,7 @@ private const val HOLDER_ID_MASK = 0xFFFFFFFFL
 
 internal fun ByteString.parseIpeTyp16(
     entryIndex: Int,
-    entry: ItsoDirectoryEntry.Ipe,
+    entry: DirectoryEntry.Ipe,
 ): IpeTyp16 {
     val reader = BitReader(this)
 

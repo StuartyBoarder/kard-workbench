@@ -2,8 +2,8 @@ package io.github.stuartyboarder.kardworkbench.itso.internal
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.github.stuartyboarder.kardworkbench.itso.api.Isrn
-import io.github.stuartyboarder.kardworkbench.itso.api.ItsoShellEnvironmentDataGroup
-import io.github.stuartyboarder.kardworkbench.itso.internal.ItsoDateDecoder.decodeDate
+import io.github.stuartyboarder.kardworkbench.itso.api.ShellEnvironmentDataGroup
+import io.github.stuartyboarder.kardworkbench.itso.internal.DateDecoder.decodeDate
 import io.github.stuartyboarder.kardworkbench.util.BitReader
 import kotlinx.io.bytestring.ByteString
 
@@ -12,9 +12,9 @@ private const val MCRN_PRESENT_FLAG = 0x02
 
 private val logger = KotlinLogging.logger {}
 
-internal fun parseItsoShellEnvironmentDataGroup(bytes: ByteString): ItsoShellEnvironmentDataGroup? =
+internal fun ByteString.parseShellEnvironmentDataGroup(): ShellEnvironmentDataGroup? =
     runCatching {
-        val reader = BitReader(bytes)
+        val reader = BitReader(this)
 
         val shellLength = reader.readBits(6)
         val shellBitMap = reader.readBits(6)
@@ -46,7 +46,7 @@ internal fun parseItsoShellEnvironmentDataGroup(bytes: ByteString): ItsoShellEnv
         reader.seek(datasetLength - 2)
         val seCrc = reader.readHexByte() + reader.readHexByte()
 
-        ItsoShellEnvironmentDataGroup(
+        ShellEnvironmentDataGroup(
             shellLength = shellLength,
             shellBitMap = shellBitMap,
             shellFormatRevision = shellFormatRevision,

@@ -25,7 +25,7 @@ import org.junit.jupiter.params.provider.CsvSource
 private fun parseTyp16(payload: ByteString) =
     payload.parseIpeTyp16(entryIndex = TYP16_ENTRY_INDEX, entry = typ16IpeEntry())
 
-class ItsoIpeTyp16ParserTest {
+class IpeTyp16ParserTest {
     @Test
     fun `parses an ifr 2 ipe with every optional element present`() {
         // when

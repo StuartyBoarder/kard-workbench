@@ -11,8 +11,8 @@ import io.github.stuartyboarder.kardworkbench.itso.api.Name
 import io.github.stuartyboarder.kardworkbench.itso.api.PaymentMethod
 import io.github.stuartyboarder.kardworkbench.itso.api.Percentage
 import io.github.stuartyboarder.kardworkbench.itso.api.ValueGroupHeader
-import io.github.stuartyboarder.kardworkbench.itso.internal.ItsoDateDecoder.decodeDate
-import io.github.stuartyboarder.kardworkbench.itso.internal.ItsoDateDecoder.decodeDateTime
+import io.github.stuartyboarder.kardworkbench.itso.internal.DateDecoder.decodeDate
+import io.github.stuartyboarder.kardworkbench.itso.internal.DateDecoder.decodeDateTime
 import io.github.stuartyboarder.kardworkbench.util.BitReader
 import io.github.stuartyboarder.kardworkbench.util.toHex
 import kotlinx.datetime.LocalDate

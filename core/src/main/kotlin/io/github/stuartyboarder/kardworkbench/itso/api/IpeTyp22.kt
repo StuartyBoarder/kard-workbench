@@ -13,7 +13,7 @@ import kotlinx.serialization.UseSerializers
 @Serializable
 data class IpeTyp22(
     override val entryIndex: Int,
-    override val entry: ItsoDirectoryEntry.Ipe,
+    override val entry: DirectoryEntry.Ipe,
     val ipeHeader: IpeHeader,
     val removeDate: Int,
     val productRetailer: Int,

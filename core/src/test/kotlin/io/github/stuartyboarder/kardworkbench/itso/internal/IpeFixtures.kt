@@ -1,7 +1,7 @@
 package io.github.stuartyboarder.kardworkbench.itso.internal
 
+import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDate
-import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
 import kotlinx.datetime.LocalDate
 import kotlinx.io.bytestring.ByteString
 
@@ -9,7 +9,7 @@ internal fun ipeDirEntry(
     oid: Int = 123,
     typ: Int = 1,
     valueGroupPresent: Boolean = false,
-) = ItsoDirectoryEntry.Ipe(
+) = DirectoryEntry.Ipe(
     oidExtensionFlag = false,
     oid = oid,
     typ = typ,

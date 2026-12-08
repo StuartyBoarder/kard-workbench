@@ -12,7 +12,7 @@ import kotlinx.datetime.toLocalDateTime
 
 // ITSO TS 1000-1:2025-03, Table 3 (DATE) and clause 6 / Annex A (DTS).
 // ITSO TS 1000-2:2025-03, Tables 1, 9 and 16, define the card bit fields.
-internal object ItsoDateDecoder {
+internal object DateDecoder {
     private val dateEpoch = LocalDate(1997, 1, 1)
     private const val MAX_DATE_BITS = 0x3FFF
     private val dateTimeEpoch = LocalDateTime(2028, 11, 24, 20, 16)

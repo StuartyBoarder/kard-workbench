@@ -9,7 +9,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class IpeTyp16(
     override val entryIndex: Int,
-    override val entry: ItsoDirectoryEntry.Ipe,
+    override val entry: DirectoryEntry.Ipe,
     val ipeHeader: IpeHeader,
     val removeDate: Int,
     val cpicc: Int,

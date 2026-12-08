@@ -1,11 +1,11 @@
 package io.github.stuartyboarder.kardworkbench.itso.internal
 
 import io.github.stuartyboarder.kardworkbench.itso.api.Currency
+import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp2
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp2Flags
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp2ValueFlags
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp2ValueRecord
-import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.api.PaymentAmount
 import io.github.stuartyboarder.kardworkbench.itso.api.ValueRecord
 import io.github.stuartyboarder.kardworkbench.util.BitReader
@@ -16,7 +16,7 @@ private const val TYP2_VG_FORMAT_REVISION = 9
 
 internal fun List<ByteString>.parseIpeTyp2(
     entryIndex: Int,
-    entry: ItsoDirectoryEntry.Ipe,
+    entry: DirectoryEntry.Ipe,
 ): IpeTyp2 {
     val reader = BitReader(first())
 

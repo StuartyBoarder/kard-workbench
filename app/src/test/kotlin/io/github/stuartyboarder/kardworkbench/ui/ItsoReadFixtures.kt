@@ -1,20 +1,20 @@
 package io.github.stuartyboarder.kardworkbench.ui
 
+import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryDataGroup
+import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryInstanceId
 import io.github.stuartyboarder.kardworkbench.itso.api.Isrn
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDate
-import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryDataGroup
-import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
-import io.github.stuartyboarder.kardworkbench.itso.api.ItsoShellEnvironmentDataGroup
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
+import io.github.stuartyboarder.kardworkbench.itso.api.ShellEnvironmentDataGroup
 import kotlinx.datetime.LocalDate
 
 internal fun successfulItsoRead(
-    entries: List<ItsoDirectoryEntry> = emptyList(),
+    entries: List<DirectoryEntry> = emptyList(),
     isrn: Isrn = Isrn(iin = "633597", oid = "0001", issn = "0000001", chd = "4"),
 ) = ReadItsoShellResult.Success(
     shellEnvironment =
-        ItsoShellEnvironmentDataGroup(
+        ShellEnvironmentDataGroup(
             shellLength = 6,
             shellBitMap = 1,
             shellFormatRevision = 1,
@@ -30,7 +30,7 @@ internal fun successfulItsoRead(
             seCrc = "1234",
         ),
     directory =
-        ItsoDirectoryDataGroup(
+        DirectoryDataGroup(
             directoryLength = 0,
             directoryBitMap = 2,
             shellBlocked = false,
@@ -48,7 +48,7 @@ internal fun ipe(
     type: Int,
     subType: Int,
     expiryDate: ItsoDate,
-) = ItsoDirectoryEntry.Ipe(
+) = DirectoryEntry.Ipe(
     oidExtensionFlag = false,
     oid = oid,
     typ = type,

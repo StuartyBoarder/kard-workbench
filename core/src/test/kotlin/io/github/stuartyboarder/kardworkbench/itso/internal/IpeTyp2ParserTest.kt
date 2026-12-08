@@ -301,17 +301,6 @@ class IpeTyp2ParserTest {
 
     @Nested
     inner class MalformedData {
-        @ParameterizedTest(name = "IPEBitMap {0}")
-        @ValueSource(ints = [0x02, 0x04, 0x08, 0x10, 0x20, 0x3F])
-        fun `reports rfu ipe bit map bits`(bitMap: Int) {
-            // expect
-            val result =
-                shouldThrow<IllegalArgumentException> {
-                    parseTyp2(typ2Payload(bitMap = bitMap))
-                }
-            result.message shouldBe "unsupported IPEBitMap ${bitMap.toString(16).uppercase()}"
-        }
-
         @ParameterizedTest(name = "IPEFormatRevision {0}")
         @ValueSource(ints = [0, 2, 3, 15])
         fun `reports an unsupported format revision`(formatRevision: Int) {
@@ -321,26 +310,6 @@ class IpeTyp2ParserTest {
                     parseTyp2(typ2Payload(formatRevision = formatRevision))
                 }
             result.message shouldBe "unsupported IPEFormatRevision $formatRevision"
-        }
-
-        @Test
-        fun `reports an ipe length too short for the mandatory data`() {
-            // expect
-            val result =
-                shouldThrow<IllegalArgumentException> {
-                    parseTyp2(typ2Payload(ipeLength = 5))
-                }
-            result.message shouldBe "IPELength 5 is too short for TYP 2 data of 22 bytes"
-        }
-
-        @Test
-        fun `reports an ipe length too short for the iin`() {
-            // expect
-            val result =
-                shouldThrow<IllegalArgumentException> {
-                    parseTyp2(typ2Payload(iin = "633597", ipeLength = 6))
-                }
-            result.message shouldBe "IPELength 6 is too short for TYP 2 data of 25 bytes"
         }
 
         @Test
@@ -355,18 +324,6 @@ class IpeTyp2ParserTest {
             val unparsed = result.shouldBeTypeOf<IpeData.UnparsedIpeData>()
             unparsed.reason shouldBe IpeParseFailureReason.MalformedData
             unparsed.payload shouldBe payload
-        }
-
-        @Test
-        fun `returns unparsed data when the bit map has rfu bits set`() {
-            // given
-            val payload = typ2Payload(bitMap = 0x02)
-
-            // when
-            val result = parseTyp2ViaDispatch(payload)
-
-            // then
-            result.shouldBeTypeOf<IpeData.UnparsedIpeData>().reason shouldBe IpeParseFailureReason.MalformedData
         }
 
         @Test

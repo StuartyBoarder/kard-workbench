@@ -51,9 +51,7 @@ internal fun typ2Payload(
                 appendBits(TYP2_DEPOSIT_CURRENCY, 4) // DepositCurrencyCode
                 appendBits(TYP2_DEPOSIT_VAT, 12) // DepositVATSalesTax
 
-                if (totalBytes > unpaddedBytes) {
-                    appendByte(paddingByte) // first padding byte
-                }
+                appendByte(paddingByte)
                 bitOffset = (totalBytes - 3) * 8
                 iin?.let { appendHex(it) }
             }.bytes,

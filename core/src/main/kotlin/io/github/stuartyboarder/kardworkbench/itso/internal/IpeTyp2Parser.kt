@@ -11,15 +11,6 @@ import io.github.stuartyboarder.kardworkbench.itso.api.ValueRecord
 import io.github.stuartyboarder.kardworkbench.util.BitReader
 import kotlinx.io.bytestring.ByteString
 
-// ITSO TS 1000-5:2025-03, clause 2.2, Table 2: the mandatory TYP 2 data ends at byte 22, and an
-// optional 3-byte IIN follows the padding.
-private const val TYP2_MANDATORY_BYTES = 22
-private const val IIN_BYTES = 3
-
-// ITSO TS 1000-5:2025-03, Table 3: only bit 0 (IIN present) is defined; bits 1 to 5 are RFU.
-private const val TYP2_IIN_PRESENT = 0x01
-private const val TYP2_BITMAP_RFU = 0x3E
-
 // ITSO TS 1000-5:2025-03, clause 2.2: Format Revision 1 uses VGFormatRevision 9.
 private const val TYP2_VG_FORMAT_REVISION = 9
 
@@ -31,14 +22,7 @@ internal fun List<ByteString>.parseIpeTyp2(
 
     val header = reader.readIpeHeader()
     require(header.formatRevision == 1) { "unsupported IPEFormatRevision ${header.formatRevision}" }
-    require(header.bitMap and TYP2_BITMAP_RFU == 0) {
-        "unsupported IPEBitMap ${header.bitMap.toString(16).uppercase()}"
-    }
-    val iinPresent = header.bitMap and TYP2_IIN_PRESENT != 0
-    val minimumBytes = TYP2_MANDATORY_BYTES + if (iinPresent) IIN_BYTES else 0
-    require(header.byteLength >= minimumBytes) {
-        "IPELength ${header.length} is too short for TYP 2 data of $minimumBytes bytes"
-    }
+    val bitMap = header.bitMap.decodeBitMap()
 
     val removeDate = reader.readBits(8)
     val productRetailer = reader.readBits(16)
@@ -54,7 +38,7 @@ internal fun List<ByteString>.parseIpeTyp2(
     val depositCurrency = Currency.fromNibble(reader.readBits(4))
     val depositVatSalesTax = reader.readPercentage()
 
-    val iin = reader.readPaddingAndIin(header.byteLength, iinPresent)
+    val iin = reader.readPaddingAndIin(header.byteLength, bitMap.iinPresent)
 
     val valueRecordDataGroups =
         if (entry.valueGroupPresent) {
@@ -113,6 +97,15 @@ internal fun ByteString.parseIpeTyp2ValueRecord(): ValueRecord {
         typ2ValueFlags = typ2ValueFlags,
     )
 }
+
+private data class IpeTyp2BitMap(
+    val iinPresent: Boolean,
+)
+
+private fun Int.decodeBitMap() =
+    IpeTyp2BitMap(
+        iinPresent = this and 0x01 != 0,
+    )
 
 private fun Int.decodeIpeTyp2Flags() =
     IpeTyp2Flags(

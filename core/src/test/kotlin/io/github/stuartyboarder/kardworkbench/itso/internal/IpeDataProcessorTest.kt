@@ -1,5 +1,6 @@
 package io.github.stuartyboarder.kardworkbench.itso.internal
 
+import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryDataGroup
 import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryInstanceId
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeData
@@ -11,7 +12,6 @@ import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp22
 import io.github.stuartyboarder.kardworkbench.itso.api.Isrn
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDate
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDateTime
-import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryDataGroup
 import io.github.stuartyboarder.kardworkbench.itso.api.ShellEnvironmentDataGroup
 import io.kotest.assertions.assertSoftly
 import io.kotest.assertions.throwables.shouldThrow

@@ -24,9 +24,7 @@ private const val RESERVED_SECTORS = 3
 
 private val logger = KotlinLogging.logger {}
 
-internal fun ByteString.parseDirectoryDataGroup(
-    shellEnvironment: ShellEnvironmentDataGroup,
-): DirectoryDataGroup? =
+internal fun ByteString.parseDirectoryDataGroup(shellEnvironment: ShellEnvironmentDataGroup): DirectoryDataGroup? =
     runCatching {
         val entryCount = shellEnvironment.directoryEntryCount
         val sectorChainTableSize = shellEnvironment.sectorChainTableSize
@@ -90,9 +88,7 @@ internal fun ByteString.parseDirectoryDataGroup(
         logger.warn(it) { "failed to parse directory" }
     }.getOrNull()
 
-private fun ByteString.parseDirectoryEntry(
-    isLog: Boolean,
-): DirectoryEntry {
+private fun ByteString.parseDirectoryEntry(isLog: Boolean): DirectoryEntry {
     if (indices.all { this[it] == 0.toByte() }) {
         return DirectoryEntry.Empty
     }

@@ -45,13 +45,10 @@ internal class TransitTerminal : ITerminal {
         return value.rightAlign(length)
     }
 
-    private fun Int.numericValue(
-        length: Int,
-    ): ByteArray = BytesUtils.fromString(this.toString().padStart(length * 2, '0'))
+    private fun Int.numericValue(length: Int): ByteArray =
+        BytesUtils.fromString(this.toString().padStart(length * 2, '0'))
 
-    private fun ByteArray.rightAlign(
-        length: Int,
-    ): ByteArray =
+    private fun ByteArray.rightAlign(length: Int): ByteArray =
         ByteArray(length).also { result ->
             val size = minOf(size, length)
             copyInto(result, destinationOffset = length - size, endIndex = size)

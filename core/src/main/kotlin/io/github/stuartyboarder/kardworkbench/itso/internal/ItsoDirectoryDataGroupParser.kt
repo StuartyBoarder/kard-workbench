@@ -1,5 +1,6 @@
 package io.github.stuartyboarder.kardworkbench.itso.internal
 
+import io.github.oshai.kotlinlogging.KotlinLogging
 import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryInstanceId
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryDataGroup
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
@@ -19,6 +20,8 @@ private const val LOG_ENTRY_FLAGS = 0x02
 private const val RFU_BITMAP_FLAGS = 0x3C
 private const val MAX_SHELL_ITERATION = 9
 private const val RESERVED_SECTORS = 3
+
+private val logger = KotlinLogging.logger {}
 
 internal fun parseItsoDirectoryDataGroup(
     bytes: ByteString,
@@ -83,6 +86,8 @@ internal fun parseItsoDirectoryDataGroup(
             instanceId = instanceId,
             seal = seal,
         )
+    }.onFailure {
+        logger.warn(it) { "failed to parse directory" }
     }.getOrNull()
 
 private fun parseDirectoryEntry(

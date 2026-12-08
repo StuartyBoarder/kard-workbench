@@ -43,7 +43,14 @@ data class IpeTyp22(
     val identityDocument: IpeTyp22IdentityDocument?,
     val iin: String?,
     val valueRecordDataGroups: List<ValueRecordDataGroup>?,
-) : IpeData
+) : IpeData {
+    /**
+     * The TYP 22 value records across every parsed VRDG copy, newest first, using the shared
+     * value record ordering.
+     */
+    val valueRecords: List<IpeTyp22ValueRecord>
+        get() = valueRecordDataGroups.orderedValueRecords()
+}
 
 // ITSO TS 1000-5:2025-03, Tables 30, 30a and 3.30: TYP22Flags. Bit 7 is RFU before IFR 3,
 // where it becomes TreatmentOfExpiredSP.
@@ -75,16 +82,16 @@ data class IpeTyp22ValueFlags(
 // ITSO TS 1000-5:2025-03, Tables 29, 29a and 3.29: one TYP 22 value record.
 @Serializable
 data class IpeTyp22ValueRecord(
-    val transactionType: Int,
-    val transactionSequenceNumber: Int,
-    val dateTimeStamp: ItsoDateTime,
-    val isamIdModifier: ByteString,
-    val actionSequenceNumber: Int,
+    override val transactionType: Int,
+    override val transactionSequenceNumber: Int,
+    override val dateTimeStamp: ItsoDateTime,
+    override val isamIdModifier: ByteString,
+    override val actionSequenceNumber: Int,
     val numberRemainingPasses: Int,
     val typ22ValueFlags: IpeTyp22ValueFlags,
     val expiryDateSp: ItsoDate,
     val expiryDateCurrent: ItsoDate,
-) : ValueRecord
+) : ParsedValueRecord
 
 // ITSO TS 1000-5:2025-03, Table 3.27 and clause 2.9.3.1: IdentityDocumentIDType selects how
 // IdentityDocumentID is encoded. The raw code is kept alongside the decoded type so reserved

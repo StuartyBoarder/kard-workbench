@@ -146,21 +146,17 @@ internal fun parseIpeTyp23(
 
 internal fun parseIpeTyp23ValueRecord(data: ByteString): ValueRecord {
     val reader = BitReader(data)
-    val transactionType = reader.readBits(4)
-    val transactionSequenceNumber = reader.readBits(12)
-    val dateTimeStamp = reader.readItsoDateTime()
-    val isamIdModifier = reader.readBytes(4)
-    val actionSequenceNumber = reader.readByte().toInt() and 0xFF
+    val common = reader.readValueRecordCommon()
     val countRemainingRidesJourneys = reader.readByte().toInt() and 0xFF
     val countTransfers = reader.readByte().toInt() and 0xFF
     val typ23ValueFlags = reader.readByte().toInt() and 0xFF
 
     return IpeTyp23ValueRecord(
-        transactionType = transactionType,
-        transactionSequenceNumber = transactionSequenceNumber,
-        dateTimeStamp = dateTimeStamp,
-        isamIdModifier = isamIdModifier,
-        actionSequenceNumber = actionSequenceNumber,
+        transactionType = common.transactionType,
+        transactionSequenceNumber = common.transactionSequenceNumber,
+        dateTimeStamp = common.dateTimeStamp,
+        isamIdModifier = common.isamIdModifier,
+        actionSequenceNumber = common.actionSequenceNumber,
         countRemainingRidesJourneys = countRemainingRidesJourneys,
         countTransfers = countTransfers,
         typ23ValueFlags = typ23ValueFlags,

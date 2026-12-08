@@ -3,6 +3,7 @@ package io.github.stuartyboarder.kardworkbench.itso.internal
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeData
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeParseFailureReason
+import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDateTime
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.api.ValueRecord
 import io.github.stuartyboarder.kardworkbench.itso.api.ValueRecordDataGroup
@@ -89,6 +90,24 @@ internal fun parseValueRecord(
         23 -> parseIpeTyp23ValueRecord(data)
         else -> ValueRecord.UnparsedValueRecord(data)
     }
+
+// ITSO TS 1000-2:2025-03, clause 7.2.3, Table 14: every value record begins with the same fields.
+internal data class ValueRecordCommonFields(
+    val transactionType: Int,
+    val transactionSequenceNumber: Int,
+    val dateTimeStamp: ItsoDateTime,
+    val isamIdModifier: ByteString,
+    val actionSequenceNumber: Int,
+)
+
+internal fun BitReader.readValueRecordCommon(): ValueRecordCommonFields =
+    ValueRecordCommonFields(
+        transactionType = readBits(4),
+        transactionSequenceNumber = readBits(12),
+        dateTimeStamp = readItsoDateTime(),
+        isamIdModifier = readBytes(4),
+        actionSequenceNumber = readByte().toInt() and 0xFF,
+    )
 
 private data class ValueRecordBitMap(
     val numValueRecord: Int,

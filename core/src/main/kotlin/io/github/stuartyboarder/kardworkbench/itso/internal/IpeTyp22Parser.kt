@@ -169,22 +169,18 @@ internal fun parseIpeTyp22(
 
 internal fun parseIpeTyp22ValueRecord(data: ByteString): ValueRecord {
     val reader = BitReader(data)
-    val transactionType = reader.readBits(4)
-    val transactionSequenceNumber = reader.readBits(12)
-    val dateTimeStamp = reader.readItsoDateTime()
-    val isamIdModifier = reader.readBytes(4)
-    val actionSequenceNumber = reader.readByte().toInt() and 0xFF
+    val common = reader.readValueRecordCommon()
     val numberRemainingPasses = reader.readBits(6)
     val typ22ValueFlags = decodeIpeTyp22ValueFlags(reader.readBits(6))
     val expiryDateSp = reader.readItsoDate()
     val expiryDateCurrent = reader.readItsoDate()
 
     return IpeTyp22ValueRecord(
-        transactionType = transactionType,
-        transactionSequenceNumber = transactionSequenceNumber,
-        dateTimeStamp = dateTimeStamp,
-        isamIdModifier = isamIdModifier,
-        actionSequenceNumber = actionSequenceNumber,
+        transactionType = common.transactionType,
+        transactionSequenceNumber = common.transactionSequenceNumber,
+        dateTimeStamp = common.dateTimeStamp,
+        isamIdModifier = common.isamIdModifier,
+        actionSequenceNumber = common.actionSequenceNumber,
         numberRemainingPasses = numberRemainingPasses,
         typ22ValueFlags = typ22ValueFlags,
         expiryDateSp = expiryDateSp,

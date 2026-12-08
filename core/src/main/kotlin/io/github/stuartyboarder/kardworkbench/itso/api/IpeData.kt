@@ -57,6 +57,59 @@ sealed interface ValueRecord {
     ) : ValueRecord
 }
 
+// Every value record starts with these fields, defined by ITSO TS 1000-1/1000-2. Declaring them
+// on the interface lets callers handle any decoded value record generically, while each record
+// keeps its flat serialized shape.
+@Serializable
+sealed interface ParsedValueRecord : ValueRecord {
+    val transactionType: Int
+    val transactionSequenceNumber: Int
+    val dateTimeStamp: ItsoDateTime
+    val isamIdModifier: ByteString
+    val actionSequenceNumber: Int
+}
+
+// The current VRDG copy is first in the SCT chain (ITSO TS 1000-2:2025-03, clause 5.1.5.3.3) and
+// TS# increases by one per record, rolling over from 0xFFF to 0x000. The current copy's highest
+// TS# anchors the 12-bit sequence window so records either side of the rollover sort correctly.
+// Records with the same TS# keep their group and dataset order.
+internal inline fun <reified T : ParsedValueRecord> List<ValueRecordDataGroup>?.orderedValueRecords(): List<T> {
+    val recordsByGroup =
+        orEmpty()
+            .filterIsInstance<ValueRecordDataGroup.Parsed>()
+            .map { group -> group.valueRecords.filterIsInstance<T>() }
+    val currentCopy = recordsByGroup.firstOrNull { it.isNotEmpty() } ?: return emptyList()
+    val currentSequenceNumber = currentCopy.highestSequenceNumber() ?: return emptyList()
+    val nextSequenceNumber = (currentSequenceNumber + 1) and VALUE_RECORD_SEQUENCE_MASK
+
+    return recordsByGroup
+        .flatten()
+        .sortedBy {
+            (nextSequenceNumber - it.transactionSequenceNumber) and VALUE_RECORD_SEQUENCE_MASK
+        }
+}
+
+private const val VALUE_RECORD_SEQUENCE_MASK = 0xFFF
+
+private fun List<out ParsedValueRecord>.highestSequenceNumber(): Int? {
+    // A copy holds a small window of consecutive TS# values, so the largest empty gap on the
+    // 12-bit ring marks the rollover; the value before that gap is the highest in the window.
+    val sequenceNumbers = map { it.transactionSequenceNumber and VALUE_RECORD_SEQUENCE_MASK }.sorted()
+    if (sequenceNumbers.isEmpty()) return null
+
+    var highest = sequenceNumbers.last()
+    var largestGap = -1
+    sequenceNumbers.forEachIndexed { index, sequenceNumber ->
+        val next = sequenceNumbers[(index + 1) % sequenceNumbers.size]
+        val gap = (next - sequenceNumber) and VALUE_RECORD_SEQUENCE_MASK
+        if (gap > largestGap) {
+            largestGap = gap
+            highest = sequenceNumber
+        }
+    }
+    return highest
+}
+
 enum class IpeFailureReason {
     MissingTableEntry,
     OutOfRangeSector,

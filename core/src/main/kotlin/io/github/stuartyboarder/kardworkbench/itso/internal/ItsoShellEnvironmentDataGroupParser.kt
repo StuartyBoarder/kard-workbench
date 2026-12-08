@@ -62,5 +62,5 @@ internal fun parseItsoShellEnvironmentDataGroup(bytes: ByteString): ItsoShellEnv
             seCrc = seCrc,
         )
     }.onFailure {
-        logger.error(it) { "failed to parse shell environment" }
+        logger.warn(it) { "failed to parse shell environment" }
     }.getOrNull()

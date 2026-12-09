@@ -77,6 +77,17 @@ class ArchitectureKonsistTest {
     }
 
     @Test
+    fun `public API does not expose third-party EMV library types`() {
+        coreFiles
+            .filter { it.hasPackage("..api..") }
+            .assertFalse(strict = true) { file ->
+                file.hasImport { import ->
+                    import.hasNameStartingWith("com.github.devnied") || import.hasNameStartingWith("fr.devnied")
+                }
+            }
+    }
+
+    @Test
     fun `confines BER-TLV parsing to emv and itso internals`() {
         coreFiles
             .filterNot { it.hasPackage("..emv.internal..") || it.hasPackage("..itso.internal..") }

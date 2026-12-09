@@ -23,7 +23,7 @@ dependencies {
     api(libs.kotlinx.io.bytestring)
 
     implementation(libs.kotlinx.serialization.json)
-    api(libs.emvnfccard)
+    implementation(libs.emvnfccard)
     implementation(libs.bundles.logging)
 
     constraints {

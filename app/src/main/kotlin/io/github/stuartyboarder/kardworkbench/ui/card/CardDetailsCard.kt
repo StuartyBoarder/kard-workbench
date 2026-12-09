@@ -124,17 +124,17 @@ internal fun cardDetailsCard(
                     valueColor = Palette.Text,
                     labelColor = Palette.Primary,
                 ) {
-                    row("PAN", card.cardNumber ?: "Unknown")
-                    row("Type", card.type?.name ?: "Unknown")
-                    row("Expiry Date", card.expireDate?.toString() ?: "Unknown")
+                    row("PAN", card.maskedPan ?: "Unknown")
+                    row("Type", card.type ?: "Unknown")
+                    row("Expiry Date", card.expiryDate?.toString() ?: "Unknown")
                 }
                 card.applications.forEach { application ->
                     infoRow(
                         valueColor = Palette.Text,
                         labelColor = Palette.Primary,
                     ) {
-                        row("Application", application.applicationLabel ?: "Unknown")
-                        row("AID", application.aid?.joinToString("") { "%02X".format(it) } ?: "Unknown")
+                        row("Application", application.label ?: "Unknown")
+                        row("AID", application.aid ?: "Unknown")
                     }
                 }
             }

@@ -19,8 +19,10 @@ cards, and watch every exchange in a live log.
   and a file reader for whole binary or record files.
 - **APDU scripts** — load a JSON script and **RUN** it end to end or **STEP**
   through it one command at a time; see [APDU scripts](#apdu-scripts).
-- **EMV** — read an EMV payment card in one action; card details (PAN, type,
-  read time) appear in the log.
+- **EMV** — read an EMV payment card in one action; a masked PAN (first six and
+  last four digits), card type, expiry and applications appear in the Card Details
+  panel, and the masked PAN, type and read time are written to the log. Full PANs
+  are never shown or logged.
 - **ITSO** — read ITSO transit card shell environment and directory data
   (CMD2/CMD7); the ISRN, FVC (as the supported media name), shell expiry and IPE
   directory entries, with short ITSO type names, appear in the Card Details panel.

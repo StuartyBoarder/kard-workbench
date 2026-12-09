@@ -31,13 +31,14 @@ internal class EmvOperationsAdapter(
         runCatching {
             val start = System.currentTimeMillis()
             val emvCard = template.readEmvCard()
-            val end = System.currentTimeMillis()
+            val readTimeMs = System.currentTimeMillis() - start
+            val summary = emvCard.toSummary(readTimeMs)
             log.logIf(LogItem.EMV) {
-                line("PAN: ${emvCard.cardNumber}")
-                line("Type: ${emvCard.type}")
-                line("Read time: ${end - start}ms")
+                line("PAN: ${summary.maskedPan}")
+                line("Type: ${summary.type}")
+                line("Read time: ${summary.readTimeMs}ms")
             }
-            ReadEmvCardResult.Success(emvCard)
+            ReadEmvCardResult.Success(summary)
         }.getOrElse(::failure)
 
     private fun failure(e: Throwable) = ReadEmvCardResult.Failure(e.message ?: "Error reading EMV card")

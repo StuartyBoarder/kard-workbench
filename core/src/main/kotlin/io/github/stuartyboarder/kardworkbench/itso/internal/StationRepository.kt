@@ -2,7 +2,7 @@ package io.github.stuartyboarder.kardworkbench.itso.internal
 
 import kotlinx.serialization.json.Json
 
-object StationRepository {
+internal object StationRepository {
     private val nlcToStation: Map<String, String> by lazy {
         val rawJson =
             requireNotNull(

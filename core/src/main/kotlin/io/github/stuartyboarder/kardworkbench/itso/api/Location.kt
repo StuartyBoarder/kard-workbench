@@ -2,6 +2,7 @@
 
 package io.github.stuartyboarder.kardworkbench.itso.api
 
+import io.github.stuartyboarder.kardworkbench.itso.internal.StationRepository
 import kotlinx.io.bytestring.ByteString
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
@@ -59,7 +60,10 @@ sealed interface Loc1Payload {
     @Serializable
     data class ShortRailNlc(
         val nlc: String,
-    ) : Loc1Payload
+    ) : Loc1Payload {
+        val name: String
+            get() = StationRepository.getStationName(nlc) ?: "Unknown"
+    }
 
     /** Fallback for raw bit-packed or unparsed hex bytes */
     @Serializable

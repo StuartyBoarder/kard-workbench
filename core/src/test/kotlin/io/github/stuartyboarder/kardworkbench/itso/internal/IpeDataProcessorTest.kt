@@ -6,6 +6,7 @@ import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryInstanceId
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeData
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeFailureReason
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeParseFailureReason
+import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp14
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp16
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp2
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp22
@@ -13,6 +14,7 @@ import io.github.stuartyboarder.kardworkbench.itso.api.Isrn
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDate
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDateTime
 import io.github.stuartyboarder.kardworkbench.itso.api.ShellEnvironmentDataGroup
+import io.github.stuartyboarder.kardworkbench.itso.internal.DateDecoder.decodeDate
 import io.kotest.assertions.assertSoftly
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -268,6 +270,28 @@ class IpeDataProcessorTest {
             entryIndex shouldBe 0
             entry.typ shouldBe 16
             entitlementExpiryDate.toString() shouldBe "2002-06-24 (07D0)"
+        }
+    }
+
+    @Test
+    fun `parses a typ 14 ipe while assembling the data`() {
+        // given
+        val payload = typ14Ifr2NoOptional()
+        val shell = shellEnvironment(sectorSize = payload.size)
+        val directory = directory(listOf(typ14IpeEntry()), listOf(1, 2, 3))
+        val sectors = sectors(shell, 1 to payload)
+
+        // when
+        val result = sectors.assembleIpeData(shell, directory)
+
+        // then
+        val parsed = result.single().shouldBeTypeOf<IpeTyp14>()
+        assertSoftly(parsed) {
+            entryIndex shouldBe 0
+            entry.typ shouldBe 14
+            ipeHeader.formatRevision shouldBe 2
+            entitlementStartDate shouldBe TYP14_ENTITLEMENT_START_DATE.decodeDate()
+            entitlementExpiryDate shouldBe TYP14_ENTITLEMENT_EXPIRY_DATE.decodeDate()
         }
     }
 

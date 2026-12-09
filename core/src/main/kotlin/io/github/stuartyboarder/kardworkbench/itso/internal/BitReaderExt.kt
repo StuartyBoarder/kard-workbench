@@ -1,7 +1,9 @@
 package io.github.stuartyboarder.kardworkbench.itso.internal
 
 import io.github.stuartyboarder.kardworkbench.itso.api.DateOfBirth
+import io.github.stuartyboarder.kardworkbench.itso.api.Gender
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeHeader
+import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp16IdFlags
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDate
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDateTime
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1
@@ -47,6 +49,18 @@ internal fun BitReader.readDateOfBirth(): DateOfBirth? {
         .getOrElse { throw IllegalArgumentException("invalid DateOfBirth $raw") }
     return DateOfBirth(year = year, month = month, day = day, rawBcd = raw)
 }
+
+internal fun Int.decodeIpeIdFlags() =
+    IpeTyp16IdFlags(
+        raw = this,
+        personalised = this and 0x80 != 0,
+        gender = Gender.fromCode((this shr 5) and 0x03),
+        uri = this and 0x10 != 0,
+        companionAllowed = this and 0x08 != 0,
+        printTicket = this and 0x04 != 0,
+        depositRefundable = this and 0x02 != 0,
+        shellDepositRefundable = this and 0x01 != 0,
+    )
 
 internal fun BitReader.readPaymentMethod(): PaymentMethod = PaymentMethod.fromCode(readBits(4))
 

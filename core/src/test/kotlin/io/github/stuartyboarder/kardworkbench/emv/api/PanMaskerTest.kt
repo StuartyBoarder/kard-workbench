@@ -4,7 +4,6 @@ import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 class PanMaskerTest {
-
     @Test
     fun `masks a valid PAN keeping first 6 and last 4`() {
         PanMasker.mask("4111111111111111") shouldBe "411111******1111"
@@ -34,6 +33,13 @@ class PanMaskerTest {
     }
 
     @Test
+    fun `masks PANs buried in hex data`() {
+        val result = PanMasker.mask("70 15 57 13 41 11 11 11 11 11 11 11 D2 91 22 01 11 43 87 80 89 9F 1F")
+
+        result shouldBe "70 15 57 13 41 11 11 ** ** ** 11 11 D2 91 22 01 11 43 87 80 89 9F 1F"
+    }
+
+    @Test
     fun `leaves 13 to 19 digit numbers that fail Luhn untouched`() {
         PanMasker.mask("Order 1234567890123 shipped") shouldBe "Order 1234567890123 shipped"
     }
@@ -58,10 +64,10 @@ class PanMaskerTest {
     @Test
     fun `masks all well known test PANs`() {
         listOf(
-            "4111111111111111",  // Visa
-            "5500000000000004",  // Mastercard
-            "378282246310005",   // Amex
-            "6011111111111117",  // Discover
+            "4111111111111111", // Visa
+            "5500000000000004", // Mastercard
+            "378282246310005", // Amex
+            "6011111111111117", // Discover
         ).forEach { pan ->
             val masked = PanMasker.mask(pan)
 

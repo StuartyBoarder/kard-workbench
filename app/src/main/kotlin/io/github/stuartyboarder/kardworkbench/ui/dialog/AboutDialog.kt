@@ -21,6 +21,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindow
 import androidx.compose.ui.window.rememberDialogState
@@ -109,7 +115,28 @@ internal fun aboutDialog(
                                             "Kard Workbench ${AppVersion.current}",
                                             style = MaterialTheme.typography.subtitle1,
                                         )
-                                        Spacer(Modifier.height(6.dp))
+                                        Spacer(Modifier.height(12.dp))
+                                        Text(
+                                            text = buildAnnotatedString {
+                                                append("Station lookup data (stations.json) contains public sector information from the Office of Rail and Road licensed under the ")
+                                                withLink(
+                                                    LinkAnnotation.Url(
+                                                        url = "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+                                                        styles = TextLinkStyles(
+                                                            style = SpanStyle(
+                                                                color = MaterialTheme.colors.primary,
+                                                                textDecoration = TextDecoration.Underline,
+                                                            )
+                                                        ),
+                                                    )
+                                                ) {
+                                                    append("Open Government Licence v3.0")
+                                                }
+                                                append(".")
+                                            },
+                                            style = MaterialTheme.typography.body1,
+                                        )
+                                        Spacer(Modifier.height(12.dp))
                                         Text(
                                             "MIT License",
                                             style = MaterialTheme.typography.overline.copy(color = Palette.Primary),

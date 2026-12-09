@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.5.0](https://github.com/StuartyBoarder/kard-workbench/compare/v1.4.0...v1.5.0) (2026-12-09)
+
+
+### Features
+
+* **itso:** Add station name translation ([#130](https://github.com/StuartyBoarder/kard-workbench/issues/130)) ([f5a0890](https://github.com/StuartyBoarder/kard-workbench/commit/f5a089037e49ee8abe71110132a9a5e93142adf8))
+* **itso:** implement typ14 entitlement ipe parsing ([#101](https://github.com/StuartyBoarder/kard-workbench/issues/101)) ([b21dc43](https://github.com/StuartyBoarder/kard-workbench/commit/b21dc436cf8363a0878f3a6c2001577e624995df))
+
+
+### Bug Fixes
+
+* **emv:** return a masked EmvCardSummary instead of EmvCard ([#125](https://github.com/StuartyBoarder/kard-workbench/issues/125)) ([07bbc40](https://github.com/StuartyBoarder/kard-workbench/commit/07bbc40c5cbdcaef508c80840de6b7e5e0c400c8))
+
+
+### Documentation
+
+* **readme:** clarify EMV terminal profile and quarantine command ([#128](https://github.com/StuartyBoarder/kard-workbench/issues/128)) ([21f09be](https://github.com/StuartyBoarder/kard-workbench/commit/21f09be598358e182f66fea81fa32f4219122d67)), closes [#124](https://github.com/StuartyBoarder/kard-workbench/issues/124)
+
 ## [1.4.0](https://github.com/StuartyBoarder/kard-workbench/compare/v1.3.0...v1.4.0) (2026-12-08)
 
 

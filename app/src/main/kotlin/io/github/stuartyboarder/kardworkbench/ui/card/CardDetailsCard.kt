@@ -251,5 +251,5 @@ internal fun Loc1.toDisplayString() =
     when (val code = locationCode) {
         is Loc1Payload.BusFareStageType1 -> "${code.stageNumber}/${code.machineNumber}"
         is Loc1Payload.RawBytes -> code.bytes.toHexString()
-        is Loc1Payload.ShortRailNlc -> code.nlc
+        is Loc1Payload.ShortRailNlc -> "${code.name} (${code.nlc})"
     }

@@ -14,8 +14,12 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import io.github.stuartyboarder.kardworkbench.emv.api.EmvApplicationSummary
+import io.github.stuartyboarder.kardworkbench.emv.api.EmvCardSummary
+import io.github.stuartyboarder.kardworkbench.emv.api.ReadEmvCardResult
 import io.github.stuartyboarder.kardworkbench.ui.card.cardDetailsCard
 import io.kotest.matchers.booleans.shouldBeTrue
+import kotlinx.datetime.LocalDate
 import org.junit.jupiter.api.Test
 
 class CardDetailsUiTest {
@@ -86,6 +90,28 @@ class CardDetailsUiTest {
             setContent { MaterialTheme { cardDetailsCard(state.itsoShellResult) } }
 
             onNodeWithText("No IPE entries").assertIsDisplayed()
+        }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun `renders the masked pan for an emv card`() =
+        runComposeUiTest {
+            val result =
+                ReadEmvCardResult.Success(
+                    EmvCardSummary(
+                        maskedPan = "411111******1111",
+                        type = "VISA",
+                        expiryDate = LocalDate(2029, 12, 31),
+                        applications = listOf(EmvApplicationSummary("VISA DEBIT", "A0000000031010")),
+                        readTimeMs = 12,
+                    ),
+                )
+
+            setContent { MaterialTheme { cardDetailsCard(emvCardResult = result) } }
+
+            onNodeWithText("411111******1111").assertIsDisplayed()
+            onNodeWithText("VISA DEBIT").assertIsDisplayed()
+            onNodeWithText("Details").assertIsEnabled()
         }
 
     private companion object {

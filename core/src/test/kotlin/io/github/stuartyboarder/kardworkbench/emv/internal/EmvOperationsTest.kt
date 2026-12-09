@@ -11,9 +11,13 @@ import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainInOrder
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.types.shouldBeTypeOf
 import kotlinx.io.bytestring.ByteString
+import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Test
+
+private const val FULL_PAN = "4111111111111111"
 
 class EmvOperationsTest {
     @Test
@@ -29,9 +33,28 @@ class EmvOperationsTest {
 
         // then
         result.shouldBeTypeOf<ReadEmvCardResult.Success>()
-        result.card.shouldNotBeNull()
-        lines shouldContainInOrder listOf("PAN: 4111111111111111", "Type: VISA")
+        result.card.maskedPan shouldBe "411111******1111"
+        result.card.type shouldBe "VISA"
+        lines shouldContainInOrder listOf("PAN: 411111******1111", "Type: VISA")
         fake.sentCommands shouldContain "80A80000048302278000"
+    }
+
+    @Test
+    fun `never exposes the full PAN in the result, its serialized form or the log`() {
+        // given
+        val log = CardLogAdapter()
+        val lines = mutableListOf<String>()
+        log.setSink { lines.add(it) }
+
+        // when
+        val result = EmvOperationsAdapter(log, visaReaderManager()).readCard()
+
+        // then
+        result.shouldBeTypeOf<ReadEmvCardResult.Success>()
+        val serialized = Json.encodeToString(ReadEmvCardResult.Success.serializer(), result)
+        result.toString() shouldNotContain FULL_PAN
+        serialized shouldNotContain FULL_PAN
+        lines.none { it.contains(FULL_PAN) } shouldBe true
     }
 
     @Test
@@ -47,7 +70,7 @@ class EmvOperationsTest {
 
         // then
         result.shouldBeTypeOf<ReadEmvCardResult.Success>()
-        lines shouldContainInOrder listOf("PAN: 4111111111111111", "Type: VISA")
+        lines shouldContainInOrder listOf("PAN: 411111******1111", "Type: VISA")
     }
 
     @Test
@@ -63,7 +86,7 @@ class EmvOperationsTest {
 
         // then
         result.shouldBeTypeOf<ReadEmvCardResult.Success>()
-        result.card.shouldNotBeNull()
+        result.card.maskedPan.shouldNotBeNull()
         val emvLines =
             lines.filter {
                 it.startsWith("PAN: ") || it.startsWith("Type: ")

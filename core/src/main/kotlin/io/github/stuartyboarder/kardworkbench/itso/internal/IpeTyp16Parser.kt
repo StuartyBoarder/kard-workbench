@@ -2,9 +2,7 @@ package io.github.stuartyboarder.kardworkbench.itso.internal
 
 import io.github.stuartyboarder.kardworkbench.itso.api.Currency
 import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryEntry
-import io.github.stuartyboarder.kardworkbench.itso.api.Gender
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp16
-import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp16IdFlags
 import io.github.stuartyboarder.kardworkbench.itso.api.Language
 import io.github.stuartyboarder.kardworkbench.itso.api.PaymentAmount
 import io.github.stuartyboarder.kardworkbench.util.BitReader
@@ -24,7 +22,7 @@ internal fun ByteString.parseIpeTyp16(
 
     val removeDate = reader.readBits(8)
     val cpicc = reader.readBits(16)
-    val idFlags = reader.readBits(8).decodeIdFlags()
+    val idFlags = reader.readBits(8).decodeIpeIdFlags()
     val roundingFlagsEnable = reader.readBits(1) == 1
     reader.readBits(1) // RFU
     val passbackTimeMinutes = reader.readBits(6)
@@ -119,16 +117,4 @@ private fun Int.decodeBitMap() =
         holderNamePresent = this and 0x04 != 0,
         validityAreaPresent = this and 0x08 != 0,
         validToPresent = this and 0x10 != 0,
-    )
-
-private fun Int.decodeIdFlags() =
-    IpeTyp16IdFlags(
-        raw = this,
-        personalised = this and 0x80 != 0,
-        gender = Gender.fromCode((this shr 5) and 0x03),
-        uri = this and 0x10 != 0,
-        companionAllowed = this and 0x08 != 0,
-        printTicket = this and 0x04 != 0,
-        depositRefundable = this and 0x02 != 0,
-        shellDepositRefundable = this and 0x01 != 0,
     )

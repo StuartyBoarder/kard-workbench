@@ -253,6 +253,30 @@ class ApiSerializationTest {
                 validTo = shortRailLoc1,
                 iin = "633597",
             )
+        private val ipeTyp14 =
+            IpeTyp14(
+                entryIndex = 6,
+                entry = ipeEntry,
+                ipeHeader = IpeHeader(11, 0x0F, 2),
+                removeDate = 0xFF,
+                cpicc = 0x1234,
+                idFlags = ipeTyp16.idFlags,
+                roundingFlagsEnable = true,
+                passbackTimeMinutes = 15,
+                holderId = 0x01020304L,
+                roundingFlag = true,
+                roundingValueFlag = false,
+                entitlementStartDate = date,
+                entitlementExpiryDate = date,
+                deposit = paymentAmount,
+                entitlementCode = 7,
+                concessionaryClass = 1,
+                secondaryHolderId = 42L,
+                halfDayOfWeek = 3,
+                validAtOrFrom = busFareLoc1,
+                validTo = shortRailLoc1,
+                iin = "633597",
+            )
         private val ipeTyp23 =
             ipeTyp23Fixture(
                 entryIndex = 2,
@@ -386,7 +410,7 @@ class ApiSerializationTest {
             ReadItsoShellResult.Success(
                 shellEnvironment = shellEnvironment,
                 directory = directory,
-                ipes = listOf(ipeTyp16, ipeTyp23, ipeTyp22, ipeTyp2, unparsedIpe, failedIpe),
+                ipes = listOf(ipeTyp16, ipeTyp14, ipeTyp23, ipeTyp22, ipeTyp2, unparsedIpe, failedIpe),
             )
 
         @JvmStatic
@@ -460,6 +484,8 @@ class ApiSerializationTest {
                 ),
                 Arguments.of("IpeTyp16", ipeTyp16, serializer<IpeTyp16>()),
                 Arguments.of("IpeTyp16IdFlags", ipeTyp16.idFlags, serializer<IpeTyp16IdFlags>()),
+                Arguments.of("IpeTyp14", ipeTyp14, serializer<IpeTyp14>()),
+                Arguments.of("IpeTyp14 as IpeData", ipeTyp14, serializer<IpeData>()),
                 Arguments.of("IpeTyp23", ipeTyp23, serializer<IpeTyp23>()),
                 Arguments.of("IpeTyp22", ipeTyp22, serializer<IpeTyp22>()),
                 Arguments.of("IpeTyp2", ipeTyp2, serializer<IpeTyp2>()),

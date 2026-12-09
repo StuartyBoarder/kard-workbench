@@ -6,7 +6,10 @@ import io.github.stuartyboarder.kardworkbench.api.ReaderMode
 import io.github.stuartyboarder.kardworkbench.api.ReaderOperations
 import io.github.stuartyboarder.kardworkbench.api.types.CardConnectionResult
 import io.github.stuartyboarder.kardworkbench.api.types.StatusWord
+import io.github.stuartyboarder.kardworkbench.emv.api.EmvApplicationSummary
+import io.github.stuartyboarder.kardworkbench.emv.api.EmvCardSummary
 import io.github.stuartyboarder.kardworkbench.emv.api.EmvOperations
+import io.github.stuartyboarder.kardworkbench.emv.api.ReadEmvCardResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.Iso7816Operations
 import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadBinaryResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadRecordResult
@@ -611,6 +614,25 @@ class KardReaderViewModelTest {
         seenAtReadTime shouldBe listOf(null, null)
     }
 
+    @Test
+    fun `read emv card stores the card summary`() {
+        val result =
+            ReadEmvCardResult.Success(
+                EmvCardSummary(
+                    maskedPan = "411111******1111",
+                    type = "VISA",
+                    expiryDate = LocalDate(2029, 12, 31),
+                    applications = listOf(EmvApplicationSummary("VISA DEBIT", "A0000000031010")),
+                    readTimeMs = 12,
+                ),
+            )
+        val model = viewModel(emvOperations = EmvOperationsFake(result))
+
+        model.onIntent(KardReaderIntent.ReadEmvCard)
+
+        model.uiState.value.emvCardResult shouldBe result
+    }
+
     private fun scriptFile() =
         File.createTempFile("kardreader-test", ".json").apply {
             writeText(
@@ -689,6 +711,12 @@ class KardReaderViewModelTest {
             reader: String,
             timeout: Long,
         ): CardConnectionResult = CardConnectionResult.NoCardPresent(reader)
+    }
+
+    private class EmvOperationsFake(
+        private val result: ReadEmvCardResult,
+    ) : EmvOperations {
+        override fun readCard(): ReadEmvCardResult = result
     }
 
     private class ItsoOperationsFake(

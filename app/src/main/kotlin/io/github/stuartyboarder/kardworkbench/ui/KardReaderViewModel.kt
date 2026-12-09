@@ -109,12 +109,29 @@ class KardReaderViewModel(
 
     private fun handleAction(action: KardReaderIntent.Action) {
         when (action) {
-            KardReaderIntent.RefreshReaders -> {
-                runAction(MessageId.REFRESH_READERS) {
-                    refreshReaders()
-                    ActionOutcome()
-                }
+            is KardReaderIntent.ScriptAction -> {
+                handleScriptAction(action)
             }
+            is KardReaderIntent.ReaderAction -> {
+                handleReaderAction(action)
+            }
+            is KardReaderIntent.IsoAction -> {
+                handleIso7816Action(action)
+            }
+            is KardReaderIntent.ItsoAction -> {
+                handleItsoAction(action)
+            }
+            is KardReaderIntent.EmvAction -> {
+                handleEmvAction(action)
+            }
+            KardReaderIntent.ClearLog -> {
+                perform(MessageId.CLEAR_LOG) { ActionOutcome(ActionResult.LogCleared) }
+            }
+        }
+    }
+
+    private fun handleScriptAction(action: KardReaderIntent.ScriptAction) {
+        when (action) {
             is KardReaderIntent.LoadScript -> {
                 perform(MessageId.LOAD_SCRIPT) {
                     val result = scriptOperations.loadScript(action.path)
@@ -122,20 +139,6 @@ class KardReaderViewModel(
                         ActionResult.ScriptLoaded(action.path, scriptOperations.currentLine),
                         result.messageContent(action.path),
                     )
-                }
-            }
-            KardReaderIntent.Connect -> {
-                perform(MessageId.CONNECT_READER) {
-                    val result = readerOperations.waitForCardInsert(it.readerState.selectedName, 5000L)
-                    ActionOutcome(message = result.messageContent(it.readerState.selectedName))
-                }
-            }
-            KardReaderIntent.SendApdu -> {
-                perform(MessageId.SEND_APDU) {
-                    with(it.apduState) {
-                        val result = iso7816Operations.sendApdu(cla, ins, p1, p2, data, le)
-                        ActionOutcome(message = result.messageContent())
-                    }
                 }
             }
             KardReaderIntent.RunScript -> {
@@ -150,8 +153,35 @@ class KardReaderViewModel(
                     ActionOutcome(ActionResult.ScriptLineChanged(scriptOperations.currentLine))
                 }
             }
-            KardReaderIntent.ClearLog -> {
-                perform(MessageId.CLEAR_LOG) { ActionOutcome(ActionResult.LogCleared) }
+        }
+    }
+
+    private fun handleReaderAction(action: KardReaderIntent.ReaderAction) {
+        when (action) {
+            KardReaderIntent.RefreshReaders -> {
+                runAction(MessageId.REFRESH_READERS) {
+                    refreshReaders()
+                    ActionOutcome()
+                }
+            }
+            KardReaderIntent.Connect -> {
+                perform(MessageId.CONNECT_READER) {
+                    val result = readerOperations.waitForCardInsert(it.readerState.selectedName, 5000L)
+                    ActionOutcome(message = result.messageContent(it.readerState.selectedName))
+                }
+            }
+        }
+    }
+
+    private fun handleIso7816Action(action: KardReaderIntent.IsoAction) {
+        when (action) {
+            KardReaderIntent.SendApdu -> {
+                perform(MessageId.SEND_APDU) {
+                    with(it.apduState) {
+                        val result = iso7816Operations.sendApdu(cla, ins, p1, p2, data, le)
+                        ActionOutcome(message = result.messageContent())
+                    }
+                }
             }
             KardReaderIntent.SelectFile -> {
                 perform(MessageId.SELECT_FILE) {
@@ -210,12 +240,18 @@ class KardReaderViewModel(
                     ActionOutcome(message = result.messageContent())
                 }
             }
-            KardReaderIntent.ReadShellCmd2 -> {
-                readItsoShell(itsoOperations::readShellCmd2)
-            }
-            KardReaderIntent.ReadShellCmd7 -> {
-                readItsoShell(itsoOperations::readShellCmd7)
-            }
+        }
+    }
+
+    private fun handleItsoAction(action: KardReaderIntent.ItsoAction) {
+        when (action) {
+            KardReaderIntent.ReadShellCmd2 -> readItsoShell(itsoOperations::readShellCmd2)
+            KardReaderIntent.ReadShellCmd7 -> readItsoShell(itsoOperations::readShellCmd7)
+        }
+    }
+
+    private fun handleEmvAction(action: KardReaderIntent.EmvAction) {
+        when (action) {
             KardReaderIntent.ReadEmvCard -> {
                 perform(MessageId.READ_EMV_CARD) {
                     val result = emvOperations.readCard()

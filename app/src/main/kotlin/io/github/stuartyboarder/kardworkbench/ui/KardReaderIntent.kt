@@ -18,37 +18,52 @@ sealed interface KardReaderIntent {
     /** Changes UI state without touching the reader. */
     sealed interface Update : KardReaderIntent
 
-    data object RefreshReaders : Action
+    /** [Action]s that run or step a loaded APDU script. */
+    sealed interface ScriptAction : Action
+
+    /** [Action]s that manage the reader connection. */
+    sealed interface ReaderAction : Action
+
+    /** [Action]s that send ISO 7816 commands to the card. */
+    sealed interface IsoAction : Action
+
+    /** [Action]s that read ITSO shell data. */
+    sealed interface ItsoAction : Action
+
+    /** [Action]s that read EMV card data. */
+    sealed interface EmvAction : Action
+
+    data object RefreshReaders : ReaderAction
 
     data class LoadScript(
         val path: String,
-    ) : Action
+    ) : ScriptAction
 
-    data object Connect : Action
+    data object Connect : ReaderAction
 
-    data object SendApdu : Action
+    data object SendApdu : IsoAction
 
-    data object RunScript : Action
+    data object RunScript : ScriptAction
 
-    data object StepScript : Action
+    data object StepScript : ScriptAction
 
     data object ClearLog : Action
 
-    data object SelectFile : Action
+    data object SelectFile : IsoAction
 
-    data object ReadBinary : Action
+    data object ReadBinary : IsoAction
 
-    data object ReadRecord : Action
+    data object ReadRecord : IsoAction
 
-    data object ReadBinaryFile : Action
+    data object ReadBinaryFile : IsoAction
 
-    data object ReadRecordFile : Action
+    data object ReadRecordFile : IsoAction
 
-    data object ReadShellCmd2 : Action
+    data object ReadShellCmd2 : ItsoAction
 
-    data object ReadShellCmd7 : Action
+    data object ReadShellCmd7 : ItsoAction
 
-    data object ReadEmvCard : Action
+    data object ReadEmvCard : EmvAction
 
     data class SetReaderMode(
         val mode: ReaderMode,

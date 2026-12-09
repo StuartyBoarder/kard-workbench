@@ -3,6 +3,7 @@ package io.github.stuartyboarder.kardworkbench.internal
 import io.github.stuartyboarder.kardworkbench.api.CardLog
 import io.github.stuartyboarder.kardworkbench.api.LogItem
 import io.github.stuartyboarder.kardworkbench.api.LogSink
+import io.github.stuartyboarder.kardworkbench.emv.api.PanMasker
 
 internal class CardLogAdapter(
     private val enabledItems: MutableMap<LogItem, Boolean> = CardLog.DEFAULT_LOG_SETTINGS.toMutableMap(),
@@ -47,7 +48,7 @@ internal class CardLogAdapter(
         appendBlankLine: Boolean,
         lines: List<String>,
     ) {
-        val output = if (appendBlankLine) lines + "" else lines
-        sink.logAll(output)
+        val processed = if (enabledItems[LogItem.PAN] == false) lines.map(PanMasker::mask) else lines
+        sink.logAll(if (appendBlankLine) processed + "" else processed)
     }
 }

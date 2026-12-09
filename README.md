@@ -22,7 +22,8 @@ cards, and watch every exchange in a live log.
 - **EMV** — read an EMV payment card in one action; a masked PAN (first six and
   last four digits), card type, expiry and applications appear in the Card Details
   panel, and the masked PAN, type and read time are written to the log. Full PANs
-  are never shown or logged.
+  are never shown or logged. EMV reads use a fixed UK transit terminal profile
+  (country `GB`, currency `GBP`).
 - **ITSO** — read ITSO transit card shell environment and directory data
   (CMD2/CMD7); the ISRN, FVC (as the supported media name), shell expiry and IPE
   directory entries, with short ITSO type names, appear in the Card Details panel.
@@ -166,10 +167,11 @@ Conventional Commits. Each release includes:
 
 These first packages are unsigned and macOS is not notarized. Windows may show
 a SmartScreen warning. On macOS, right-click the DMG and choose **Open**, or
-remove its quarantine attribute:
+remove its quarantine attribute (replace `<version>` with the release version,
+for example `1.4.0`):
 
 ```sh
-xattr -d com.apple.quarantine ~/Downloads/KardWorkbench-1.0.0.dmg
+xattr -d com.apple.quarantine ~/Downloads/KardWorkbench-<version>.dmg
 ```
 
 The copied app can also be quarantined after you move it to `/Applications`.

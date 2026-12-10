@@ -145,9 +145,9 @@ class IpeTyp16ParserTest {
     @ParameterizedTest
     @CsvSource(
         "0, NotKnown",
-        "32, Female",
-        "64, Male",
-        "96, NotSpecified",
+        "2, Male",
+        "4, Female",
+        "6, NotSpecified",
     )
     fun `decodes gender from the id flags`(
         rawFlags: Int,

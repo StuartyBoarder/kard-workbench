@@ -26,6 +26,9 @@ data class ValueGroupHeader(
     val byteLength = length * BLOCK_SIZE
 }
 
+// ITSO TS 1000-5:2025-03, Table 24/24a: Gender1/Gender2 are IDFlags flag IDs 1 and 2
+// (bit 1 = Gender1, bit 2 = Gender2). Encoded value is (Gender2, Gender1): 0=not known,
+// 1=male, 2=female, 3=not specified.
 enum class Gender {
     NotKnown,
     Male,
@@ -36,8 +39,8 @@ enum class Gender {
     companion object {
         fun fromCode(code: Int): Gender =
             when (code) {
-                0x02 -> Male
-                0x01 -> Female
+                0x01 -> Male
+                0x02 -> Female
                 0x03 -> NotSpecified
                 else -> NotKnown
             }

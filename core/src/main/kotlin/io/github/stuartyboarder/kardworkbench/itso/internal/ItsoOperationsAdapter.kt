@@ -155,9 +155,17 @@ internal class ItsoOperationsAdapter(
             }
         val readData = APDU.fromComponents(0x90, 0xBD, 0x00, 0x00, commandData, 0x00)
 
-        val response = readerManager.sendCommand(readData)
+        var response = readerManager.sendCommand(readData)
+        val data =
+            buildByteString {
+                append(response.data)
+                while (response.status == StatusWord.DesfireAdditionalFrame) {
+                    response = readerManager.sendCommand(ADDITIONAL_FRAME)
+                    append(response.data)
+                }
+            }
         return if (response.isSuccess) {
-            ReadSectorResult.Sector(response.data)
+            ReadSectorResult.Sector(data)
         } else {
             ReadSectorResult.Error(response.status)
         }
@@ -170,6 +178,7 @@ internal class ItsoOperationsAdapter(
             ByteString(0xA0.toByte(), 0x00, 0x00, 0x02, 0x16, 0x49, 0x54, 0x53, 0x4F, 0x2D, 0x31)
         private val SELECT_ITSO_SHELL_CMD2 = APDU.fromComponents(0x00, 0xA4, 0x04, 0x00, ITSO_AID, 0x00)
         private val READ_BINARY = APDU.fromComponents(0x00, 0xB0, 0x81, 0x00, le = 0x00)
+        private val ADDITIONAL_FRAME = APDU.fromComponents(0x90, 0xAF, 0x00, 0x00, le = 0x00)
         private val SELECT_ITSO_SHELL_CMD7 =
             APDU.fromComponents(0x90, 0x5A, 0x00, 0x00, ByteString(0x16, 0x02, 0xA0.toByte()), 0x00)
     }

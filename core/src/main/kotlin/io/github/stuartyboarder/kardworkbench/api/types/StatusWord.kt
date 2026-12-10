@@ -8,9 +8,7 @@ sealed class StatusWord(
 
     data object DesfireOk : StatusWord(0x9100, isSuccess = true)
 
-    data class DesfireAdditionalFrame(
-        override val sw: Int,
-    ) : StatusWord(sw, isSuccess = true)
+    data object DesfireAdditionalFrame : StatusWord(0x91AF, isSuccess = true)
 
     data object SecurityStatusNotSatisfied : StatusWord(0x6982)
 
@@ -32,6 +30,9 @@ sealed class StatusWord(
                 0x9100 -> {
                     DesfireOk
                 }
+                0x91AF -> {
+                    DesfireAdditionalFrame
+                }
                 0x6982 -> {
                     SecurityStatusNotSatisfied
                 }
@@ -42,11 +43,7 @@ sealed class StatusWord(
                     RecordNotFound
                 }
                 else -> {
-                    if (value and 0xFF00 == 0x9100) {
-                        DesfireAdditionalFrame(value)
-                    } else {
-                        Unknown(value)
-                    }
+                    Unknown(value)
                 }
             }
         }

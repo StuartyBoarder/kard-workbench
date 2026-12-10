@@ -9,7 +9,7 @@ internal fun typ16IpeEntry() = ipeDirEntry(typ = 16)
 internal fun typ16Ifr2AllOptional(): ByteString =
     buildTyp16Ipe(
         revision = 2,
-        idFlags = 0xCA,
+        idFlags = 0x53,
         optional =
             OptionalElements(
                 secondaryHolderId = 0x11223344L,
@@ -22,12 +22,12 @@ internal fun typ16Ifr2AllOptional(): ByteString =
             ),
     )
 
-internal fun typ16Ifr2NoOptional(idFlags: Int = 0xCA): ByteString = buildTyp16Ipe(revision = 2, idFlags = idFlags)
+internal fun typ16Ifr2NoOptional(idFlags: Int = 0x53): ByteString = buildTyp16Ipe(revision = 2, idFlags = idFlags)
 
 internal fun typ16Ifr1IinAndNames(): ByteString =
     buildTyp16Ipe(
         revision = 1,
-        idFlags = 0x30,
+        idFlags = 0x0C,
         optional =
             OptionalElements(
                 secondaryHolderId = 0x11223344L,
@@ -37,7 +37,7 @@ internal fun typ16Ifr1IinAndNames(): ByteString =
             ),
     )
 
-internal fun typ16Ifr2InvalidDateOfBirth(): ByteString = buildTyp16Ipe(revision = 2, idFlags = 0xCA, dob = "19800017")
+internal fun typ16Ifr2InvalidDateOfBirth(): ByteString = buildTyp16Ipe(revision = 2, idFlags = 0x53, dob = "19800017")
 
 private data class OptionalElements(
     val secondaryHolderId: Long? = null,

@@ -223,7 +223,7 @@ class ApiSerializationTest {
                 cpicc = 1,
                 idFlags =
                     IpeTyp16IdFlags(
-                        raw = 0x08A1,
+                        raw = 0x55,
                         personalised = true,
                         gender = Gender.Female,
                         uri = false,

@@ -7,7 +7,7 @@ internal const val TYP14_ENTRY_INDEX = 4
 // TYP 14 values shared by the parser and processor tests.
 internal const val TYP14_REMOVE_DATE = 0xFF
 internal const val TYP14_CPICC = 0x1234
-internal const val TYP14_ID_FLAGS = 0xCA
+internal const val TYP14_ID_FLAGS = 0x53
 internal const val TYP14_PASSBACK_TIME = 15
 internal const val TYP14_HOLDER_ID = 0x01020304L
 internal const val TYP14_ENTITLEMENT_START_DATE = 1000

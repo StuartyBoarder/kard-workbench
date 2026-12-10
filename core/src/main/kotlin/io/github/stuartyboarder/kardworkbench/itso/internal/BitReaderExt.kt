@@ -50,16 +50,17 @@ internal fun BitReader.readDateOfBirth(): DateOfBirth? {
     return DateOfBirth(year = year, month = month, day = day, rawBcd = raw)
 }
 
+// ITSO TS 1000-2:2025-03, Table 45 / TS 1000-5:2025-03, Table 24/24a: flag ID N maps to bit N.
 internal fun Int.decodeIpeIdFlags() =
     IpeTyp16IdFlags(
         raw = this,
-        personalised = this and 0x80 != 0,
-        gender = Gender.fromCode((this shr 5) and 0x03),
-        uri = this and 0x10 != 0,
-        companionAllowed = this and 0x08 != 0,
-        printTicket = this and 0x04 != 0,
-        depositRefundable = this and 0x02 != 0,
-        shellDepositRefundable = this and 0x01 != 0,
+        personalised = this and 0x01 != 0,
+        gender = Gender.fromCode((this shr 1) and 0x03),
+        uri = this and 0x08 != 0,
+        companionAllowed = this and 0x10 != 0,
+        printTicket = this and 0x20 != 0,
+        depositRefundable = this and 0x40 != 0,
+        shellDepositRefundable = this and 0x80 != 0,
     )
 
 internal fun BitReader.readPaymentMethod(): PaymentMethod = PaymentMethod.fromCode(readBits(4))

@@ -9,7 +9,7 @@ import org.junit.jupiter.params.provider.ValueSource
 
 class APDUResponseTest {
     @ParameterizedTest
-    @ValueSource(strings = ["9000", "9100", "91A0", "91AF"])
+    @ValueSource(strings = ["9000", "9100", "91AF"])
     fun `indicates success for positive status codes`(hexSw: String) {
         // given
         val status = StatusWord.fromInt(hexSw.toInt(16))
@@ -22,7 +22,7 @@ class APDUResponseTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = ["6982", "6A82", "6A83"])
+    @ValueSource(strings = ["6982", "6A82", "6A83", "919D", "91A0", "91AE", "91F0", "91FF"])
     fun `indicates error for negative status codes`(hexSw: String) {
         // given
         val status = StatusWord.fromInt(hexSw.toInt(16))

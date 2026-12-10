@@ -98,15 +98,15 @@ data class Language(
     val isoCode: String?,
 ) {
     companion object {
-        // ITSO TS 1000-5:2025-03, Annex A.24: ITSO code 1 starts the list; 0 and 187..255 are RFU.
+        // ITSO TS 1000-5:2025-03, Annex A.24: ITSO code 1 starts the list; 0 and 188..255 are RFU.
         private const val ISO_CODES =
             "ab,om,aa,af,ak,sq,am,ar,hy,as,av,ae,ay,az,bm,ba,eu,be,bn,dz,bh,bi,bs,br,bg,my,km," +
-                "es,ca,ch,ce,ny,zh,za,,cv,kw,co,cr,hr,cs,da,ni,en,eo,et,ee,fo,fj,fi,fr,fy,ff,gd," +
-                "gi,lg,ka,de,ki,kl,gn,gu,ha,he,hz,hi,ho,hu,is,ig,,id,ie,ga,it,ja,jv,kn,kr,ks,kk," +
+                "es,ca,ch,ce,ny,zh,za,cu,cv,kw,co,cr,hr,cs,da,nl,en,eo,et,ee,fo,fj,fi,fr,fy,ff,gd," +
+                "gl,lg,ka,de,ki,kl,gn,gu,ha,he,hz,hi,ho,hu,is,io,ig,id,ie,ga,it,ja,jv,kn,kr,ks,kk," +
                 "ki,rw,rn,sw,kv,kg,ko,ku,kj,ky,lo,la,lv,ln,lt,ia,iu,ik,lu,lg,lb,mk,mg,ms,ml,dv," +
                 "mt,gv,mi,mr,mh,el,mo,mn,na,nv,ng,ne,nd,se,no,nb,nn,oc,oj,or,os,pi,ps,fa,pl,pt," +
                 "pa,qu,rm,ro,ru,rw,sm,sg,sa,sc,sr,sh,st,tn,sn,sd,si,sk,sl,so,nr,es,su,sw,ss,sv," +
-                "tl,ty,tg,ta,tt,te,th,bo,ti,to,ts,tr,tk,tw,ug,uk,ur,uz,ve,vi,vo,wa,cy,wo,xh,yi,yo"
+                "tl,ty,tg,ta,tt,te,th,bo,ti,to,ts,tr,tk,tw,ug,uk,ur,uz,ve,vi,vo,wa,cy,wo,xh,yi,yo,zu"
 
         private val isoCodes = ISO_CODES.split(',')
 

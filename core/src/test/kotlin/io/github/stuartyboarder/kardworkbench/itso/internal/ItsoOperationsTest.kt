@@ -4,15 +4,21 @@ import io.github.stuartyboarder.kardworkbench.api.CardLog
 import io.github.stuartyboarder.kardworkbench.api.ReaderMode
 import io.github.stuartyboarder.kardworkbench.api.types.StatusWord
 import io.github.stuartyboarder.kardworkbench.internal.KardReaderLogFake
+import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryDataGroup
+import io.github.stuartyboarder.kardworkbench.itso.api.IpeData
 import io.github.stuartyboarder.kardworkbench.itso.api.Isrn
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoOperations
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
+import io.github.stuartyboarder.kardworkbench.itso.api.ShellEnvironmentDataGroup
 import io.github.stuartyboarder.kardworkbench.reader.internal.APDU
 import io.github.stuartyboarder.kardworkbench.reader.internal.APDUResponse
 import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManager
 import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManagerFake
+import io.github.stuartyboarder.kardworkbench.util.toHex
 import io.github.stuartyboarder.kardworkbench.util.toPaddedHex
 import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.comparables.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeTypeOf
 import kotlinx.io.bytestring.ByteString
@@ -42,6 +48,31 @@ class ItsoOperationsTest {
         }
 
         @Test
+        fun `reads only the sectors reported by the processor`() {
+            // given
+            val (operations, reader) =
+                itsoOperationsAndReader(
+                    SELECT_CMD7 to ReaderManagerFake.success(),
+                    readCmd7SectorCommand(0) to ReaderManagerFake.success(sectorZero(4)),
+                    readCmd7SectorCommand(3) to ReaderManagerFake.success(DIRECTORY_WITHOUT_IPE_DATA),
+                    readCmd7SectorCommand(1) to ReaderManagerFake.success(ipeBytes(32).toHex()),
+                    ipeDataProcessor = fakeProcessor(1),
+                )
+
+            // when
+            operations.readShellCmd7()
+
+            // then
+            reader.sentCommands
+                .filter { it.startsWith("90BD") } shouldContainExactly
+                listOf(
+                    readCmd7SectorCommand(0),
+                    readCmd7SectorCommand(3),
+                    readCmd7SectorCommand(1),
+                ).map { it.toHexString("") }
+        }
+
+        @Test
         fun `reads a cmd7 sector split across additional frames`() {
             // given
             val shell = sectorZero(4)
@@ -51,8 +82,6 @@ class ItsoOperationsTest {
                     readCmd7SectorCommand(0) to additionalFrame(shell.substring(0, 20)),
                     ADDITIONAL_FRAME to additionalFrame(shell.substring(20, 36)),
                     ADDITIONAL_FRAME to ReaderManagerFake.success(shell.substring(36)),
-                    readCmd7SectorCommand(1) to ReaderManagerFake.success("AABB"),
-                    readCmd7SectorCommand(2) to ReaderManagerFake.success("00"),
                     readCmd7SectorCommand(3) to ReaderManagerFake.success(DIRECTORY_WITHOUT_IPE_DATA),
                 )
 
@@ -134,8 +163,9 @@ class ItsoOperationsTest {
                 itsoOperations(
                     SELECT_CMD7 to ReaderManagerFake.success(),
                     readCmd7SectorCommand(0) to ReaderManagerFake.success(sectorZero(4)),
-                    readCmd7SectorCommand(1) to
-                        ReaderManagerFake.error(StatusWord.SecurityStatusNotSatisfied),
+                    readCmd7SectorCommand(3) to ReaderManagerFake.success(DIRECTORY_WITHOUT_IPE_DATA),
+                    readCmd7SectorCommand(1) to ReaderManagerFake.error(StatusWord.SecurityStatusNotSatisfied),
+                    ipeDataProcessor = fakeProcessor(1),
                 )
 
             // when
@@ -162,14 +192,12 @@ class ItsoOperationsTest {
         }
 
         @Test
-        fun `reports a failed cmd7 directory parse from the last sector`() {
+        fun `reports a failed cmd7 directory parse`() {
             // given
             val operations =
                 itsoOperations(
                     SELECT_CMD7 to ReaderManagerFake.success(),
                     readCmd7SectorCommand(0) to ReaderManagerFake.success(sectorZero(4)),
-                    readCmd7SectorCommand(1) to ReaderManagerFake.success("AABB"),
-                    readCmd7SectorCommand(2) to ReaderManagerFake.success(DIRECTORY_B_HEX),
                     readCmd7SectorCommand(3) to ReaderManagerFake.success("00"),
                 )
 
@@ -197,6 +225,32 @@ class ItsoOperationsTest {
                 shellEnvironment.isrn shouldBe Isrn("633597", "0001", "0000001", "4")
                 ipes.size shouldBe 3
             }
+        }
+
+        @Test
+        fun `does not read a cmd2 data sector outside an ipe chain`() {
+            // given
+            val (operations, reader) = cmd2WithFakeChain()
+
+            // when
+            operations.readShellCmd2()
+
+            // then
+            reader.sentCommands.contains(selectCmd2SectorCommand(2).toHexString("")) shouldBe false
+        }
+
+        @Test
+        fun `reads the cmd2 directory sectors before ipe data sectors`() {
+            // given
+            val (operations, reader) = cmd2WithFakeChain()
+
+            // when
+            operations.readShellCmd2()
+
+            // then
+            val directorySelect = selectCmd2SectorCommand(4).toHexString("")
+            val ipeSelect = selectCmd2SectorCommand(1).toHexString("")
+            reader.sentCommands.indexOf(directorySelect) shouldBeLessThan reader.sentCommands.indexOf(ipeSelect)
         }
 
         @Test
@@ -237,8 +291,12 @@ class ItsoOperationsTest {
                     SELECT_CMD2 to ReaderManagerFake.success(),
                     selectCmd2SectorCommand(0) to ReaderManagerFake.success(),
                     READ_BINARY to ReaderManagerFake.success(sectorZero(4)),
-                    selectCmd2SectorCommand(1) to
-                        ReaderManagerFake.error(StatusWord.SecurityStatusNotSatisfied),
+                    selectCmd2SectorCommand(2) to ReaderManagerFake.success(),
+                    READ_BINARY to ReaderManagerFake.success(DIRECTORY_WITHOUT_IPE_DATA),
+                    selectCmd2SectorCommand(3) to ReaderManagerFake.success(),
+                    READ_BINARY to ReaderManagerFake.success(DIRECTORY_WITHOUT_IPE_DATA),
+                    selectCmd2SectorCommand(1) to ReaderManagerFake.error(StatusWord.SecurityStatusNotSatisfied),
+                    ipeDataProcessor = fakeProcessor(1),
                 )
 
             // when
@@ -256,8 +314,13 @@ class ItsoOperationsTest {
                     SELECT_CMD2 to ReaderManagerFake.success(),
                     selectCmd2SectorCommand(0) to ReaderManagerFake.success(),
                     READ_BINARY to ReaderManagerFake.success(sectorZero(4)),
+                    selectCmd2SectorCommand(2) to ReaderManagerFake.success(),
+                    READ_BINARY to ReaderManagerFake.success(DIRECTORY_WITHOUT_IPE_DATA),
+                    selectCmd2SectorCommand(3) to ReaderManagerFake.success(),
+                    READ_BINARY to ReaderManagerFake.success(DIRECTORY_WITHOUT_IPE_DATA),
                     selectCmd2SectorCommand(1) to ReaderManagerFake.success(),
                     READ_BINARY to ReaderManagerFake.error(StatusWord.SecurityStatusNotSatisfied),
+                    ipeDataProcessor = fakeProcessor(1),
                 )
 
             // when
@@ -292,10 +355,8 @@ class ItsoOperationsTest {
                     SELECT_CMD2 to ReaderManagerFake.success(),
                     selectCmd2SectorCommand(0) to ReaderManagerFake.success(),
                     READ_BINARY to ReaderManagerFake.success(sectorZero(4)),
-                    selectCmd2SectorCommand(1) to ReaderManagerFake.success(),
-                    READ_BINARY to ReaderManagerFake.success("AABB"),
                     selectCmd2SectorCommand(2) to ReaderManagerFake.success(),
-                    READ_BINARY to ReaderManagerFake.success("00"),
+                    READ_BINARY to ReaderManagerFake.success("AABB"),
                     selectCmd2SectorCommand(3) to ReaderManagerFake.success(),
                     READ_BINARY to ReaderManagerFake.success("00"),
                 )
@@ -306,9 +367,39 @@ class ItsoOperationsTest {
             // then
             result shouldBe ReadItsoShellResult.InvalidDirectory
         }
+
+        private fun cmd2WithFakeChain(): Pair<ItsoOperations, ReaderManagerFake> =
+            itsoOperationsAndReader(
+                SELECT_CMD2 to ReaderManagerFake.success(),
+                selectCmd2SectorCommand(0) to ReaderManagerFake.success(),
+                READ_BINARY to ReaderManagerFake.success(sectorZero(6)),
+                selectCmd2SectorCommand(4) to ReaderManagerFake.success(),
+                READ_BINARY to ReaderManagerFake.success(DIRECTORY_WITHOUT_IPE_DATA),
+                selectCmd2SectorCommand(5) to ReaderManagerFake.success(),
+                READ_BINARY to ReaderManagerFake.success(DIRECTORY_WITHOUT_IPE_DATA),
+                selectCmd2SectorCommand(1) to ReaderManagerFake.success(),
+                READ_BINARY to ReaderManagerFake.success(ipeBytes(32).toHex()),
+                ipeDataProcessor = fakeProcessor(1),
+            )
     }
 
     companion object {
+        private class IpeDataProcessorFake(
+            private val sectorNumbers: List<Int>,
+        ) : IpeDataProcessor {
+            override fun ipeSectorChains(
+                group: DirectoryDataGroup,
+                shellEnvironment: ShellEnvironmentDataGroup,
+            ): List<IpeSectorChain> = listOf(IpeSectorChain.Valid(0, ipeDirEntry(), sectorNumbers))
+
+            override fun assembleIpeData(
+                chains: List<IpeSectorChain>,
+                sectors: Map<Int, ByteString>,
+            ): List<IpeData> = emptyList()
+        }
+
+        private fun fakeProcessor(vararg sectorNumbers: Int) = IpeDataProcessorFake(sectorNumbers.toList())
+
         private val ITSO_AID =
             ByteString(0xA0.toByte(), 0x00, 0x00, 0x02, 0x16, 0x49, 0x54, 0x53, 0x4F, 0x2D, 0x31)
         private val SELECT_CMD2 = APDU.fromComponents(0x00, 0xA4, 0x04, 0x00, ITSO_AID, 0x00)
@@ -344,13 +435,19 @@ class ItsoOperationsTest {
             FULL_SHELL_ENVIRONMENT.replaceRange(34, 36, sectorCount.toPaddedHex(2))
 
         private const val FULL_SHELL_ENVIRONMENT = "1811633597000100000014020A031F3A2004010100001234"
-        private const val DIRECTORY_B_HEX = "0001048C459F3A802A53010203040011223344556677"
         private const val DIRECTORY_WITHOUT_IPE_DATA = "0001048C459F3A002A53010203040011223344556677"
 
         private fun itsoOperations(
             vararg responses: Pair<APDU, APDUResponse>,
             log: CardLog = KardReaderLogFake(),
-        ): ItsoOperations {
+            ipeDataProcessor: IpeDataProcessor = IpeDataProcessorAdapter(),
+        ): ItsoOperations = itsoOperationsAndReader(*responses, log = log, ipeDataProcessor = ipeDataProcessor).first
+
+        private fun itsoOperationsAndReader(
+            vararg responses: Pair<APDU, APDUResponse>,
+            log: CardLog = KardReaderLogFake(),
+            ipeDataProcessor: IpeDataProcessor = IpeDataProcessorAdapter(),
+        ): Pair<ItsoOperations, ReaderManagerFake> {
             val remaining =
                 responses
                     .toList()
@@ -358,13 +455,17 @@ class ItsoOperationsTest {
                         { (apdu, _) -> apdu.toHexString("") },
                         { (_, response) -> response },
                     ).mapValues { it.value.toMutableList() }
+            val fake = ReaderManagerFake()
             val readerManager =
-                object : ReaderManager by ReaderManagerFake() {
-                    override fun sendCommand(apdu: APDU): APDUResponse =
-                        remaining[apdu.toHexString("")]?.removeFirstOrNull()
-                            ?: error("Unexpected command: ${apdu.toHexString("")}")
+                object : ReaderManager by fake {
+                    override fun sendCommand(apdu: APDU): APDUResponse {
+                        val hex = apdu.toHexString("")
+                        fake.sentCommands.add(hex)
+                        return remaining[hex]?.removeFirstOrNull()
+                            ?: error("Unexpected command: $hex")
+                    }
                 }
-            return ItsoOperationsAdapter(log, readerManager)
+            return ItsoOperationsAdapter(log, readerManager, ipeDataProcessor) to fake
         }
     }
 }

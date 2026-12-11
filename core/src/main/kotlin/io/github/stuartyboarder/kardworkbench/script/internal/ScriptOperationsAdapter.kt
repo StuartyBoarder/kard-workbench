@@ -128,5 +128,7 @@ internal val ScriptStep.displayString: String
                     le?.let(::add)
                 }.joinToString(" ")
             }
-            else -> this.javaClass.simpleName
+            else -> {
+                this.javaClass.simpleName
+            }
         }

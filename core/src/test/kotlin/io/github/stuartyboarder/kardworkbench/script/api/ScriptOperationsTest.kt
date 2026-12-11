@@ -319,15 +319,16 @@ class ScriptOperationsTest {
             data: String? = "0404",
             le: String? = "05",
             label: String? = null,
-        ): ScriptStep = ScriptStep.Apdu(
-            cla = cla,
-            ins = ins,
-            p1 = p1,
-            p2 = p2,
-            data = data,
-            le = le,
-            label = label,
-        )
+        ): ScriptStep =
+            ScriptStep.Apdu(
+                cla = cla,
+                ins = ins,
+                p1 = p1,
+                p2 = p2,
+                data = data,
+                le = le,
+                label = label,
+            )
     }
 
     private val twoSteps =

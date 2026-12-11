@@ -2,6 +2,7 @@ import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 
 plugins {
     alias(libs.plugins.about.libraries)
+    id("jacoco")
     id("org.jetbrains.kotlin.jvm")
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.compose")
@@ -20,9 +21,6 @@ dependencies {
     implementation(libs.kotlinx.collections.immutable)
     implementation(libs.kotlinx.datetime)
     implementation(libs.kotlinx.serialization.json)
-
-    // Note: compose.desktop.currentOs comes directly from the JetBrains Compose plugin
-    implementation(compose.desktop.currentOs)
     implementation(libs.bundles.compose)
 
     testImplementation(libs.bundles.testing)
@@ -118,4 +116,11 @@ tasks.test {
     jvmArgs("--enable-native-access=ALL-UNNAMED")
     systemProperty("java.awt.headless", "true")
     systemProperty("kardWorkbench.expectedVersion", project.version.toString())
+}
+
+tasks.jacocoTestReport {
+    dependsOn(tasks.test)
+    reports {
+        xml.required.set(true)
+    }
 }

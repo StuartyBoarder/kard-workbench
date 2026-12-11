@@ -48,7 +48,7 @@ internal fun List<ByteString>.parseIpeData(
             }
         }
     }.getOrElse {
-        logger.error { "Error parsing IpeData: $it" }
+        logger.error(it) { "Error parsing IpeData: $it" }
         IpeData.UnparsedIpeData(
             entryIndex = entryIndex,
             entry = entry,
@@ -79,6 +79,7 @@ internal fun ByteString.parseValueRecordDataGroup(
             valueRecords = valueRecords,
         )
     }.getOrElse {
+        logger.error(it) { "Error parsing ValueRecordDataGroup: $it" }
         ValueRecordDataGroup.Unparsed(
             payload = this,
             reason = ValueRecordParseFailureReason.MalformedData,

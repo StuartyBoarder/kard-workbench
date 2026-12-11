@@ -241,7 +241,7 @@ internal object UserMessages {
         } else {
             MessageContent(
                 severity = MessageSeverity.ERROR,
-                message = "Could not $operation: the card returned status $this.",
+                message = "Could not $operation: the card returned status 0x${this.sw.toHexString().takeLast(4)}.",
             )
         }
 }

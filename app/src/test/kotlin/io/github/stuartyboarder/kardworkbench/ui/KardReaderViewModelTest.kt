@@ -445,7 +445,7 @@ class KardReaderViewModelTest {
             val state = model.uiState.value
             assertSoftly {
                 state.scriptState.file shouldBe file.absolutePath
-                state.scriptState.line shouldBe "1: 00 A4 00 00 3F00 00"
+                state.scriptState.line shouldBe "1: 00 A4 00 00 xx 3F00 00"
                 state.isBusy shouldBe false
             }
         } finally {
@@ -527,7 +527,7 @@ class KardReaderViewModelTest {
             model.onIntent(KardReaderIntent.LoadScript(file.absolutePath))
             model.onIntent(KardReaderIntent.StepScript)
 
-            model.uiState.value.scriptState.line shouldBe "2: 00 B0 00 00 null 00"
+            model.uiState.value.scriptState.line shouldBe "2: 00 B0 00 00 00"
         } finally {
             file.delete()
         }

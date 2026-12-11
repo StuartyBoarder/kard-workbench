@@ -5,7 +5,10 @@ import io.github.stuartyboarder.kardworkbench.api.LogItem
 import io.github.stuartyboarder.kardworkbench.internal.CardLogAdapter
 import io.github.stuartyboarder.kardworkbench.iso7816.internal.Iso7816OperationsAdapter
 import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManagerFake
+import io.github.stuartyboarder.kardworkbench.script.internal.ScriptStep
+import io.github.stuartyboarder.kardworkbench.script.internal.displayString
 import io.kotest.matchers.shouldBe
+import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
@@ -259,6 +262,73 @@ class ScriptOperationsTest {
         } finally {
             Files.deleteIfExists(file)
         }
+    }
+
+    @Nested
+    inner class DisplayString {
+        @Test
+        fun `displays the label when one is present`() {
+            // given
+            val apdu = `an apdu`(label = "APDU")
+
+            // expect
+            apdu.displayString shouldBe "APDU"
+        }
+
+        @Test
+        fun `displays a case 1 APDU`() {
+            // given
+            val apdu = `an apdu`(data = null, le = null)
+
+            // expect
+            apdu.displayString shouldBe "00 01 02 03"
+        }
+
+        @Test
+        fun `displays a case 2 APDU`() {
+            // given
+            val apdu = `an apdu`(data = null)
+
+            // expect
+            apdu.displayString shouldBe "00 01 02 03 05"
+        }
+
+        @Test
+        fun `displays a case 3 APDU`() {
+            // given
+            val apdu = `an apdu`(le = null)
+
+            // expect
+            apdu.displayString shouldBe "00 01 02 03 xx 0404"
+        }
+
+        @Test
+        fun `displays a case 4 APDU`() {
+            // given
+            val apdu = `an apdu`()
+
+            // expect
+            apdu.displayString shouldBe "00 01 02 03 xx 0404 05"
+        }
+
+        private fun `an apdu`(
+            cla: String = "00",
+            ins: String = "01",
+            p1: String = "02",
+            p2: String = "03",
+            data: String? = "0404",
+            le: String? = "05",
+            label: String? = null,
+        ): ScriptStep =
+            ScriptStep.Apdu(
+                cla = cla,
+                ins = ins,
+                p1 = p1,
+                p2 = p2,
+                data = data,
+                le = le,
+                label = label,
+            )
     }
 
     private val twoSteps =

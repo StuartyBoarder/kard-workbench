@@ -15,8 +15,9 @@ import kotlinx.io.bytestring.append
 import kotlinx.io.bytestring.buildByteString
 
 internal class ItsoOperationsAdapter(
-    private val log: CardLog,
+    private val log: CardLog = CardLog(),
     private val readerManager: ReaderManager = ReaderManagerFactory.readerManager(log),
+    private val ipeDataProcessor: IpeDataProcessor = IpeDataProcessorAdapter(),
 ) : ItsoOperations {
     override fun readShellCmd2() =
         readShell(SELECT_ITSO_SHELL_CMD2, ::readCmd2Sector, DirectoryCopies.SoftwareAntiTear, maxSectors = 0xFF)
@@ -41,7 +42,6 @@ internal class ItsoOperationsAdapter(
                 is ReadSectorResult.Sector -> result.content
                 is ReadSectorResult.Error -> return ReadItsoShellResult.ReadSectorFailed(0, result.statusWord)
             }
-        val sectors = mutableListOf(shellSector)
 
         logger.debug { "sh=$shellSector" }
         val shellEnvironment =
@@ -63,7 +63,7 @@ internal class ItsoOperationsAdapter(
                 }
             }
         var directory: DirectoryDataGroup? = null
-        for (sectorNumber in 1 until shellEnvironment.sectorCount) {
+        for (sectorNumber in directorySectors) {
             val sectorContent =
                 when (val sector = readSector(sectorNumber)) {
                     is ReadSectorResult.Sector -> sector.content
@@ -72,11 +72,6 @@ internal class ItsoOperationsAdapter(
                         sector.statusWord,
                     )
                 }
-            sectors.add(sectorContent)
-
-            if (sectorNumber !in directorySectors) {
-                continue
-            }
 
             val parsed =
                 sectorContent.parseDirectoryDataGroup(shellEnvironment) ?: continue
@@ -87,19 +82,30 @@ internal class ItsoOperationsAdapter(
         }
         log.logIf(LogItem.ITSO) { line("Directory: $directory") }
 
-        return if (directory == null) {
-            ReadItsoShellResult.InvalidDirectory
-        } else {
-            val ipes = sectors.assembleIpeData(shellEnvironment, directory)
-            ipes.forEach {
-                log.logIf(LogItem.ITSO) { line("IPE: $it") }
-            }
-            ReadItsoShellResult.Success(
-                shellEnvironment = shellEnvironment,
-                directory = directory,
-                ipes = ipes,
-            )
+        val selectedDirectory = directory ?: return ReadItsoShellResult.InvalidDirectory
+        val chains = ipeDataProcessor.ipeSectorChains(selectedDirectory, shellEnvironment)
+        val sectors = mutableMapOf<Int, ByteString>()
+        for (sectorNumber in chains.requiredSectorNumbers()) {
+            val sectorContent =
+                when (val sector = readSector(sectorNumber)) {
+                    is ReadSectorResult.Sector -> sector.content
+                    is ReadSectorResult.Error -> return ReadItsoShellResult.ReadSectorFailed(
+                        sectorNumber,
+                        sector.statusWord,
+                    )
+                }
+            sectors[sectorNumber] = sectorContent
         }
+
+        val ipes = ipeDataProcessor.assembleIpeData(chains, sectors)
+        ipes.forEach {
+            log.logIf(LogItem.ITSO) { line("IPE: $it") }
+        }
+        return ReadItsoShellResult.Success(
+            shellEnvironment = shellEnvironment,
+            directory = selectedDirectory,
+            ipes = ipes,
+        )
     }
 
     private sealed interface ReadSectorResult {
@@ -144,14 +150,11 @@ internal class ItsoOperationsAdapter(
     private fun readCmd7Sector(sector: Int): ReadSectorResult {
         require(sector in 0..0x0F) { "Sector must be 0-15, got $sector" }
 
-        val fileNo = (sector xor 0x0F).toByte()
-        val offset = ByteString(0x00, 0x00, 0x00)
-        val length = ByteString(0x00, 0x00, 0x00) // 0 = read whole file
         val commandData =
             buildByteString {
-                append(fileNo)
-                append(offset)
-                append(length)
+                append((sector xor 0x0F).toByte())
+                append(ByteString(0x00, 0x00, 0x00)) // offset
+                append(ByteString(0x00, 0x00, 0x00)) // length, 0 = read whole file
             }
         val readData = APDU.fromComponents(0x90, 0xBD, 0x00, 0x00, commandData, 0x00)
 

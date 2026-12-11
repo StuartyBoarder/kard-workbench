@@ -23,105 +23,151 @@ private const val USED_END_MARKER_OFFSET = 1
 
 private val logger = KotlinLogging.logger {}
 
-internal fun List<ByteString>.assembleIpeData(
-    shellEnvironment: ShellEnvironmentDataGroup,
-    directory: DirectoryDataGroup,
-): List<IpeData> {
-    val ipes = mutableListOf<IpeData>()
+internal sealed interface IpeSectorChain {
+    data class Valid(
+        val entryIndex: Int,
+        val entry: DirectoryEntry.Ipe,
+        val sectorNumbers: List<Int>,
+    ) : IpeSectorChain
 
-    fun failure(
-        entryIndex: Int,
-        entry: DirectoryEntry.Ipe,
-        reason: IpeFailureReason,
-        detail: String,
-    ): IpeData.Failure {
-        logger.warn { "ITSO IPE entry $entryIndex: $detail" }
-        return IpeData.Failure(entryIndex, entry, reason, detail)
-    }
+    data class Invalid(
+        val failure: IpeData.Failure,
+    ) : IpeSectorChain
+}
 
-    val dataSectorCount = shellEnvironment.sectorCount - RESERVED_SECTORS
+internal interface IpeDataProcessor {
+    fun ipeSectorChains(
+        group: DirectoryDataGroup,
+        shellEnvironment: ShellEnvironmentDataGroup,
+    ): List<IpeSectorChain>
 
-    val blockedEndMarker = shellEnvironment.sectorCount - BLOCKED_END_MARKER_OFFSET
-    val usedEndMarker = shellEnvironment.sectorCount - USED_END_MARKER_OFFSET
+    fun assembleIpeData(
+        chains: List<IpeSectorChain>,
+        sectors: Map<Int, ByteString>,
+    ): List<IpeData>
+}
 
-    directory.entries.forEachIndexed { entryIndex, entry ->
-        if (entry !is DirectoryEntry.Ipe) return@forEachIndexed
+internal class IpeDataProcessorAdapter : IpeDataProcessor {
+    override fun ipeSectorChains(
+        group: DirectoryDataGroup,
+        shellEnvironment: ShellEnvironmentDataGroup,
+    ): List<IpeSectorChain> {
+        val dataSectorCount = shellEnvironment.sectorCount - RESERVED_SECTORS
+        val blockedEndMarker = shellEnvironment.sectorCount - BLOCKED_END_MARKER_OFFSET
+        val usedEndMarker = shellEnvironment.sectorCount - USED_END_MARKER_OFFSET
 
-        val startSector = entryIndex + 1
-        if (startSector > dataSectorCount || startSector > directory.sectorChainTable.size) {
-            ipes.add(
-                failure(
-                    entryIndex,
-                    entry,
-                    IpeFailureReason.MissingTableEntry,
-                    "no SCT entry for sector $startSector",
-                ),
-            )
-            return@forEachIndexed
+        fun failure(
+            entryIndex: Int,
+            entry: DirectoryEntry.Ipe,
+            reason: IpeFailureReason,
+            detail: String,
+        ): IpeSectorChain.Invalid {
+            logger.warn { "ITSO IPE entry $entryIndex: $detail" }
+            return IpeSectorChain.Invalid(IpeData.Failure(entryIndex, entry, reason, detail))
         }
-        if (directory.sectorChainTable[startSector - 1] == FREE_SECTOR_MARKER) {
-            return@forEachIndexed
-        }
 
-        var sectorNumber = startSector
-        val visited = mutableSetOf<Int>()
-        val ipeSectors = mutableListOf<ByteString>()
-        var chainEnded = false
+        return group.entries.flatMapIndexed { entryIndex, entry ->
+            if (entry !is DirectoryEntry.Ipe) return@flatMapIndexed emptyList()
 
-        while (!chainEnded) {
-            if (sectorNumber !in 1..dataSectorCount) {
-                ipes.add(
+            val startSector = entryIndex + 1
+            if (startSector > dataSectorCount || startSector > group.sectorChainTable.size) {
+                return@flatMapIndexed listOf(
                     failure(
                         entryIndex,
                         entry,
-                        IpeFailureReason.OutOfRangeSector,
-                        "invalid sector $sectorNumber",
+                        IpeFailureReason.MissingTableEntry,
+                        "no SCT entry for sector $startSector",
                     ),
                 )
-                return@forEachIndexed
             }
-            if (sectorNumber in visited) {
-                ipes.add(
-                    failure(entryIndex, entry, IpeFailureReason.Cycle, "sector $sectorNumber revisited"),
-                )
-                return@forEachIndexed
+            if (group.sectorChainTable[startSector - 1] == FREE_SECTOR_MARKER) {
+                return@flatMapIndexed emptyList()
             }
-            visited.add(sectorNumber)
-            ipeSectors.add(this[sectorNumber])
 
-            when (val link = directory.sectorChainTable[sectorNumber - 1]) {
-                sectorNumber, FREE_SECTOR_MARKER, blockedEndMarker, usedEndMarker -> {
-                    chainEnded = true
-                }
-                !in 1..dataSectorCount -> {
-                    ipes.add(
+            var sectorNumber = startSector
+            val visited = mutableSetOf<Int>()
+            val sectorNumbers = mutableListOf<Int>()
+            while (true) {
+                if (sectorNumber !in 1..dataSectorCount) {
+                    return@flatMapIndexed listOf(
                         failure(
                             entryIndex,
                             entry,
                             IpeFailureReason.OutOfRangeSector,
-                            "invalid sector $link",
+                            "invalid sector $sectorNumber",
                         ),
                     )
-                    return@forEachIndexed
                 }
-                in visited -> {
-                    ipes.add(
-                        failure(entryIndex, entry, IpeFailureReason.Cycle, "sector $link revisited"),
+                if (sectorNumber in visited) {
+                    return@flatMapIndexed listOf(
+                        failure(
+                            entryIndex,
+                            entry,
+                            IpeFailureReason.Cycle,
+                            "sector $sectorNumber revisited",
+                        ),
                     )
-                    return@forEachIndexed
                 }
-                else -> {
-                    sectorNumber = link
+                visited.add(sectorNumber)
+                sectorNumbers.add(sectorNumber)
+
+                when (val link = group.sectorChainTable[sectorNumber - 1]) {
+                    sectorNumber, FREE_SECTOR_MARKER, blockedEndMarker, usedEndMarker -> {
+                        break
+                    }
+                    !in 1..dataSectorCount -> {
+                        return@flatMapIndexed listOf(
+                            failure(
+                                entryIndex,
+                                entry,
+                                IpeFailureReason.OutOfRangeSector,
+                                "invalid sector $link",
+                            ),
+                        )
+                    }
+                    in visited -> {
+                        return@flatMapIndexed listOf(
+                            failure(
+                                entryIndex,
+                                entry,
+                                IpeFailureReason.Cycle,
+                                "sector $link revisited",
+                            ),
+                        )
+                    }
+                    else -> {
+                        sectorNumber = link
+                    }
+                }
+            }
+
+            listOf(IpeSectorChain.Valid(entryIndex, entry, sectorNumbers))
+        }
+    }
+
+    override fun assembleIpeData(
+        chains: List<IpeSectorChain>,
+        sectors: Map<Int, ByteString>,
+    ): List<IpeData> =
+        chains.map { chain ->
+            when (chain) {
+                is IpeSectorChain.Invalid -> {
+                    chain.failure
+                }
+                is IpeSectorChain.Valid -> {
+                    chain.sectorNumbers
+                        .map(sectors::getValue)
+                        .combineIpeSectors()
+                        .parseIpeData(chain.entryIndex, chain.entry)
                 }
             }
         }
-
-        val ipeDataGroups = ipeSectors.combineIpeSectors()
-        ipes.add(ipeDataGroups.parseIpeData(entryIndex, entry))
-    }
-
-    return ipes
 }
+
+internal fun List<IpeSectorChain>.requiredSectorNumbers(): List<Int> =
+    filterIsInstance<IpeSectorChain.Valid>()
+        .flatMap { it.sectorNumbers }
+        .distinct()
 
 internal const val IPE_TRAILER_BYTES = 16
 

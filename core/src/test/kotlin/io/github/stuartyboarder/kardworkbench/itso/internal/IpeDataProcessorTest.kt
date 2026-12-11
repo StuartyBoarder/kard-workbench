@@ -14,7 +14,6 @@ import io.github.stuartyboarder.kardworkbench.itso.api.Isrn
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDate
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDateTime
 import io.github.stuartyboarder.kardworkbench.itso.api.ShellEnvironmentDataGroup
-import io.github.stuartyboarder.kardworkbench.itso.internal.DateDecoder.decodeDate
 import io.kotest.assertions.assertSoftly
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -27,317 +26,256 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
 class IpeDataProcessorTest {
-    @Test
-    fun `assembles a single-sector ipe payload`() {
-        // given
-        val shell = shellEnvironment()
-        val directory = directory(listOf(ipeDirEntry(0x123)), listOf(1, 2, 3))
-        val sectors = sectors(shell, 1 to ipeBytes(32))
+    @Nested
+    inner class AssembleIpeDataTest {
+        @Test
+        fun `assembles a single-sector ipe payload`() {
+            // given
+            val payload = ipeBytes(32)
+            val sectors = mapOf(1 to payload)
 
-        // when
-        val result = sectors.assembleIpeData(shell, directory)
+            // when
+            val result = assembleIpeData(ipeDirEntry(0x123), sectors)
 
-        // then
-        result shouldContainExactly
+            // then
+            result shouldContainExactly
+                listOf(
+                    IpeData.UnparsedIpeData(
+                        0,
+                        ipeDirEntry(0x123),
+                        payload,
+                        IpeParseFailureReason.UnsupportedTyp,
+                    ),
+                )
+        }
+
+        @Test
+        fun `assembles sectors of a multi-sector chain in order`() {
+            // given
+            val payload = ipeBytes(32)
+            val sectors =
+                mapOf(
+                    1 to payload.substring(0, 16),
+                    3 to payload.substring(16),
+                )
+
+            // when
+            val result = assembleIpeData(ipeDirEntry(0x123), sectors)
+
+            // then
+            result shouldContainExactly
+                listOf(
+                    IpeData.UnparsedIpeData(
+                        entryIndex = 0,
+                        entry = ipeDirEntry(0x123),
+                        payload = payload,
+                        reason = IpeParseFailureReason.UnsupportedTyp,
+                    ),
+                )
+        }
+
+        @Test
+        fun `returns an invalid chain failure unchanged`() {
+            // given
+            val failure =
+                IpeData.Failure(0, ipeDirEntry(0x123), IpeFailureReason.Cycle, "sector 1 revisited")
+
+            // when
+            val result = IpeDataProcessorAdapter().assembleIpeData(listOf(IpeSectorChain.Invalid(failure)), emptyMap())
+
+            // then
+            result shouldContainExactly listOf(failure)
+        }
+
+        @Test
+        fun `parses a typ 16 ipe while assembling the data`() {
+            // given
+            val sectors = mapOf(1 to typ16Ifr2NoOptional())
+
+            // when
+            val result = assembleIpeData(typ16IpeEntry(), sectors)
+
+            // then
+            result.single().shouldBeTypeOf<IpeTyp16>()
+        }
+
+        @Test
+        fun `parses a typ 14 ipe while assembling the data`() {
+            // given
+            val sectors = mapOf(1 to typ14Ifr2NoOptional())
+
+            // when
+            val result = assembleIpeData(typ14IpeEntry(), sectors)
+
+            // then
+            result.single().shouldBeTypeOf<IpeTyp14>()
+        }
+
+        @Test
+        fun `parses a typ 22 ipe while assembling the data`() {
+            // given
+            val sectors = mapOf(1 to typ22Ifr1NoOptional())
+
+            // when
+            val result = assembleIpeData(typ22IpeEntry(), sectors)
+
+            // then
+            result.single().shouldBeTypeOf<IpeTyp22>()
+        }
+
+        @Test
+        fun `parses a typ 2 ipe while assembling the data`() {
+            // given
+            val sectors = mapOf(1 to typ2Payload())
+
+            // when
+            val result = assembleIpeData(typ2IpeEntry(), sectors)
+
+            // then
+            result.single().shouldBeTypeOf<IpeTyp2>()
+        }
+
+        private fun assembleIpeData(
+            entry: DirectoryEntry.Ipe,
+            sectors: Map<Int, ByteString>,
+        ) = IpeDataProcessorAdapter().assembleIpeData(
             listOf(
-                IpeData.UnparsedIpeData(
-                    0,
-                    ipeDirEntry(0x123),
-                    ipeBytes(32),
-                    IpeParseFailureReason.UnsupportedTyp,
-                ),
-            )
-    }
-
-    @Test
-    fun `assembles sectors of a multi-sector chain in order`() {
-        // given
-        val shell = shellEnvironment()
-        val directory = directory(listOf(ipeDirEntry(0x123)), listOf(3, 0, 5))
-        val ipeBytes = ipeBytes(32)
-        val sectors =
-            sectors(
-                shell,
-                1 to ipeBytes.substring(0, 16),
-                3 to ipeBytes.substring(16),
-            )
-
-        // when
-        val result = sectors.assembleIpeData(shell, directory)
-
-        // then
-        result shouldContainExactly
-            listOf(
-                IpeData.UnparsedIpeData(
+                IpeSectorChain.Valid(
                     entryIndex = 0,
-                    entry = ipeDirEntry(0x123),
-                    payload = ipeBytes,
-                    reason = IpeParseFailureReason.UnsupportedTyp,
+                    entry = entry,
+                    sectorNumbers = sectors.keys.toList(),
                 ),
-            )
+            ),
+            sectors,
+        )
     }
 
-    @Test
-    fun `ends a chain at the blocked sector marker`() {
-        // given
-        val shell = shellEnvironment()
-        val directory = directory(listOf(ipeDirEntry(0x123)), listOf(4, 2, 3))
-        val sectors = sectors(shell, 1 to ipeBytes(32))
+    @Nested
+    inner class IpeSectorChainsTest {
+        @Test
+        fun `collects sector numbers in chain order`() {
+            // given
+            val shell = shellEnvironment()
+            val directory = directory(listOf(ipeDirEntry(0x111)), listOf(3, 0, 5))
 
-        // when
-        val result = sectors.assembleIpeData(shell, directory)
+            // expect
+            ipeSectorChains(directory, shell).requiredSectorNumbers() shouldContainExactly listOf(1, 3)
+        }
 
-        // then
-        result shouldContainExactly
-            listOf(
-                IpeData.UnparsedIpeData(
-                    0,
-                    ipeDirEntry(0x123),
-                    ipeBytes(32),
-                    IpeParseFailureReason.UnsupportedTyp,
-                ),
-            )
-    }
+        @Test
+        fun `collects each sector number once across chains`() {
+            // given
+            val shell = shellEnvironment()
+            val directory =
+                directory(
+                    listOf(ipeDirEntry(0x111), ipeDirEntry(0x222)),
+                    listOf(2, 3, 0),
+                )
 
-    @Test
-    fun `ends a chain at a free sector marker`() {
-        // given
-        val shell = shellEnvironment()
-        val directory = directory(listOf(ipeDirEntry(0x123)), listOf(2, 0, 3))
-        val ipeBytes = ipeBytes(32)
-        val sectors =
-            sectors(
-                shell,
-                1 to ipeBytes.substring(0, 16),
-                2 to ipeBytes.substring(16),
-            )
+            // expect
+            ipeSectorChains(directory, shell).requiredSectorNumbers() shouldContainExactly listOf(1, 2, 3)
+        }
 
-        // when
-        val result = sectors.assembleIpeData(shell, directory)
+        @Test
+        fun `ends a chain at the blocked sector marker`() {
+            // given
+            val shell = shellEnvironment()
+            val directory = directory(listOf(ipeDirEntry(0x123)), listOf(4, 0, 0))
 
-        // then
-        result shouldContainExactly
-            listOf(
-                IpeData.UnparsedIpeData(
-                    entryIndex = 0,
-                    entry = ipeDirEntry(0x123),
-                    payload = ipeBytes,
-                    reason = IpeParseFailureReason.UnsupportedTyp,
-                ),
-            )
-    }
+            // expect
+            val chain = ipeSectorChains(directory, shell).single().shouldBeTypeOf<IpeSectorChain.Valid>()
+            chain.sectorNumbers shouldContainExactly listOf(1)
+        }
 
-    @Test
-    fun `assembles multiple ipes and skips empty and log entries`() {
-        // given
-        val shell =
-            shellEnvironment(
-                sectorCount = 10,
-                sectorChainTableSize = 4,
-            )
-        val directory =
-            directory(
-                listOf(ipeDirEntry(0x111), DirectoryEntry.Empty, log(), ipeDirEntry(0x222)),
-                listOf(1, 0, 0, 4, 0, 0, 0),
-            )
-        val ipeBytesA = ipeBytes(32, 0x0A)
-        val ipeBytesB = ipeBytes(32, 0x0B)
-        val sectors =
-            sectors(
-                shell,
-                1 to ipeBytesA,
-                4 to ipeBytesB,
-            )
+        @Test
+        fun `ends a chain at a free sector marker`() {
+            // given
+            val shell = shellEnvironment()
+            val directory = directory(listOf(ipeDirEntry(0x123)), listOf(2, 0, 0))
 
-        // when
-        val result = sectors.assembleIpeData(shell, directory)
+            // expect
+            val chain = ipeSectorChains(directory, shell).single().shouldBeTypeOf<IpeSectorChain.Valid>()
+            chain.sectorNumbers shouldContainExactly listOf(1, 2)
+        }
 
-        // then
-        result shouldContainExactly
-            listOf(
-                IpeData.UnparsedIpeData(
-                    0,
-                    ipeDirEntry(0x111),
-                    ipeBytesA,
-                    IpeParseFailureReason.UnsupportedTyp,
-                ),
-                IpeData.UnparsedIpeData(
-                    3,
-                    ipeDirEntry(0x222),
-                    ipeBytesB,
-                    IpeParseFailureReason.UnsupportedTyp,
-                ),
-            )
-    }
+        @Test
+        fun `skips an ipe with a free start sector`() {
+            // given
+            val shell = shellEnvironment()
+            val directory = directory(listOf(ipeDirEntry(0x123)), listOf(0, 2, 3))
 
-    @Test
-    fun `reports an out-of-range sector number`() {
-        // given
-        val shell = shellEnvironment()
-        val directory = directory(listOf(ipeDirEntry(0x123)), listOf(9, 2, 3))
-        val sectors = sectors(shell)
+            // expect
+            ipeSectorChains(directory, shell).shouldBeEmpty()
+        }
 
-        // when
-        val result = sectors.assembleIpeData(shell, directory)
+        @Test
+        fun `reports an out-of-range sector number`() {
+            // given
+            val shell = shellEnvironment()
+            val directory = directory(listOf(ipeDirEntry(0x123)), listOf(9, 2, 3))
 
-        // then
-        result shouldContainExactly
-            listOf(
-                IpeData.Failure(
-                    0,
-                    ipeDirEntry(0x123),
-                    IpeFailureReason.OutOfRangeSector,
-                    "invalid sector 9",
-                ),
-            )
-    }
+            // expect
+            val failure = ipeSectorChains(directory, shell).single().shouldBeTypeOf<IpeSectorChain.Invalid>().failure
+            assertSoftly(failure) {
+                reason shouldBe IpeFailureReason.OutOfRangeSector
+                detail shouldBe "invalid sector 9"
+            }
+        }
 
-    @Test
-    fun `skips an ipe with a free start sector`() {
-        // given
-        val shell = shellEnvironment()
-        val directory = directory(listOf(ipeDirEntry(0x123)), listOf(0, 2, 3))
-        val sectors = sectors(shell)
+        @Test
+        fun `reports a cycle in a sector chain`() {
+            // given
+            val shell = shellEnvironment()
+            val directory = directory(listOf(ipeDirEntry(0x123)), listOf(2, 1, 0))
 
-        // when
-        val result = sectors.assembleIpeData(shell, directory)
+            // expect
+            val failure = ipeSectorChains(directory, shell).single().shouldBeTypeOf<IpeSectorChain.Invalid>().failure
+            assertSoftly(failure) {
+                reason shouldBe IpeFailureReason.Cycle
+                detail shouldBe "sector 1 revisited"
+            }
+        }
 
-        // then
-        result.shouldBeEmpty()
-    }
+        @Test
+        fun `reports an entry without a sector chain table start sector`() {
+            // given
+            val shell = shellEnvironment()
+            val directory =
+                directory(
+                    listOf(ipeDirEntry(0x111), ipeDirEntry(0x222), ipeDirEntry(0x333), ipeDirEntry(0x444)),
+                    listOf(1, 2, 3),
+                )
 
-    @Test
-    fun `reports a cycle in a sector chain`() {
-        // given
-        val shell = shellEnvironment()
-        val directory = directory(listOf(ipeDirEntry(0x123)), listOf(2, 1, 0))
-        val sectors = sectors(shell)
+            // when
+            val chains = ipeSectorChains(directory, shell)
 
-        // when
-        val result = sectors.assembleIpeData(shell, directory)
-
-        // then
-        result shouldContainExactly
-            listOf(
-                IpeData.Failure(
-                    0,
-                    ipeDirEntry(0x123),
-                    IpeFailureReason.Cycle,
-                    "sector 1 revisited",
-                ),
-            )
-    }
-
-    @Test
-    fun `reports an entry without a sector chain table start sector`() {
-        // given
-        val shell = shellEnvironment()
-        val directory =
-            directory(
-                listOf(ipeDirEntry(0x111), ipeDirEntry(0x222), ipeDirEntry(0x333), ipeDirEntry(0x444)),
-                listOf(1, 2, 3),
-            )
-        val sectors = sectors(shell)
-
-        // when
-        val result = sectors.assembleIpeData(shell, directory)
-
-        // then
-        assertSoftly {
-            result
-                .filterIsInstance<IpeData.UnparsedIpeData>()
+            // then
+            chains
+                .filterIsInstance<IpeSectorChain.Valid>()
                 .map { it.entryIndex } shouldContainExactly listOf(0, 1, 2)
-            result
-                .filterIsInstance<IpeData.Failure>()
-                .map { it.reason } shouldContainExactly listOf(IpeFailureReason.MissingTableEntry)
+            val failure = chains.filterIsInstance<IpeSectorChain.Invalid>().single().failure
+            assertSoftly(failure) {
+                entryIndex shouldBe 3
+                reason shouldBe IpeFailureReason.MissingTableEntry
+                detail shouldBe "no SCT entry for sector 4"
+            }
         }
-    }
 
-    @Test
-    fun `parses a typ 16 ipe while assembling the data`() {
-        // given
-        val payload = typ16Ifr2NoOptional()
-        val shell = shellEnvironment(sectorSize = payload.size)
-        val directory = directory(listOf(typ16IpeEntry()), listOf(1, 2, 3))
-        val sectors = sectors(shell, 1 to payload)
+        @Test
+        fun `ignores empty and log entries`() {
+            // given
+            val shell = shellEnvironment()
+            val directory = directory(listOf(DirectoryEntry.Empty, log()), listOf(1, 2, 3))
 
-        // when
-        val result = sectors.assembleIpeData(shell, directory)
-
-        // then
-        val parsed = result.single().shouldBeTypeOf<IpeTyp16>()
-        assertSoftly(parsed) {
-            entryIndex shouldBe 0
-            entry.typ shouldBe 16
-            entitlementExpiryDate.toString() shouldBe "2002-06-24 (07D0)"
+            // expect
+            ipeSectorChains(directory, shell).shouldBeEmpty()
         }
-    }
 
-    @Test
-    fun `parses a typ 14 ipe while assembling the data`() {
-        // given
-        val payload = typ14Ifr2NoOptional()
-        val shell = shellEnvironment(sectorSize = payload.size)
-        val directory = directory(listOf(typ14IpeEntry()), listOf(1, 2, 3))
-        val sectors = sectors(shell, 1 to payload)
-
-        // when
-        val result = sectors.assembleIpeData(shell, directory)
-
-        // then
-        val parsed = result.single().shouldBeTypeOf<IpeTyp14>()
-        assertSoftly(parsed) {
-            entryIndex shouldBe 0
-            entry.typ shouldBe 14
-            ipeHeader.formatRevision shouldBe 2
-            entitlementStartDate shouldBe TYP14_ENTITLEMENT_START_DATE.decodeDate()
-            entitlementExpiryDate shouldBe TYP14_ENTITLEMENT_EXPIRY_DATE.decodeDate()
-        }
-    }
-
-    @Test
-    fun `parses a typ 22 ipe while assembling the data`() {
-        // given
-        val payload = typ22Ifr1NoOptional()
-        val shell = shellEnvironment(sectorSize = payload.size)
-        val directory = directory(listOf(typ22IpeEntry()), listOf(1, 2, 3))
-        val sectors = sectors(shell, 1 to payload)
-
-        // when
-        val result = sectors.assembleIpeData(shell, directory)
-
-        // then
-        val parsed = result.single().shouldBeTypeOf<IpeTyp22>()
-        assertSoftly(parsed) {
-            entryIndex shouldBe 0
-            entry.typ shouldBe 22
-            ipeHeader.formatRevision shouldBe 1
-            typ22Flags.transferable shouldBe true
-            productRetailer shouldBe 0x1234
-        }
-    }
-
-    @Test
-    fun `parses a typ 2 ipe while assembling the data`() {
-        // given
-        val payload = typ2Payload(flags = 0x20)
-        val shell = shellEnvironment(sectorSize = payload.size)
-        val directory = directory(listOf(typ2IpeEntry()), listOf(1, 2, 3))
-        val sectors = sectors(shell, 1 to payload)
-
-        // when
-        val result = sectors.assembleIpeData(shell, directory)
-
-        // then
-        val parsed = result.single().shouldBeTypeOf<IpeTyp2>()
-        assertSoftly(parsed) {
-            entryIndex shouldBe 0
-            entry.typ shouldBe 2
-            ipeHeader.formatRevision shouldBe 1
-            typ2Flags.printTicket shouldBe true
-            productRetailer shouldBe TYP2_PRODUCT_RETAILER
-            threshold shouldBe TYP2_THRESHOLD
-        }
+        private fun ipeSectorChains(
+            directoryDataGroup: DirectoryDataGroup,
+            shellEnvironmentDataGroup: ShellEnvironmentDataGroup,
+        ): List<IpeSectorChain> =
+            IpeDataProcessorAdapter().ipeSectorChains(directoryDataGroup, shellEnvironmentDataGroup)
     }
 
     @Nested
@@ -475,13 +413,4 @@ class IpeDataProcessorTest {
             recordOffset = 0,
             passbackTime = 0,
         )
-
-    private fun sectors(
-        shell: ShellEnvironmentDataGroup,
-        vararg overrides: Pair<Int, ByteString>,
-    ): List<ByteString> {
-        val sectors = MutableList(shell.sectorCount) { ipeBytes(shell.sectorSize) }
-        overrides.forEach { (index, content) -> sectors[index] = content }
-        return sectors
-    }
 }

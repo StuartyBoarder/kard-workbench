@@ -6,6 +6,7 @@ import io.github.stuartyboarder.kardworkbench.iso7816.api.Iso7816Operations
 import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadBinaryResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadRecordResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadRecordsResult
+import io.github.stuartyboarder.kardworkbench.iso7816.api.RecordData
 import io.github.stuartyboarder.kardworkbench.iso7816.api.SelectResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.SendApduResult
 import io.github.stuartyboarder.kardworkbench.reader.internal.APDU
@@ -123,14 +124,14 @@ internal class Iso7816OperationsAdapter(
         }
 
     private fun readAllRecordsInternal(sfi: Int = 0): ReadRecordsResult {
-        val records = mutableListOf<String>()
+        val records = mutableListOf<RecordData>()
         for (i in 1..MAX_RECORDS) {
             val response = readerManager.sendCommand(buildReadRecordCommand(i, sfi))
             when {
-                response.isSuccess -> records.add(response.data.toHex())
+                response.isSuccess -> records.add(RecordData.Visible(response.data.toHex()))
                 response.status == StatusWord.FileNotFound -> return ReadRecordsResult.FileNotFound
                 response.status == StatusWord.RecordNotFound -> break
-                response.status == StatusWord.SecurityStatusNotSatisfied -> records.add("x".repeat(16))
+                response.status == StatusWord.SecurityStatusNotSatisfied -> records.add(RecordData.Hidden)
                 else -> return ReadRecordsResult.Failure(response.status)
             }
         }

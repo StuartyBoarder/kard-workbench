@@ -47,7 +47,7 @@ sealed interface ReadRecordResult {
 
 sealed interface ReadRecordsResult {
     data class Success(
-        val records: List<String>,
+        val records: List<RecordData>,
     ) : ReadRecordsResult
 
     data object FileNotFound : ReadRecordsResult
@@ -55,4 +55,14 @@ sealed interface ReadRecordsResult {
     data class Failure(
         val status: StatusWord,
     ) : ReadRecordsResult
+}
+
+sealed interface RecordData {
+    data class Visible(
+        val data: String,
+    ) : RecordData {
+        override fun toString(): String = data
+    }
+
+    data object Hidden : RecordData
 }

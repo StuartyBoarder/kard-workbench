@@ -4,6 +4,7 @@ import io.github.stuartyboarder.kardworkbench.api.types.StatusWord
 import io.github.stuartyboarder.kardworkbench.internal.KardReaderLogFake
 import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadBinaryResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadRecordsResult
+import io.github.stuartyboarder.kardworkbench.iso7816.api.RecordData
 import io.github.stuartyboarder.kardworkbench.iso7816.api.SelectResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.SendApduResult
 import io.github.stuartyboarder.kardworkbench.reader.internal.APDU
@@ -73,7 +74,7 @@ class Iso7816OperationsTest {
             // then
             assertSoftly {
                 result.shouldBeTypeOf<ReadRecordsResult.Success>()
-                result.records shouldContainExactly listOf("0101", "0202")
+                result.records shouldContainExactly listOf(RecordData.Visible("0101"), RecordData.Visible("0202"))
             }
         }
 
@@ -332,7 +333,7 @@ class Iso7816OperationsTest {
             // then
             assertSoftly(result) {
                 shouldBeTypeOf<ReadRecordsResult.Success>()
-                records shouldContainExactly listOf("0101", "0202")
+                records shouldContainExactly listOf(RecordData.Visible("0101"), RecordData.Visible("0202"))
             }
         }
 
@@ -395,6 +396,34 @@ class Iso7816OperationsTest {
             assertSoftly {
                 result.shouldBeTypeOf<ReadRecordsResult.Failure>()
                 result.status shouldBe status
+            }
+        }
+
+        @Test
+        fun `hides the data when security status is not satisfied`() {
+            // given
+            val readerManager =
+                ReaderManagerFake(
+                    commands =
+                        mapOf(
+                            commandHex(APDU.buildReadRecordCommand(1, 22)) to
+                                ReaderManagerFake.error(StatusWord.SecurityStatusNotSatisfied),
+                            commandHex(APDU.buildReadRecordCommand(2, 22)) to
+                                ReaderManagerFake.error(StatusWord.SecurityStatusNotSatisfied),
+                            commandHex(APDU.buildReadRecordCommand(3, 22)) to
+                                ReaderManagerFake.error(StatusWord.RecordNotFound),
+                        ),
+                )
+
+            val operations = Iso7816OperationsAdapter(KardReaderLogFake(), readerManager)
+
+            // when
+            val result = operations.readAllRecords(22)
+
+            // then
+            assertSoftly(result) {
+                shouldBeTypeOf<ReadRecordsResult.Success>()
+                records shouldContainExactly listOf(RecordData.Hidden, RecordData.Hidden)
             }
         }
 

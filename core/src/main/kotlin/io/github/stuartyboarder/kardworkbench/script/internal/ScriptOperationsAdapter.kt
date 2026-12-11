@@ -26,13 +26,6 @@ internal class ScriptOperationsAdapter(
                 else -> "${currentIndex + 1}: ${lines[currentIndex].displayString}"
             }
 
-    val ScriptStep.displayString: String
-        get() =
-            label ?: when (this) {
-                is ScriptStep.Apdu -> "$cla $ins $p1 $p2 $data $le"
-                else -> this.javaClass.simpleName
-            }
-
     override fun loadScript(path: String): LoadScriptResult =
         try {
             lines = Json.decodeFromString<List<ScriptStep>>(File(path).readText())
@@ -118,3 +111,22 @@ internal class ScriptOperationsAdapter(
         }
     }
 }
+
+internal val ScriptStep.displayString: String
+    get() =
+        label ?: when (this) {
+            is ScriptStep.Apdu -> {
+                buildList {
+                    add(cla)
+                    add(ins)
+                    add(p1)
+                    add(p2)
+                    data?.let {
+                        add("xx")
+                        add(it)
+                    }
+                    le?.let(::add)
+                }.joinToString(" ")
+            }
+            else -> this.javaClass.simpleName
+        }

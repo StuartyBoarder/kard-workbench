@@ -9,8 +9,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.stuartyboarder.kardworkbench.ui.ApduField
 import io.github.stuartyboarder.kardworkbench.ui.ApduState
+import io.github.stuartyboarder.kardworkbench.ui.AppTheme
 import io.github.stuartyboarder.kardworkbench.ui.KardReaderIntent
-import io.github.stuartyboarder.kardworkbench.ui.Palette
 import io.github.stuartyboarder.kardworkbench.ui.components.codeField
 import io.github.stuartyboarder.kardworkbench.ui.components.detailRow
 import io.github.stuartyboarder.kardworkbench.ui.components.dropdownMenu
@@ -27,9 +27,7 @@ internal fun apduCard(
 ) {
     sectionCard(
         title = "APDU",
-        subtitle = "Command builder",
         badge = "A",
-        accent = Palette.Primary,
         modifier = modifier,
         action = { storedApduPicker(apduState, send) },
     ) {
@@ -81,7 +79,7 @@ internal fun apduCard(
                 .filter { it.isNotEmpty() }
                 .joinToString(" ")
                 .ifBlank { "Awaiting command…" }
-        detailRow("PREVIEW", preview, Palette.Primary)
+        detailRow("PREVIEW", preview, AppTheme.colors.primary)
         Spacer(Modifier.height(8.dp))
         primaryButton("SEND APDU", enabled) { send(KardReaderIntent.SendApdu) }
     }

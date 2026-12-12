@@ -101,4 +101,6 @@ sealed interface KardReaderIntent {
     data object OpenAbout : Update
 
     data object DismissAbout : Update
+
+    data object ToggleTheme : Update
 }

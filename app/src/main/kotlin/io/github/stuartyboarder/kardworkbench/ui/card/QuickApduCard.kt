@@ -9,18 +9,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import io.github.stuartyboarder.kardworkbench.ui.AppTheme
 import io.github.stuartyboarder.kardworkbench.ui.KardReaderIntent
-import io.github.stuartyboarder.kardworkbench.ui.Palette
 import io.github.stuartyboarder.kardworkbench.ui.QuickFieldId
 import io.github.stuartyboarder.kardworkbench.ui.ReadBinaryState
 import io.github.stuartyboarder.kardworkbench.ui.ReadFileState
@@ -29,7 +26,6 @@ import io.github.stuartyboarder.kardworkbench.ui.SelectFileState
 import io.github.stuartyboarder.kardworkbench.ui.components.codeField
 import io.github.stuartyboarder.kardworkbench.ui.components.outlineButton
 import io.github.stuartyboarder.kardworkbench.ui.components.sectionCard
-import io.github.stuartyboarder.kardworkbench.ui.monoStyle
 
 private data class QuickField(
     val label: String,
@@ -47,13 +43,11 @@ internal fun quickApduCard(
     send: (KardReaderIntent) -> Unit,
     modifier: Modifier = Modifier.Companion,
 ) {
-    sectionCard("Quick APDUs", "One-tap card commands", "Q", Palette.Secondary, modifier = modifier) {
+    sectionCard("Quick APDUs", "Q", modifier = modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 quickTile(
-                    index = "01",
                     title = "SELECT FILE",
-                    accent = Palette.Primary,
                     fields =
                         listOf(
                             QuickField(
@@ -67,9 +61,7 @@ internal fun quickApduCard(
                     modifier = Modifier.weight(1f),
                 )
                 quickTile(
-                    index = "02",
                     title = "READ BINARY",
-                    accent = Palette.Secondary,
                     fields =
                         listOf(
                             QuickField(
@@ -89,9 +81,7 @@ internal fun quickApduCard(
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 quickTile(
-                    index = "03",
                     title = "READ RECORD",
-                    accent = Palette.Warning,
                     fields =
                         listOf(
                             QuickField("RECORD", readRecordState.record) {
@@ -119,9 +109,7 @@ internal fun quickApduCard(
 
 @Composable
 private fun quickTile(
-    index: String,
     title: String,
-    accent: Color,
     fields: List<QuickField>,
     actionLabel: String,
     enabled: Boolean,
@@ -131,19 +119,15 @@ private fun quickTile(
     Column(
         modifier
             .clip(RoundedCornerShape(12.dp))
-            .background(Palette.Sunken)
+            .background(AppTheme.colors.sunken)
             .border(
                 1.dp,
-                Palette.BorderSoft,
+                AppTheme.colors.border,
                 androidx.compose.foundation.shape
                     .RoundedCornerShape(12.dp),
             ).padding(10.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(index, style = monoStyle(10, accent))
-            Spacer(Modifier.width(6.dp))
-            Text(title, style = MaterialTheme.typography.overline.copy(color = Palette.Muted))
-        }
+        Text(title, style = MaterialTheme.typography.overline.copy(color = AppTheme.colors.primary))
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             fields.forEach { field ->
@@ -167,31 +151,42 @@ private fun fileReaderTile(
             .clip(
                 androidx.compose.foundation.shape
                     .RoundedCornerShape(12.dp),
-            ).background(Palette.Sunken)
+            ).background(AppTheme.colors.sunken)
             .border(
                 1.dp,
-                Palette.BorderSoft,
+                AppTheme.colors.border,
                 androidx.compose.foundation.shape
                     .RoundedCornerShape(12.dp),
             ).padding(10.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("04", style = monoStyle(10, Palette.Success))
-            Spacer(Modifier.width(6.dp))
-            Text("FILE READER", style = MaterialTheme.typography.overline.copy(color = Palette.Muted))
-        }
+        Text("FILE READER", style = MaterialTheme.typography.overline.copy(color = AppTheme.colors.primary))
         Spacer(Modifier.height(8.dp))
-        codeField("BIN FID", input.binaryFileId, {
-            send(KardReaderIntent.SetQuickField(QuickFieldId.BINARY_FILE_ID, it))
-        }, Modifier.fillMaxWidth())
+        codeField(
+            "BIN FID",
+            input.binaryFileId,
+            {
+                send(KardReaderIntent.SetQuickField(QuickFieldId.BINARY_FILE_ID, it))
+            },
+            Modifier.fillMaxWidth(),
+        )
         Spacer(Modifier.height(6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            codeField("REC FID", input.recordFileId, {
-                send(KardReaderIntent.SetQuickField(QuickFieldId.RECORD_FILE_ID, it))
-            }, Modifier.weight(1f))
-            codeField("SFI", input.recordFileSfi, {
-                send(KardReaderIntent.SetQuickField(QuickFieldId.RECORD_FILE_SFI, it))
-            }, Modifier.weight(1f))
+            codeField(
+                "REC FID",
+                input.recordFileId,
+                {
+                    send(KardReaderIntent.SetQuickField(QuickFieldId.RECORD_FILE_ID, it))
+                },
+                Modifier.weight(1f),
+            )
+            codeField(
+                "SFI",
+                input.recordFileSfi,
+                {
+                    send(KardReaderIntent.SetQuickField(QuickFieldId.RECORD_FILE_SFI, it))
+                },
+                Modifier.weight(1f),
+            )
         }
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

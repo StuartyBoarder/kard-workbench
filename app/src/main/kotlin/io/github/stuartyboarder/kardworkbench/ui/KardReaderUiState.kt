@@ -36,6 +36,7 @@ data class KardReaderUiState(
     val logSettings: Map<LogItem, Boolean> = CardLog.DEFAULT_LOG_SETTINGS,
     val messages: PersistentList<UserMessage> = persistentListOf(),
     val isAboutVisible: Boolean = false,
+    val themeMode: ThemeMode = ThemeMode.DARK,
     val isBusy: Boolean = false,
 )
 

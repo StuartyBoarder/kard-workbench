@@ -22,9 +22,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.FrameWindowScope
 import io.github.stuartyboarder.kardworkbench.ui.card.apduCard
@@ -61,21 +58,21 @@ fun FrameWindowScope.kardReaderApp() {
         viewModel.onIntent(KardReaderIntent.LoadScript(path))
     }
 
-    MaterialTheme(colors = DarkColors, typography = AppTypography, shapes = AppShapes) {
-        CompositionLocalProvider(LocalTextSelectionColors provides AppSelectionColors) {
-            Box(Modifier.fillMaxSize().background(Palette.Background)) {
-                Box(
-                    Modifier.fillMaxSize().background(
-                        Brush.radialGradient(
-                            colors = listOf(Palette.Glow, Color.Transparent),
-                            center = Offset(0f, 0f),
-                            radius = 900f,
-                        ),
-                    ),
-                )
+    val palette = paletteFor(state.themeMode)
+    val themeToggle = themeToggleFor(state.themeMode)
 
+    MaterialTheme(
+        colors = appMaterialColors(palette),
+        typography = appTypography(palette),
+        shapes = AppShapes,
+    ) {
+        CompositionLocalProvider(
+            LocalAppColors provides palette,
+            LocalTextSelectionColors provides appSelectionColors(palette),
+        ) {
+            Box(Modifier.fillMaxSize().background(AppTheme.colors.background)) {
                 Row(Modifier.fillMaxSize()) {
-                    actionRail(!state.isBusy, state.logSettings, viewModel::onIntent)
+                    actionRail(!state.isBusy, state.logSettings, themeToggle, viewModel::onIntent)
                     Column(Modifier.weight(1f)) {
                         workspace(
                             state = state,
@@ -103,7 +100,7 @@ fun FrameWindowScope.kardReaderApp() {
                     onNewNotification = { selectedSeverity = null },
                     modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 56.dp),
                 )
-                aboutDialog(state.isAboutVisible, viewModel::onIntent)
+                aboutDialog(state.isAboutVisible, palette, viewModel::onIntent)
             }
         }
     }
@@ -145,7 +142,7 @@ private fun workspace(
                 cardDetailsCard(state.itsoShellResult, state.emvCardResult, Modifier.weight(1.3f))
             }
             Column(Modifier.weight(1f).fillMaxHeight()) {
-                logCard(state.logMessages, Modifier.fillMaxHeight())
+                logCard(state.logMessages, send, Modifier.fillMaxHeight())
             }
         }
     }

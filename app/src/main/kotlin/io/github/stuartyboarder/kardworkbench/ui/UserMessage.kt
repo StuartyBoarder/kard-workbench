@@ -1,5 +1,7 @@
 package io.github.stuartyboarder.kardworkbench.ui
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
 import io.github.stuartyboarder.kardworkbench.api.types.CardConnectionResult
 import io.github.stuartyboarder.kardworkbench.api.types.StatusWord
@@ -17,14 +19,23 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 
 enum class MessageSeverity(
-    val color: Color,
     val badge: String,
     val title: String,
 ) {
-    INFO(Palette.PrimaryDeep, "I", "Info"),
-    WARNING(Palette.Warning, "W", "Warning"),
-    ERROR(Palette.Error, "!", "Error"),
+    INFO("I", "Info"),
+    WARNING("W", "Warning"),
+    ERROR("!", "Error"),
 }
+
+internal val MessageSeverity.color: Color
+    @Composable
+    @ReadOnlyComposable
+    get() =
+        when (this) {
+            MessageSeverity.INFO -> AppTheme.colors.primary
+            MessageSeverity.WARNING -> AppTheme.colors.warning
+            MessageSeverity.ERROR -> AppTheme.colors.error
+        }
 
 /** Stable identity for a user message, used to replace repeats and dismiss it. */
 enum class MessageId(

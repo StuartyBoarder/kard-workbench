@@ -57,6 +57,9 @@ internal fun KardReaderUiState.reduce(
         KardReaderIntent.DismissAbout -> {
             copy(isAboutVisible = false)
         }
+        KardReaderIntent.ToggleTheme -> {
+            copy(themeMode = if (themeMode == ThemeMode.DARK) ThemeMode.LIGHT else ThemeMode.DARK)
+        }
     }
 
 /** Applies the state change produced by a completed action. Exhaustive by construction. */

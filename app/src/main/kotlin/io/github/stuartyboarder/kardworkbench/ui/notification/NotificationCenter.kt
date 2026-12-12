@@ -28,10 +28,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import io.github.stuartyboarder.kardworkbench.ui.AppTheme
 import io.github.stuartyboarder.kardworkbench.ui.KardReaderIntent
 import io.github.stuartyboarder.kardworkbench.ui.MessageSeverity
-import io.github.stuartyboarder.kardworkbench.ui.Palette
 import io.github.stuartyboarder.kardworkbench.ui.UserMessage
+import io.github.stuartyboarder.kardworkbench.ui.color
 import io.github.stuartyboarder.kardworkbench.ui.components.sectionBadge
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
@@ -99,7 +100,7 @@ private fun notificationCard(
     Card(
         modifier = Modifier.fillMaxWidth().testTag("notification-${message.id.name}"),
         shape = RoundedCornerShape(14.dp),
-        backgroundColor = Palette.Raised,
+        backgroundColor = AppTheme.colors.surface,
         border = BorderStroke(1.dp, accent.copy(alpha = 0.45f)),
         elevation = 12.dp,
     ) {
@@ -113,14 +114,14 @@ private fun notificationCard(
                     color = accent,
                 )
                 Spacer(Modifier.height(4.dp))
-                Text(message.message, style = MaterialTheme.typography.body2, color = Palette.Text)
+                Text(message.message, style = MaterialTheme.typography.body2, color = AppTheme.colors.text)
             }
             Spacer(Modifier.width(8.dp))
             TextButton(
                 onClick = { send(KardReaderIntent.DismissMessage(index)) },
                 modifier = Modifier.testTag("notification-dismiss-${message.id.name}"),
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                colors = ButtonDefaults.textButtonColors(contentColor = Palette.Muted),
+                colors = ButtonDefaults.textButtonColors(contentColor = AppTheme.colors.muted),
             ) {
                 Text("DISMISS", style = MaterialTheme.typography.button)
             }

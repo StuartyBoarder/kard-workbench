@@ -40,7 +40,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import io.github.stuartyboarder.kardworkbench.ui.Palette
+import io.github.stuartyboarder.kardworkbench.ui.AppTheme
 import io.github.stuartyboarder.kardworkbench.ui.monoStyle
 
 @Composable
@@ -51,9 +51,9 @@ internal fun cardSurface(
     Card(
         modifier = modifier,
         shape = RoundedCornerShape(16.dp),
-        backgroundColor = Palette.Surface,
-        contentColor = Palette.Text,
-        border = BorderStroke(1.dp, Palette.BorderSoft),
+        backgroundColor = AppTheme.colors.surface,
+        contentColor = AppTheme.colors.text,
+        border = BorderStroke(1.dp, AppTheme.colors.border),
         elevation = 6.dp,
     ) {
         content()
@@ -63,9 +63,7 @@ internal fun cardSurface(
 @Composable
 internal fun sectionCard(
     title: String,
-    subtitle: String,
     badge: String,
-    accent: Color,
     modifier: Modifier = Modifier,
     action: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
@@ -73,11 +71,10 @@ internal fun sectionCard(
     cardSurface(modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                sectionBadge(badge, accent)
+                sectionBadge(badge)
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(title, style = MaterialTheme.typography.subtitle1)
-                    Text(subtitle, style = MaterialTheme.typography.overline)
                 }
                 action?.invoke()
             }
@@ -90,7 +87,7 @@ internal fun sectionCard(
 @Composable
 internal fun sectionBadge(
     badge: String,
-    accent: Color,
+    accent: Color = AppTheme.colors.primary,
 ) {
     Box(
         Modifier
@@ -114,18 +111,15 @@ internal fun primaryButton(
         onClick = onClick,
         enabled = enabled,
         modifier = Modifier.height(32.dp),
-        elevation = null, // Removes shadow so visual footprint matches outlineButton
         shape = RoundedCornerShape(10.dp),
         colors =
             ButtonDefaults.buttonColors(
-                backgroundColor = Palette.Primary,
-                contentColor = Palette.Background,
-                disabledBackgroundColor = Palette.BorderSoft,
-                disabledContentColor = Palette.Faint,
+                backgroundColor = AppTheme.colors.primary,
+                disabledBackgroundColor = AppTheme.colors.border,
             ),
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
     ) {
-        Text(text)
+        Text(text, color = AppTheme.colors.background)
     }
 }
 
@@ -140,12 +134,12 @@ internal fun outlineButton(
         enabled = enabled,
         modifier = Modifier.height(32.dp),
         shape = RoundedCornerShape(10.dp),
-        border = BorderStroke(1.5.dp, if (enabled) Palette.Border else Palette.BorderSoft),
+        border = BorderStroke(1.5.dp, AppTheme.colors.border),
         colors =
             ButtonDefaults.outlinedButtonColors(
                 backgroundColor = Color.Transparent,
-                contentColor = if (enabled) Palette.Text else Palette.Faint,
-                disabledContentColor = Palette.Faint,
+                contentColor = if (enabled) AppTheme.colors.text else AppTheme.colors.muted,
+                disabledContentColor = AppTheme.colors.muted,
             ),
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
     ) {
@@ -172,7 +166,7 @@ internal fun codeField(
             Text(
                 label,
                 style = MaterialTheme.typography.overline,
-                color = if (focused) Palette.Primary else Palette.Faint,
+                color = if (focused) AppTheme.colors.primary else AppTheme.colors.muted,
             )
             Spacer(Modifier.height(4.dp))
         }
@@ -181,8 +175,8 @@ internal fun codeField(
                 .fillMaxWidth()
                 .height(height)
                 .clip(shape)
-                .background(Palette.Sunken)
-                .border(1.dp, if (focused) Palette.Primary else Palette.BorderSoft, shape)
+                .background(AppTheme.colors.sunken)
+                .border(1.dp, if (focused) AppTheme.colors.primary else AppTheme.colors.border, shape)
                 .padding(horizontal = if (singleLine) 8.dp else 10.dp, vertical = if (singleLine) 0.dp else 10.dp),
             contentAlignment = if (singleLine) Alignment.CenterStart else Alignment.TopStart,
         ) {
@@ -193,12 +187,12 @@ internal fun codeField(
                     (if (singleLine) Modifier.fillMaxWidth() else Modifier.fillMaxSize())
                         .onFocusChanged { focused = it.isFocused },
                 singleLine = singleLine,
-                textStyle = monoStyle(fontSize, Palette.Text),
-                cursorBrush = SolidColor(Palette.Secondary),
+                textStyle = monoStyle(fontSize, AppTheme.colors.text),
+                cursorBrush = SolidColor(AppTheme.colors.secondary),
                 maxLines = maxLines,
             )
             if (value.isEmpty() && placeholder.isNotEmpty()) {
-                Text(placeholder, style = monoStyle(fontSize, Palette.Faint))
+                Text(placeholder, style = monoStyle(fontSize, AppTheme.colors.muted))
             }
         }
     }
@@ -234,7 +228,7 @@ internal fun detailRow(
     label: String,
     value: String,
     valueColor: Color,
-    labelColor: Color = Palette.Faint,
+    labelColor: Color = AppTheme.colors.muted,
     wrapValue: Boolean = false,
 ) {
     Row(
@@ -242,7 +236,7 @@ internal fun detailRow(
             .fillMaxWidth()
             .testTag("detail-row-$label")
             .clip(RoundedCornerShape(10.dp))
-            .background(Palette.Sunken)
+            .background(AppTheme.colors.sunken)
             .padding(10.dp),
         verticalAlignment = if (wrapValue) Alignment.Top else Alignment.CenterVertically,
     ) {

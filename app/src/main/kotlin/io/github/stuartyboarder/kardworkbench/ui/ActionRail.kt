@@ -33,31 +33,32 @@ import io.github.stuartyboarder.kardworkbench.api.LogItem
 internal fun actionRail(
     enabled: Boolean,
     logSettings: Map<LogItem, Boolean>,
+    themeToggle: ThemeToggle,
     send: (KardReaderIntent) -> Unit,
 ) {
-    Box(Modifier.width(132.dp).fillMaxHeight().background(Palette.Sunken)) {
+    Box(Modifier.width(132.dp).fillMaxHeight().background(AppTheme.colors.sunken)) {
         Column(
             Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                railGroup("ITSO", Palette.Primary) {
-                    railAction("C2", "Read CMD2", Palette.Primary, enabled) {
+                railGroup("ITSO", AppTheme.colors.primary) {
+                    railAction("C2", "Read CMD2", AppTheme.colors.primary, enabled) {
                         send(KardReaderIntent.ReadShellCmd2)
                     }
-                    railAction("C7", "Read CMD7", Palette.Primary, enabled) {
+                    railAction("C7", "Read CMD7", AppTheme.colors.primary, enabled) {
                         send(KardReaderIntent.ReadShellCmd7)
                     }
                 }
-                railGroup("EMV", Palette.Secondary) {
-                    railAction("RD", "Read Card", Palette.Secondary, enabled) {
+                railGroup("EMV", AppTheme.colors.primary) {
+                    railAction("RD", "Read Card", AppTheme.colors.primary, enabled) {
                         send(KardReaderIntent.ReadEmvCard)
                     }
                 }
-                railGroup("LOG", Palette.Success) {
+                railGroup("LOG", AppTheme.colors.secondary) {
                     LogItem.entries.forEach { item ->
                         val logEnabled = logSettings[item] == true
-                        railToggle(item.name, logEnabled, Palette.Success) {
+                        railToggle(item.name, logEnabled, AppTheme.colors.secondary) {
                             send(KardReaderIntent.SetLogSetting(item, !logEnabled))
                         }
                     }
@@ -68,16 +69,17 @@ internal fun actionRail(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                railAction("AB", "About", Palette.Muted, true) {
+                railAction(
+                    shortcut = themeToggle.shortcut,
+                    label = themeToggle.label,
+                    accent = AppTheme.colors.muted,
+                    enabled = true,
+                ) {
+                    send(KardReaderIntent.ToggleTheme)
+                }
+                railAction("AB", "About", AppTheme.colors.muted, true) {
                     send(KardReaderIntent.OpenAbout)
                 }
-                Box(
-                    Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(Palette.PrimaryDeep),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text("KW", style = MaterialTheme.typography.button, color = Color.White)
-                }
-                Text("Kard Workbench", style = MaterialTheme.typography.overline)
             }
         }
         Box(
@@ -85,7 +87,7 @@ internal fun actionRail(
                 .align(Alignment.CenterEnd)
                 .width(1.dp)
                 .fillMaxHeight()
-                .background(Palette.BorderSoft),
+                .background(AppTheme.colors.border),
         )
     }
 }
@@ -116,10 +118,10 @@ private fun railAction(
             .fillMaxWidth()
             .height(38.dp)
             .clip(RoundedCornerShape(10.dp))
-            .background(if (enabled) Palette.Raised else Palette.Sunken)
+            .background(if (enabled) AppTheme.colors.surface else AppTheme.colors.sunken)
             .border(
                 1.dp,
-                if (enabled) Palette.Border else Palette.BorderSoft,
+                AppTheme.colors.border,
                 RoundedCornerShape(10.dp),
             ).clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 8.dp),
@@ -135,14 +137,14 @@ private fun railAction(
             Text(
                 shortcut,
                 style = MaterialTheme.typography.button.copy(fontSize = 9.sp),
-                color = if (enabled) accent else Palette.Faint,
+                color = if (enabled) accent else AppTheme.colors.muted,
             )
         }
         Spacer(Modifier.width(8.dp))
         Text(
             label,
             style = MaterialTheme.typography.button.copy(fontSize = 10.sp),
-            color = if (enabled) Palette.Text else Palette.Faint,
+            color = if (enabled) AppTheme.colors.text else AppTheme.colors.muted,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -162,10 +164,10 @@ private fun railToggle(
             .height(30.dp)
             .clip(
                 RoundedCornerShape(8.dp),
-            ).background(if (enabled) Palette.Raised else Palette.Sunken)
+            ).background(if (enabled) AppTheme.colors.surface else AppTheme.colors.sunken)
             .border(
                 1.dp,
-                if (enabled) accent.copy(alpha = 0.5f) else Palette.BorderSoft,
+                AppTheme.colors.border,
                 RoundedCornerShape(8.dp),
             ).clickable(onClick = onToggle)
             .padding(horizontal = 8.dp),
@@ -179,7 +181,7 @@ private fun railToggle(
                 ).background(if (enabled) accent.copy(alpha = 0.2f) else Color.Transparent)
                 .border(
                     1.dp,
-                    if (enabled) accent else Palette.Border,
+                    if (enabled) accent else AppTheme.colors.border,
                     RoundedCornerShape(5.dp),
                 ),
             contentAlignment = Alignment.Center,
@@ -192,7 +194,7 @@ private fun railToggle(
         Text(
             label,
             style = MaterialTheme.typography.button.copy(fontSize = 10.sp),
-            color = if (enabled) Palette.Text else Palette.Faint,
+            color = if (enabled) AppTheme.colors.text else AppTheme.colors.muted,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

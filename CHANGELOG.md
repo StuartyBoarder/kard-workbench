@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.5.1](https://github.com/StuartyBoarder/kard-workbench/compare/v1.5.0...v1.5.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* **iso7816:** Returned typed response when reading records to explicitly indicate a record that could not be read ([aa7be4f](https://github.com/StuartyBoarder/kard-workbench/commit/aa7be4f5b76dd796bb882dee1df79001a6702753))
+* **itso:** correct Annex A.24 language table ([#134](https://github.com/StuartyBoarder/kard-workbench/issues/134)) ([932a78a](https://github.com/StuartyBoarder/kard-workbench/commit/932a78a2e0c4f17662b26f431c2a4b92b0760a91))
+* **itso:** decode ID flags by spec bit mapping ([#133](https://github.com/StuartyBoarder/kard-workbench/issues/133)) ([c71688a](https://github.com/StuartyBoarder/kard-workbench/commit/c71688aeb1de3fb64bbf389f16ea4cd8f0e0e1f9)), closes [#118](https://github.com/StuartyBoarder/kard-workbench/issues/118)
+* **itso:** Log stack trace rather just swallowing exceptions when IPE parsing ([ee966f9](https://github.com/StuartyBoarder/kard-workbench/commit/ee966f9a53a133dd5a145eb443dce0c75eb1a556))
+* **itso:** treat only 91AF as a DESFire additional frame ([#131](https://github.com/StuartyBoarder/kard-workbench/issues/131)) ([fb59509](https://github.com/StuartyBoarder/kard-workbench/commit/fb5950927607a3800ec70de20daef4ce284412e0))
+* **script:** surface APDU responses and stop runs on failure ([#138](https://github.com/StuartyBoarder/kard-workbench/issues/138)) ([5c8c2b4](https://github.com/StuartyBoarder/kard-workbench/commit/5c8c2b4ad8af3b64fe090eed0acbb527bb303c88))
+* **test:** Apply JaCoCo to app and raise low thresholds ([#136](https://github.com/StuartyBoarder/kard-workbench/issues/136)) ([fc9657d](https://github.com/StuartyBoarder/kard-workbench/commit/fc9657ddb4ca1ca6f22373e28b0873a8df8af732))
+
+
+### Performance Improvements
+
+* **itso:** read only chained sectors after the directory ([#135](https://github.com/StuartyBoarder/kard-workbench/issues/135)) ([2888128](https://github.com/StuartyBoarder/kard-workbench/commit/2888128fb989e6d73aebd24e2f30e05375f192f8))
+
 ## [1.5.0](https://github.com/StuartyBoarder/kard-workbench/compare/v1.4.0...v1.5.0) (2026-12-09)
 
 

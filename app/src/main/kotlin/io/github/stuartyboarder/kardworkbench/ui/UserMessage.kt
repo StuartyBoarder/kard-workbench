@@ -11,6 +11,7 @@ import io.github.stuartyboarder.kardworkbench.iso7816.api.SelectResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.SendApduResult
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
 import io.github.stuartyboarder.kardworkbench.script.api.LoadScriptResult
+import io.github.stuartyboarder.kardworkbench.script.api.ScriptRunResult
 import io.github.stuartyboarder.kardworkbench.ui.storedapdu.ReadStoredApduListResult
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
@@ -99,13 +100,26 @@ internal object UserMessages {
             }
         }
 
+    fun ScriptRunResult.messageContent(): MessageContent? =
+        when (this) {
+            is ScriptRunResult.Success -> {
+                null
+            }
+            is ScriptRunResult.Failure -> {
+                MessageContent(
+                    severity = MessageSeverity.ERROR,
+                    message = "The script stopped at ${failedStep.line}. $SEE_LOG",
+                )
+            }
+        }
+
     fun SendApduResult.messageContent(): MessageContent? =
         when (this) {
             is SendApduResult.Success -> {
                 null
             }
             is SendApduResult.Failure -> {
-                status.failureMessage("send the APDU")
+                statusWord.failureMessage("send the APDU")
             }
         }
 

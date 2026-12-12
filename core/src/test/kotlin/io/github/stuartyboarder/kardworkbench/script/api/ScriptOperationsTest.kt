@@ -2,12 +2,18 @@ package io.github.stuartyboarder.kardworkbench.script.api
 
 import io.github.stuartyboarder.kardworkbench.api.CardLog
 import io.github.stuartyboarder.kardworkbench.api.LogItem
+import io.github.stuartyboarder.kardworkbench.api.types.CardConnectionResult
+import io.github.stuartyboarder.kardworkbench.api.types.StatusWord
 import io.github.stuartyboarder.kardworkbench.internal.CardLogAdapter
+import io.github.stuartyboarder.kardworkbench.iso7816.api.SendApduResult
 import io.github.stuartyboarder.kardworkbench.iso7816.internal.Iso7816OperationsAdapter
 import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManagerFake
+import io.github.stuartyboarder.kardworkbench.script.internal.ScriptOperationsAdapter
 import io.github.stuartyboarder.kardworkbench.script.internal.ScriptStep
 import io.github.stuartyboarder.kardworkbench.script.internal.displayString
+import io.kotest.assertions.assertSoftly
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeTypeOf
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import java.nio.charset.StandardCharsets
@@ -96,7 +102,7 @@ class ScriptOperationsTest {
     @Test
     fun `exposes the next step after stepping`() {
         withScript(twoSteps) { path ->
-            val operations = operations()
+            val operations = operations(twoStepFake())
             operations.loadScript(path)
 
             // when
@@ -110,7 +116,7 @@ class ScriptOperationsTest {
     @Test
     fun `stops after running all steps`() {
         withScript(twoSteps) { path ->
-            val operations = operations()
+            val operations = operations(twoStepFake())
             operations.loadScript(path)
 
             // when
@@ -125,7 +131,7 @@ class ScriptOperationsTest {
     @Test
     fun `stops after stepping past the last step`() {
         withScript(twoSteps) { path ->
-            val operations = operations()
+            val operations = operations(twoStepFake())
             operations.loadScript(path)
 
             // when
@@ -175,6 +181,116 @@ class ScriptOperationsTest {
     }
 
     @Test
+    fun `exposes the apdu response from a successful step`() {
+        withScript(selectMfScript) { path ->
+            val fake =
+                ReaderManagerFake(
+                    commands = mapOf("00A40000023F0000" to ReaderManagerFake.success("1122")),
+                )
+            val operations = operations(fake)
+            operations.loadScript(path)
+
+            // when
+            val result = operations.executeScript()
+
+            // then
+            val success = result.shouldBeTypeOf<ScriptRunResult.Success>()
+            val step = success.steps.single()
+            assertSoftly {
+                step.line shouldBe "SELECT MF"
+                val outcome = step.outcome.shouldBeTypeOf<ScriptStepOutcome.Apdu>()
+                outcome.result shouldBe SendApduResult.Success(StatusWord.Success, "1122")
+            }
+        }
+    }
+
+    @Test
+    fun `stops after a failed apdu step and exposes the failure`() {
+        withScript(twoSteps) { path ->
+            val fake =
+                ReaderManagerFake(
+                    commands =
+                        mapOf(
+                            "00A4000000" to ReaderManagerFake.error(StatusWord.SecurityStatusNotSatisfied),
+                            "00B0000000" to ReaderManagerFake.success(),
+                        ),
+                )
+            val operations = operations(fake)
+            operations.loadScript(path)
+
+            // when
+            val result = operations.executeScript()
+
+            // then
+            val failure = result.shouldBeTypeOf<ScriptRunResult.Failure>()
+            assertSoftly {
+                failure.failedStep.line shouldBe "FIRST"
+                failure.completedSteps shouldBe emptyList()
+                val outcome = failure.failedStep.outcome.shouldBeTypeOf<ScriptStepOutcome.Apdu>()
+                outcome.result shouldBe SendApduResult.Failure(StatusWord.SecurityStatusNotSatisfied)
+                operations.currentLine shouldBe "1: FIRST"
+                fake.sentCommands shouldBe listOf("00A4000000")
+            }
+        }
+    }
+
+    @Test
+    fun `keeps the failed step current when stepping`() {
+        withScript(twoSteps) { path ->
+            val fake =
+                ReaderManagerFake(
+                    commands =
+                        mapOf(
+                            "00A4000000" to ReaderManagerFake.error(StatusWord.SecurityStatusNotSatisfied),
+                        ),
+                )
+            val operations = operations(fake)
+            operations.loadScript(path)
+
+            // when
+            val result = operations.stepScript()
+
+            // then
+            val failure = result.shouldBeTypeOf<ScriptRunResult.Failure>()
+            assertSoftly {
+                failure.failedStep.line shouldBe "FIRST"
+                failure.completedSteps shouldBe emptyList()
+                operations.currentLine shouldBe "1: FIRST"
+                fake.sentCommands shouldBe listOf("00A4000000")
+            }
+        }
+    }
+
+    @Test
+    fun `stops after a failed reset and exposes the failure`() {
+        withScript(
+            """
+            [
+              { "type": "reset", "label": "RESET" },
+              { "type": "apdu", "label": "SELECT MF", "cla": "00", "ins": "A4", "p1": "00", "p2": "00", "le": "00" }
+            ]
+            """.trimIndent(),
+        ) { path ->
+            val fake = ReaderManagerFake(resetResult = CardConnectionResult.NoCardPresent("Virtual Reader"))
+            val log = CardLogAdapter()
+            val operations = ScriptOperationsAdapter(Iso7816OperationsAdapter(log, fake), log, fake)
+            operations.loadScript(path)
+
+            // when
+            val result = operations.executeScript()
+
+            // then
+            val failure = result.shouldBeTypeOf<ScriptRunResult.Failure>()
+            assertSoftly {
+                failure.failedStep.line shouldBe "RESET"
+                failure.failedStep.outcome shouldBe
+                    ScriptStepOutcome.Reset(CardConnectionResult.NoCardPresent("Virtual Reader"))
+                fake.sentCommands shouldBe emptyList()
+            }
+        }
+    }
+
+    @Test
     fun `executes reset and read records steps`() {
         withScript(
             """
@@ -187,7 +303,14 @@ class ScriptOperationsTest {
         ) { path ->
             val fake =
                 ReaderManagerFake(
-                    commands = mapOf(ReaderManagerFake.select("2F00") to ReaderManagerFake.success()),
+                    commands =
+                        mapOf(
+                            ReaderManagerFake.select("2F00") to ReaderManagerFake.success(),
+                            "00B2010400" to ReaderManagerFake.success("0101"),
+                            "00B2020400" to ReaderManagerFake.error(StatusWord.RecordNotFound),
+                            "00B2010C00" to ReaderManagerFake.success("0202"),
+                            "00B2020C00" to ReaderManagerFake.error(StatusWord.RecordNotFound),
+                        ),
                 )
             val operations = operations(fake)
 
@@ -195,7 +318,7 @@ class ScriptOperationsTest {
             operations.executeScript()
 
             fake.sentCommands.first() shouldBe "00A40000022F0000"
-            fake.sentCommands.last() shouldBe "00B2010C00"
+            fake.sentCommands.last() shouldBe "00B2020C00"
         }
     }
 
@@ -331,6 +454,22 @@ class ScriptOperationsTest {
             )
     }
 
+    private val selectMfScript =
+        """
+        [
+          {
+            "type": "apdu",
+            "label": "SELECT MF",
+            "cla": "00",
+            "ins": "A4",
+            "p1": "00",
+            "p2": "00",
+            "data": "3F00",
+            "le": "00"
+          }
+        ]
+        """.trimIndent()
+
     private val twoSteps =
         """
         [
@@ -345,6 +484,15 @@ class ScriptOperationsTest {
           {"type":"apdu","label":"FIRST","cla":"0G","ins":"A4","p1":"00","p2":"00","le":"00"}
         ]
         """.trimIndent()
+
+    private fun twoStepFake() =
+        ReaderManagerFake(
+            commands =
+                mapOf(
+                    "00A4000000" to ReaderManagerFake.success(),
+                    "00B0000000" to ReaderManagerFake.success(),
+                ),
+        )
 
     private fun operations(
         fake: ReaderManagerFake = ReaderManagerFake(),

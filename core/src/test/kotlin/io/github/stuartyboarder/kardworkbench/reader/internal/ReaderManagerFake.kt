@@ -17,6 +17,7 @@ internal class ReaderManagerFake(
     val atr: String = fakeAtr(),
     val commands: Map<String, APDUResponse> = emptyMap(),
     val rawCommands: Map<String, String> = emptyMap(),
+    val resetResult: CardConnectionResult = CardConnectionResult.Connected(atr),
 ) : ReaderManager {
     val sentCommands = mutableListOf<String>()
 
@@ -44,7 +45,7 @@ internal class ReaderManagerFake(
             .let { rawCommands[it] ?: "6A82" }
             .hexToByteString()
 
-    override fun reset() = CardConnectionResult.Connected(atr)
+    override fun reset() = resetResult
 
     companion object {
         const val DEFAULT_READER = "Virtual Reader"

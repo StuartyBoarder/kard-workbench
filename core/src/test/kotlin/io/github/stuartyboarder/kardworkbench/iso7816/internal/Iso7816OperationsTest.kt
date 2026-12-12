@@ -25,7 +25,7 @@ class Iso7816OperationsTest {
         // given
         val readerManager =
             ReaderManagerFake(
-                commands = mapOf("00820281081122334455667788" to ReaderManagerFake.success()),
+                commands = mapOf("00820281081122334455667788" to ReaderManagerFake.success("1122")),
             )
         val operations = Iso7816OperationsAdapter(KardReaderLogFake(), readerManager)
 
@@ -34,9 +34,23 @@ class Iso7816OperationsTest {
 
         // then
         assertSoftly {
-            result shouldBe SendApduResult.Success(StatusWord.Success)
+            result shouldBe SendApduResult.Success(StatusWord.Success, "1122")
             readerManager.sentCommands shouldContainExactly listOf("00820281081122334455667788")
         }
+    }
+
+    @Test
+    fun `returns the status word from a failed apdu`() {
+        // given
+        val status = StatusWord.fromInt(0x6283)
+        val readerManager = ReaderManagerFake(commands = mapOf("00B0000000" to ReaderManagerFake.error(status)))
+        val operations = Iso7816OperationsAdapter(KardReaderLogFake(), readerManager)
+
+        // when
+        val result = operations.sendApdu("00", "B0", "00", "00", null, "00")
+
+        // then
+        result shouldBe SendApduResult.Failure(status)
     }
 
     @Test

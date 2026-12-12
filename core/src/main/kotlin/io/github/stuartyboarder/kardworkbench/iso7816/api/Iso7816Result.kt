@@ -5,10 +5,11 @@ import io.github.stuartyboarder.kardworkbench.api.types.StatusWord
 sealed interface SendApduResult {
     data class Success(
         val statusWord: StatusWord,
+        val data: String,
     ) : SendApduResult
 
     data class Failure(
-        val status: StatusWord,
+        val statusWord: StatusWord,
     ) : SendApduResult
 }
 

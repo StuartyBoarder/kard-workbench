@@ -28,63 +28,48 @@ enum class ThemeMode {
 internal data class AppColors(
     val isLight: Boolean,
     val background: Color,
-    val glow: Color,
     val surface: Color,
-    val raised: Color,
     val sunken: Color,
     val border: Color,
-    val borderSoft: Color,
     val primary: Color,
-    val primaryDeep: Color,
     val secondary: Color,
     val success: Color,
     val warning: Color,
     val error: Color,
     val text: Color,
     val muted: Color,
-    val faint: Color,
 )
 
 private val DarkPalette =
     AppColors(
         isLight = false,
         background = Color(0xFF070B16),
-        glow = Color(0x332B4DFF),
         surface = Color(0xFF111A2E),
-        raised = Color(0xFF16223A),
         sunken = Color(0xFF0B1222),
         border = Color(0xFF2A3A5F),
-        borderSoft = Color(0xFF1D2942),
         primary = Color(0xFF7C9CFF),
-        primaryDeep = Color(0xFF4F6FE8),
         secondary = Color(0xFF45D6E8),
         success = Color(0xFF5FD6A3),
         warning = Color(0xFFFFC86B),
         error = Color(0xFFFF6F7D),
         text = Color(0xFFE9EEFF),
         muted = Color(0xFF9AA8C9),
-        faint = Color(0xFF63729A),
     )
 
 private val LightPalette =
     AppColors(
         isLight = true,
         background = Color(0xFFF4F6FC),
-        glow = Color(0x1A4F6FE8),
         surface = Color(0xFFFFFFFF),
-        raised = Color(0xFFEEF2FB),
         sunken = Color(0xFFE8EDF7),
         border = Color(0xFFC6D1E6),
-        borderSoft = Color(0xFFDCE4F2),
         primary = Color(0xFF3050C0),
-        primaryDeep = Color(0xFF233EA0),
         secondary = Color(0xFF0B7A8C),
         success = Color(0xFF147A4C),
         warning = Color(0xFF9A5C00),
         error = Color(0xFFB3273A),
         text = Color(0xFF18202F),
         muted = Color(0xFF55627C),
-        faint = Color(0xFF63708C),
     )
 
 internal fun paletteFor(mode: ThemeMode): AppColors =
@@ -121,7 +106,6 @@ internal fun appMaterialColors(colors: AppColors): Colors =
     if (colors.isLight) {
         lightColors(
             primary = colors.primary,
-            primaryVariant = colors.primaryDeep,
             secondary = colors.secondary,
             background = colors.background,
             surface = colors.surface,
@@ -135,7 +119,6 @@ internal fun appMaterialColors(colors: AppColors): Colors =
     } else {
         darkColors(
             primary = colors.primary,
-            primaryVariant = colors.primaryDeep,
             secondary = colors.secondary,
             background = colors.background,
             surface = colors.surface,
@@ -179,7 +162,7 @@ internal fun appTypography(colors: AppColors) =
                 fontFamily = FontFamily.SansSerif,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
-                color = colors.faint,
+                color = colors.muted,
             ),
     )
 

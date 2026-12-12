@@ -27,9 +27,7 @@ internal fun apduCard(
 ) {
     sectionCard(
         title = "APDU",
-        subtitle = "Command builder",
         badge = "A",
-        accent = AppTheme.colors.primary,
         modifier = modifier,
         action = { storedApduPicker(apduState, send) },
     ) {

@@ -82,7 +82,7 @@ internal fun aboutDialog(
                     Modifier.fillMaxSize().background(AppTheme.colors.background).padding(20.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        sectionBadge("i", AppTheme.colors.primary)
+                        sectionBadge("i")
                         Spacer(Modifier.width(10.dp))
                         Text("About Kard Workbench", style = MaterialTheme.typography.subtitle1)
                         Spacer(Modifier.weight(1f))
@@ -105,7 +105,7 @@ internal fun aboutDialog(
                                     libraryContentColor = AppTheme.colors.text,
                                     versionChipColors =
                                         LibraryDefaults.chipColors(
-                                            containerColor = AppTheme.colors.primaryDeep,
+                                            containerColor = AppTheme.colors.primary,
                                             contentColor = Color.White,
                                         ),
                                     licenseChipColors =

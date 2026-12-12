@@ -22,9 +22,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.FrameWindowScope
 import io.github.stuartyboarder.kardworkbench.ui.card.apduCard
@@ -74,16 +71,6 @@ fun FrameWindowScope.kardReaderApp() {
             LocalTextSelectionColors provides appSelectionColors(palette),
         ) {
             Box(Modifier.fillMaxSize().background(AppTheme.colors.background)) {
-                Box(
-                    Modifier.fillMaxSize().background(
-                        Brush.radialGradient(
-                            colors = listOf(AppTheme.colors.glow, Color.Transparent),
-                            center = Offset(0f, 0f),
-                            radius = 900f,
-                        ),
-                    ),
-                )
-
                 Row(Modifier.fillMaxSize()) {
                     actionRail(!state.isBusy, state.logSettings, themeToggle, viewModel::onIntent)
                     Column(Modifier.weight(1f)) {
@@ -155,7 +142,7 @@ private fun workspace(
                 cardDetailsCard(state.itsoShellResult, state.emvCardResult, Modifier.weight(1.3f))
             }
             Column(Modifier.weight(1f).fillMaxHeight()) {
-                logCard(state.logMessages, Modifier.fillMaxHeight())
+                logCard(state.logMessages, send, Modifier.fillMaxHeight())
             }
         }
     }

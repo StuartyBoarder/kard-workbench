@@ -32,7 +32,7 @@ internal val MessageSeverity.color: Color
     @ReadOnlyComposable
     get() =
         when (this) {
-            MessageSeverity.INFO -> AppTheme.colors.primaryDeep
+            MessageSeverity.INFO -> AppTheme.colors.primary
             MessageSeverity.WARNING -> AppTheme.colors.warning
             MessageSeverity.ERROR -> AppTheme.colors.error
         }

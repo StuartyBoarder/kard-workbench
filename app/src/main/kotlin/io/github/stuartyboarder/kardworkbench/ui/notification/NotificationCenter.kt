@@ -100,7 +100,7 @@ private fun notificationCard(
     Card(
         modifier = Modifier.fillMaxWidth().testTag("notification-${message.id.name}"),
         shape = RoundedCornerShape(14.dp),
-        backgroundColor = AppTheme.colors.raised,
+        backgroundColor = AppTheme.colors.surface,
         border = BorderStroke(1.dp, accent.copy(alpha = 0.45f)),
         elevation = 12.dp,
     ) {

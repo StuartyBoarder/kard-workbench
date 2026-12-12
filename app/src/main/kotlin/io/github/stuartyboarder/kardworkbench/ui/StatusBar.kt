@@ -53,7 +53,7 @@ internal fun statusBar(
                             "notification-badge-${severity.name}",
                         ).clickable { onSelectSeverity(severity) },
                 shape = RoundedCornerShape(999.dp),
-                color = if (selected) severity.color.copy(alpha = 0.2f) else AppTheme.colors.raised,
+                color = if (selected) severity.color.copy(alpha = 0.2f) else AppTheme.colors.surface,
                 border = BorderStroke(1.dp, severity.color.copy(alpha = 0.55f)),
                 elevation = 0.dp,
             ) {

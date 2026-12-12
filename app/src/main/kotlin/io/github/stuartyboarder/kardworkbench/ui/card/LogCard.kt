@@ -26,14 +26,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import io.github.stuartyboarder.kardworkbench.ui.AppTheme
+import io.github.stuartyboarder.kardworkbench.ui.KardReaderIntent
 import io.github.stuartyboarder.kardworkbench.ui.components.cardSurface
 import io.github.stuartyboarder.kardworkbench.ui.components.codeField
+import io.github.stuartyboarder.kardworkbench.ui.components.outlineButton
 import io.github.stuartyboarder.kardworkbench.ui.components.sectionBadge
 import io.github.stuartyboarder.kardworkbench.ui.monoStyle
 
 @Composable
 internal fun logCard(
     logMessages: List<String>,
+    send: (KardReaderIntent) -> Unit,
     modifier: Modifier = Modifier.Companion,
 ) {
     var query by remember { mutableStateOf("") }
@@ -68,7 +71,6 @@ internal fun logCard(
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text("Live Log", style = MaterialTheme.typography.subtitle1)
-                    Text("${logMessages.size} entries", style = MaterialTheme.typography.overline)
                 }
                 codeField(
                     "",
@@ -79,15 +81,17 @@ internal fun logCard(
                     height = 30.dp,
                     fontSize = 11,
                 )
+                Spacer(Modifier.width(10.dp))
+                outlineButton("CLEAR") { send(KardReaderIntent.ClearLog) }
             }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(AppTheme.colors.borderSoft))
+            Box(Modifier.fillMaxWidth().height(1.dp).background(AppTheme.colors.border))
             Box(Modifier.fillMaxSize().background(AppTheme.colors.sunken).padding(8.dp)) {
                 if (visibleLines.isEmpty()) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text(
                             if (query.isBlank()) "Log output will appear here" else "No matching log entries",
                             style = MaterialTheme.typography.body2,
-                            color = AppTheme.colors.faint,
+                            color = AppTheme.colors.muted,
                         )
                     }
                 } else {
@@ -119,7 +123,7 @@ private fun logLineColor(line: String): Color =
             ignoreCase = true,
         ) || line.contains("exception", ignoreCase = true) -> AppTheme.colors.error
         line.contains("warn", ignoreCase = true) -> AppTheme.colors.warning
-        line.contains("apdu", ignoreCase = true) || line.trimStart().startsWith(">") -> AppTheme.colors.primary
-        line.contains("atr", ignoreCase = true) -> AppTheme.colors.secondary
+        line.contains("apdu", ignoreCase = true) -> AppTheme.colors.primary
+        line.contains("atr", ignoreCase = true) -> AppTheme.colors.primary
         else -> AppTheme.colors.muted
     }

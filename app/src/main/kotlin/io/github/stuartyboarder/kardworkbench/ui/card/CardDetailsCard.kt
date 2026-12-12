@@ -59,9 +59,7 @@ internal fun cardDetailsCard(
 
     sectionCard(
         title = "Card Details",
-        subtitle = "ITSO shell or EMV card",
         badge = "D",
-        accent = AppTheme.colors.primary,
         modifier = modifier,
         action = { outlineButton("Details", itsoShellResult != null || emvCardResult != null) { showDetails = true } },
     ) {
@@ -194,7 +192,7 @@ class InfoRowScope {
 @Composable
 internal fun infoRow(
     valueColor: Color,
-    labelColor: Color = AppTheme.colors.faint,
+    labelColor: Color = AppTheme.colors.muted,
     wrapValue: Boolean = false,
     content: InfoRowScope.() -> Unit,
 ) {

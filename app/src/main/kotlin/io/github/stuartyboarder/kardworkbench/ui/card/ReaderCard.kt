@@ -46,9 +46,7 @@ internal fun readerCard(
 ) {
     sectionCard(
         title = "Reader",
-        subtitle = "PC/SC device",
         badge = "R",
-        accent = AppTheme.colors.secondary,
         modifier = modifier,
         action = { readerModeToggle(state, enabled, send) },
     ) {
@@ -110,9 +108,9 @@ private fun readerModeToggle(
                             } else {
                                 AppTheme.colors.sunken
                             },
-                        contentColor = if (active) AppTheme.colors.secondary else AppTheme.colors.faint,
+                        contentColor = if (active) AppTheme.colors.secondary else AppTheme.colors.muted,
                         disabledBackgroundColor = AppTheme.colors.sunken,
-                        disabledContentColor = AppTheme.colors.faint,
+                        disabledContentColor = AppTheme.colors.muted,
                     ),
                 contentPadding = PaddingValues(horizontal = 8.dp),
             ) {
@@ -147,14 +145,14 @@ private fun selectField(
                     .height(38.dp)
                     .clip(RoundedCornerShape(10.dp))
                     .background(AppTheme.colors.sunken)
-                    .border(1.dp, AppTheme.colors.borderSoft, RoundedCornerShape(10.dp))
+                    .border(1.dp, AppTheme.colors.border, RoundedCornerShape(10.dp))
                     .clickable { expand() }
                     .padding(horizontal = 10.dp),
                 contentAlignment = Alignment.CenterStart,
             ) {
                 Text(
                     selected ?: placeholder,
-                    style = monoStyle(12, if (selected == null) AppTheme.colors.faint else AppTheme.colors.text),
+                    style = monoStyle(12, if (selected == null) AppTheme.colors.muted else AppTheme.colors.text),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

@@ -162,7 +162,8 @@ private fun fileReaderTile(
         Text("FILE READER", style = MaterialTheme.typography.overline.copy(color = AppTheme.colors.primary))
         Spacer(Modifier.height(8.dp))
         codeField(
-            "BIN FID", input.binaryFileId,
+            "BIN FID",
+            input.binaryFileId,
             {
                 send(KardReaderIntent.SetQuickField(QuickFieldId.BINARY_FILE_ID, it))
             },
@@ -171,14 +172,16 @@ private fun fileReaderTile(
         Spacer(Modifier.height(6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             codeField(
-                "REC FID", input.recordFileId,
+                "REC FID",
+                input.recordFileId,
                 {
                     send(KardReaderIntent.SetQuickField(QuickFieldId.RECORD_FILE_ID, it))
                 },
                 Modifier.weight(1f),
             )
             codeField(
-                "SFI", input.recordFileSfi,
+                "SFI",
+                input.recordFileSfi,
                 {
                     send(KardReaderIntent.SetQuickField(QuickFieldId.RECORD_FILE_SFI, it))
                 },

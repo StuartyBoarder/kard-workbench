@@ -36,13 +36,15 @@ import com.mikepenz.aboutlibraries.ui.compose.chipColors
 import com.mikepenz.aboutlibraries.ui.compose.libraryColors
 import com.mikepenz.aboutlibraries.ui.compose.produceLibraries
 import com.mikepenz.aboutlibraries.ui.compose.style.DefaultLibraryActionBadges
-import io.github.stuartyboarder.kardworkbench.ui.AppSelectionColors
+import io.github.stuartyboarder.kardworkbench.ui.AppColors
 import io.github.stuartyboarder.kardworkbench.ui.AppShapes
-import io.github.stuartyboarder.kardworkbench.ui.AppTypography
+import io.github.stuartyboarder.kardworkbench.ui.AppTheme
 import io.github.stuartyboarder.kardworkbench.ui.AppVersion
-import io.github.stuartyboarder.kardworkbench.ui.DarkColors
 import io.github.stuartyboarder.kardworkbench.ui.KardReaderIntent
-import io.github.stuartyboarder.kardworkbench.ui.Palette
+import io.github.stuartyboarder.kardworkbench.ui.LocalAppColors
+import io.github.stuartyboarder.kardworkbench.ui.appMaterialColors
+import io.github.stuartyboarder.kardworkbench.ui.appSelectionColors
+import io.github.stuartyboarder.kardworkbench.ui.appTypography
 import io.github.stuartyboarder.kardworkbench.ui.components.primaryButton
 import io.github.stuartyboarder.kardworkbench.ui.components.sectionBadge
 
@@ -54,6 +56,7 @@ private const val STATION_LOOKUP =
 @Composable
 internal fun aboutDialog(
     isVisible: Boolean,
+    palette: AppColors,
     send: (KardReaderIntent) -> Unit,
 ) {
     if (!isVisible) return
@@ -66,13 +69,20 @@ internal fun aboutDialog(
         state = rememberDialogState(width = 860.dp, height = 680.dp),
         title = "About Kard Workbench",
     ) {
-        MaterialTheme(colors = DarkColors, typography = AppTypography, shapes = AppShapes) {
-            CompositionLocalProvider(LocalTextSelectionColors provides AppSelectionColors) {
+        MaterialTheme(
+            colors = appMaterialColors(palette),
+            typography = appTypography(palette),
+            shapes = AppShapes,
+        ) {
+            CompositionLocalProvider(
+                LocalAppColors provides palette,
+                LocalTextSelectionColors provides appSelectionColors(palette),
+            ) {
                 Column(
-                    Modifier.fillMaxSize().background(Palette.Background).padding(20.dp),
+                    Modifier.fillMaxSize().background(AppTheme.colors.background).padding(20.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        sectionBadge("i", Palette.Primary)
+                        sectionBadge("i", AppTheme.colors.primary)
                         Spacer(Modifier.width(10.dp))
                         Text("About Kard Workbench", style = MaterialTheme.typography.subtitle1)
                         Spacer(Modifier.weight(1f))
@@ -82,8 +92,8 @@ internal fun aboutDialog(
                     Card(
                         modifier = Modifier.fillMaxSize(),
                         shape = RoundedCornerShape(18.dp),
-                        backgroundColor = Palette.Surface,
-                        border = BorderStroke(1.dp, Palette.Border),
+                        backgroundColor = AppTheme.colors.surface,
+                        border = BorderStroke(1.dp, AppTheme.colors.border),
                         elevation = 8.dp,
                     ) {
                         LibrariesContainer(
@@ -91,26 +101,26 @@ internal fun aboutDialog(
                             modifier = Modifier.fillMaxSize(),
                             colors =
                                 LibraryDefaults.libraryColors(
-                                    libraryBackgroundColor = Palette.Surface,
-                                    libraryContentColor = Palette.Text,
+                                    libraryBackgroundColor = AppTheme.colors.surface,
+                                    libraryContentColor = AppTheme.colors.text,
                                     versionChipColors =
                                         LibraryDefaults.chipColors(
-                                            containerColor = Palette.PrimaryDeep,
+                                            containerColor = AppTheme.colors.primaryDeep,
                                             contentColor = Color.White,
                                         ),
                                     licenseChipColors =
                                         LibraryDefaults.chipColors(
-                                            containerColor = Palette.Success.copy(alpha = 0.18f),
-                                            contentColor = Palette.Success,
+                                            containerColor = AppTheme.colors.success.copy(alpha = 0.18f),
+                                            contentColor = AppTheme.colors.success,
                                         ),
                                     fundingChipColors =
                                         LibraryDefaults.chipColors(
-                                            containerColor = Palette.Secondary.copy(alpha = 0.18f),
-                                            contentColor = Palette.Secondary,
+                                            containerColor = AppTheme.colors.secondary.copy(alpha = 0.18f),
+                                            contentColor = AppTheme.colors.secondary,
                                         ),
-                                    dialogBackgroundColor = Palette.Surface,
-                                    dialogContentColor = Palette.Text,
-                                    dialogConfirmButtonColor = Palette.Primary,
+                                    dialogBackgroundColor = AppTheme.colors.surface,
+                                    dialogContentColor = AppTheme.colors.text,
+                                    dialogConfirmButtonColor = AppTheme.colors.primary,
                                 ),
                             actionLabels = DefaultLibraryActionBadges.copy(sourceEnabled = false),
                             header = {
@@ -147,7 +157,10 @@ internal fun aboutDialog(
                                         Spacer(Modifier.height(12.dp))
                                         Text(
                                             "MIT License",
-                                            style = MaterialTheme.typography.overline.copy(color = Palette.Primary),
+                                            style =
+                                                MaterialTheme.typography.overline.copy(
+                                                    color = AppTheme.colors.primary,
+                                                ),
                                         )
                                         Spacer(Modifier.height(12.dp))
                                         Text(appLicense, style = MaterialTheme.typography.body2)

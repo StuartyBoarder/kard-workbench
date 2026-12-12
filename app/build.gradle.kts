@@ -45,10 +45,8 @@ compose.desktop {
 
         // Skiko (Compose's native graphics library) calls System.load from an
         // unnamed module. JDK 22+ requires explicit native access for this.
-        // The appearance setting makes the native macOS title bar dark.
         jvmArgs(
             "--enable-native-access=ALL-UNNAMED",
-            "-Dapple.awt.application.appearance=NSAppearanceNameDarkAqua",
         )
 
         nativeDistributions {

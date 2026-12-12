@@ -31,7 +31,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import io.github.stuartyboarder.kardworkbench.emv.api.ReadEmvCardResult
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
-import io.github.stuartyboarder.kardworkbench.ui.Palette
+import io.github.stuartyboarder.kardworkbench.ui.AppTheme
 import io.github.stuartyboarder.kardworkbench.ui.components.outlineButton
 import io.github.stuartyboarder.kardworkbench.ui.components.primaryButton
 import io.github.stuartyboarder.kardworkbench.ui.monoStyle
@@ -165,8 +165,8 @@ internal fun detailsPanel(
         Surface(
             modifier = Modifier.width(width).height(height),
             shape = MaterialTheme.shapes.medium,
-            color = Palette.Surface,
-            border = BorderStroke(1.dp, Palette.Border),
+            color = AppTheme.colors.surface,
+            border = BorderStroke(1.dp, AppTheme.colors.border),
             elevation = 0.dp,
         ) {
             Column(
@@ -252,7 +252,7 @@ internal fun treeView(
                 Text(
                     it,
                     modifier = Modifier.weight(1f).alignByBaseline(),
-                    style = monoStyle(color = if (node.expired) Palette.Error else Palette.Text),
+                    style = monoStyle(color = if (node.expired) AppTheme.colors.error else AppTheme.colors.text),
                 )
             }
         }

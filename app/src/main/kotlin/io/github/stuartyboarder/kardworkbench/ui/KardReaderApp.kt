@@ -61,13 +61,23 @@ fun FrameWindowScope.kardReaderApp() {
         viewModel.onIntent(KardReaderIntent.LoadScript(path))
     }
 
-    MaterialTheme(colors = DarkColors, typography = AppTypography, shapes = AppShapes) {
-        CompositionLocalProvider(LocalTextSelectionColors provides AppSelectionColors) {
-            Box(Modifier.fillMaxSize().background(Palette.Background)) {
+    val palette = paletteFor(state.themeMode)
+    val themeToggle = themeToggleFor(state.themeMode)
+
+    MaterialTheme(
+        colors = appMaterialColors(palette),
+        typography = appTypography(palette),
+        shapes = AppShapes,
+    ) {
+        CompositionLocalProvider(
+            LocalAppColors provides palette,
+            LocalTextSelectionColors provides appSelectionColors(palette),
+        ) {
+            Box(Modifier.fillMaxSize().background(AppTheme.colors.background)) {
                 Box(
                     Modifier.fillMaxSize().background(
                         Brush.radialGradient(
-                            colors = listOf(Palette.Glow, Color.Transparent),
+                            colors = listOf(AppTheme.colors.glow, Color.Transparent),
                             center = Offset(0f, 0f),
                             radius = 900f,
                         ),
@@ -75,7 +85,7 @@ fun FrameWindowScope.kardReaderApp() {
                 )
 
                 Row(Modifier.fillMaxSize()) {
-                    actionRail(!state.isBusy, state.logSettings, viewModel::onIntent)
+                    actionRail(!state.isBusy, state.logSettings, themeToggle, viewModel::onIntent)
                     Column(Modifier.weight(1f)) {
                         workspace(
                             state = state,
@@ -103,7 +113,7 @@ fun FrameWindowScope.kardReaderApp() {
                     onNewNotification = { selectedSeverity = null },
                     modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 56.dp),
                 )
-                aboutDialog(state.isAboutVisible, viewModel::onIntent)
+                aboutDialog(state.isAboutVisible, palette, viewModel::onIntent)
             }
         }
     }

@@ -19,8 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import io.github.stuartyboarder.kardworkbench.ui.AppTheme
 import io.github.stuartyboarder.kardworkbench.ui.KardReaderIntent
-import io.github.stuartyboarder.kardworkbench.ui.Palette
 import io.github.stuartyboarder.kardworkbench.ui.QuickFieldId
 import io.github.stuartyboarder.kardworkbench.ui.ReadBinaryState
 import io.github.stuartyboarder.kardworkbench.ui.ReadFileState
@@ -47,13 +47,13 @@ internal fun quickApduCard(
     send: (KardReaderIntent) -> Unit,
     modifier: Modifier = Modifier.Companion,
 ) {
-    sectionCard("Quick APDUs", "One-tap card commands", "Q", Palette.Secondary, modifier = modifier) {
+    sectionCard("Quick APDUs", "One-tap card commands", "Q", AppTheme.colors.secondary, modifier = modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 quickTile(
                     index = "01",
                     title = "SELECT FILE",
-                    accent = Palette.Primary,
+                    accent = AppTheme.colors.primary,
                     fields =
                         listOf(
                             QuickField(
@@ -69,7 +69,7 @@ internal fun quickApduCard(
                 quickTile(
                     index = "02",
                     title = "READ BINARY",
-                    accent = Palette.Secondary,
+                    accent = AppTheme.colors.secondary,
                     fields =
                         listOf(
                             QuickField(
@@ -91,7 +91,7 @@ internal fun quickApduCard(
                 quickTile(
                     index = "03",
                     title = "READ RECORD",
-                    accent = Palette.Warning,
+                    accent = AppTheme.colors.warning,
                     fields =
                         listOf(
                             QuickField("RECORD", readRecordState.record) {
@@ -131,10 +131,10 @@ private fun quickTile(
     Column(
         modifier
             .clip(RoundedCornerShape(12.dp))
-            .background(Palette.Sunken)
+            .background(AppTheme.colors.sunken)
             .border(
                 1.dp,
-                Palette.BorderSoft,
+                AppTheme.colors.borderSoft,
                 androidx.compose.foundation.shape
                     .RoundedCornerShape(12.dp),
             ).padding(10.dp),
@@ -142,7 +142,7 @@ private fun quickTile(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(index, style = monoStyle(10, accent))
             Spacer(Modifier.width(6.dp))
-            Text(title, style = MaterialTheme.typography.overline.copy(color = Palette.Muted))
+            Text(title, style = MaterialTheme.typography.overline.copy(color = AppTheme.colors.muted))
         }
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -167,18 +167,18 @@ private fun fileReaderTile(
             .clip(
                 androidx.compose.foundation.shape
                     .RoundedCornerShape(12.dp),
-            ).background(Palette.Sunken)
+            ).background(AppTheme.colors.sunken)
             .border(
                 1.dp,
-                Palette.BorderSoft,
+                AppTheme.colors.borderSoft,
                 androidx.compose.foundation.shape
                     .RoundedCornerShape(12.dp),
             ).padding(10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("04", style = monoStyle(10, Palette.Success))
+            Text("04", style = monoStyle(10, AppTheme.colors.success))
             Spacer(Modifier.width(6.dp))
-            Text("FILE READER", style = MaterialTheme.typography.overline.copy(color = Palette.Muted))
+            Text("FILE READER", style = MaterialTheme.typography.overline.copy(color = AppTheme.colors.muted))
         }
         Spacer(Modifier.height(8.dp))
         codeField("BIN FID", input.binaryFileId, {

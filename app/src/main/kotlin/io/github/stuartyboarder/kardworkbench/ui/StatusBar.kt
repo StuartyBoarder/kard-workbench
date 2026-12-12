@@ -34,7 +34,7 @@ internal fun statusBar(
         Modifier
             .fillMaxWidth()
             .height(34.dp)
-            .background(Palette.Sunken)
+            .background(AppTheme.colors.sunken)
             .padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -53,7 +53,7 @@ internal fun statusBar(
                             "notification-badge-${severity.name}",
                         ).clickable { onSelectSeverity(severity) },
                 shape = RoundedCornerShape(999.dp),
-                color = if (selected) severity.color.copy(alpha = 0.2f) else Palette.Raised,
+                color = if (selected) severity.color.copy(alpha = 0.2f) else AppTheme.colors.raised,
                 border = BorderStroke(1.dp, severity.color.copy(alpha = 0.55f)),
                 elevation = 0.dp,
             ) {
@@ -63,7 +63,7 @@ internal fun statusBar(
                 ) {
                     Text(severity.badge, style = MaterialTheme.typography.button, color = severity.color)
                     Spacer(Modifier.width(4.dp))
-                    Text(count.toString(), style = MaterialTheme.typography.overline, color = Palette.Text)
+                    Text(count.toString(), style = MaterialTheme.typography.overline, color = AppTheme.colors.text)
                 }
             }
             Spacer(Modifier.width(8.dp))
@@ -71,7 +71,7 @@ internal fun statusBar(
         if (messages.isNotEmpty()) {
             Text(
                 "DISMISS ALL",
-                style = MaterialTheme.typography.overline.copy(color = Palette.Muted),
+                style = MaterialTheme.typography.overline.copy(color = AppTheme.colors.muted),
                 modifier =
                     Modifier
                         .testTag("notification-dismiss-all")
@@ -81,11 +81,11 @@ internal fun statusBar(
             Spacer(Modifier.width(8.dp))
         }
         if (isBusy) {
-            CircularProgressIndicator(Modifier.size(12.dp), color = Palette.Primary, strokeWidth = 2.dp)
+            CircularProgressIndicator(Modifier.size(12.dp), color = AppTheme.colors.primary, strokeWidth = 2.dp)
             Spacer(Modifier.width(6.dp))
-            Text("WORKING", style = MaterialTheme.typography.overline.copy(color = Palette.Warning))
+            Text("WORKING", style = MaterialTheme.typography.overline.copy(color = AppTheme.colors.warning))
         } else {
-            Text("IDLE", style = MaterialTheme.typography.overline.copy(color = Palette.Success))
+            Text("IDLE", style = MaterialTheme.typography.overline.copy(color = AppTheme.colors.success))
         }
         Spacer(Modifier.width(16.dp))
         Text("LOG $logCount", style = MaterialTheme.typography.overline)

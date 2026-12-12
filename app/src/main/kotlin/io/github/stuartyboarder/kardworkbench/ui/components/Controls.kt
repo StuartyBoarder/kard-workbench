@@ -40,7 +40,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import io.github.stuartyboarder.kardworkbench.ui.Palette
+import io.github.stuartyboarder.kardworkbench.ui.AppTheme
 import io.github.stuartyboarder.kardworkbench.ui.monoStyle
 
 @Composable
@@ -51,9 +51,9 @@ internal fun cardSurface(
     Card(
         modifier = modifier,
         shape = RoundedCornerShape(16.dp),
-        backgroundColor = Palette.Surface,
-        contentColor = Palette.Text,
-        border = BorderStroke(1.dp, Palette.BorderSoft),
+        backgroundColor = AppTheme.colors.surface,
+        contentColor = AppTheme.colors.text,
+        border = BorderStroke(1.dp, AppTheme.colors.borderSoft),
         elevation = 6.dp,
     ) {
         content()
@@ -118,10 +118,10 @@ internal fun primaryButton(
         shape = RoundedCornerShape(10.dp),
         colors =
             ButtonDefaults.buttonColors(
-                backgroundColor = Palette.Primary,
-                contentColor = Palette.Background,
-                disabledBackgroundColor = Palette.BorderSoft,
-                disabledContentColor = Palette.Faint,
+                backgroundColor = AppTheme.colors.primary,
+                contentColor = AppTheme.colors.background,
+                disabledBackgroundColor = AppTheme.colors.borderSoft,
+                disabledContentColor = AppTheme.colors.faint,
             ),
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
     ) {
@@ -140,12 +140,12 @@ internal fun outlineButton(
         enabled = enabled,
         modifier = Modifier.height(32.dp),
         shape = RoundedCornerShape(10.dp),
-        border = BorderStroke(1.5.dp, if (enabled) Palette.Border else Palette.BorderSoft),
+        border = BorderStroke(1.5.dp, if (enabled) AppTheme.colors.border else AppTheme.colors.borderSoft),
         colors =
             ButtonDefaults.outlinedButtonColors(
                 backgroundColor = Color.Transparent,
-                contentColor = if (enabled) Palette.Text else Palette.Faint,
-                disabledContentColor = Palette.Faint,
+                contentColor = if (enabled) AppTheme.colors.text else AppTheme.colors.faint,
+                disabledContentColor = AppTheme.colors.faint,
             ),
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
     ) {
@@ -172,7 +172,7 @@ internal fun codeField(
             Text(
                 label,
                 style = MaterialTheme.typography.overline,
-                color = if (focused) Palette.Primary else Palette.Faint,
+                color = if (focused) AppTheme.colors.primary else AppTheme.colors.faint,
             )
             Spacer(Modifier.height(4.dp))
         }
@@ -181,8 +181,8 @@ internal fun codeField(
                 .fillMaxWidth()
                 .height(height)
                 .clip(shape)
-                .background(Palette.Sunken)
-                .border(1.dp, if (focused) Palette.Primary else Palette.BorderSoft, shape)
+                .background(AppTheme.colors.sunken)
+                .border(1.dp, if (focused) AppTheme.colors.primary else AppTheme.colors.borderSoft, shape)
                 .padding(horizontal = if (singleLine) 8.dp else 10.dp, vertical = if (singleLine) 0.dp else 10.dp),
             contentAlignment = if (singleLine) Alignment.CenterStart else Alignment.TopStart,
         ) {
@@ -193,12 +193,12 @@ internal fun codeField(
                     (if (singleLine) Modifier.fillMaxWidth() else Modifier.fillMaxSize())
                         .onFocusChanged { focused = it.isFocused },
                 singleLine = singleLine,
-                textStyle = monoStyle(fontSize, Palette.Text),
-                cursorBrush = SolidColor(Palette.Secondary),
+                textStyle = monoStyle(fontSize, AppTheme.colors.text),
+                cursorBrush = SolidColor(AppTheme.colors.secondary),
                 maxLines = maxLines,
             )
             if (value.isEmpty() && placeholder.isNotEmpty()) {
-                Text(placeholder, style = monoStyle(fontSize, Palette.Faint))
+                Text(placeholder, style = monoStyle(fontSize, AppTheme.colors.faint))
             }
         }
     }
@@ -234,7 +234,7 @@ internal fun detailRow(
     label: String,
     value: String,
     valueColor: Color,
-    labelColor: Color = Palette.Faint,
+    labelColor: Color = AppTheme.colors.faint,
     wrapValue: Boolean = false,
 ) {
     Row(
@@ -242,7 +242,7 @@ internal fun detailRow(
             .fillMaxWidth()
             .testTag("detail-row-$label")
             .clip(RoundedCornerShape(10.dp))
-            .background(Palette.Sunken)
+            .background(AppTheme.colors.sunken)
             .padding(10.dp),
         verticalAlignment = if (wrapValue) Alignment.Top else Alignment.CenterVertically,
     ) {

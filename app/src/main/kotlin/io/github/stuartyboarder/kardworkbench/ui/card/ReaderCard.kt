@@ -29,8 +29,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.stuartyboarder.kardworkbench.api.ReaderMode
+import io.github.stuartyboarder.kardworkbench.ui.AppTheme
 import io.github.stuartyboarder.kardworkbench.ui.KardReaderIntent
-import io.github.stuartyboarder.kardworkbench.ui.Palette
 import io.github.stuartyboarder.kardworkbench.ui.ReaderState
 import io.github.stuartyboarder.kardworkbench.ui.components.dropdownMenu
 import io.github.stuartyboarder.kardworkbench.ui.components.primaryButton
@@ -48,14 +48,18 @@ internal fun readerCard(
         title = "Reader",
         subtitle = "PC/SC device",
         badge = "R",
-        accent = Palette.Secondary,
+        accent = AppTheme.colors.secondary,
         modifier = modifier,
         action = { readerModeToggle(state, enabled, send) },
     ) {
         val connected = state.selectedName.isNotBlank()
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
-                Modifier.size(10.dp).clip(CircleShape).background(if (connected) Palette.Success else Palette.Warning),
+                Modifier
+                    .size(
+                        10.dp,
+                    ).clip(CircleShape)
+                    .background(if (connected) AppTheme.colors.success else AppTheme.colors.warning),
             )
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
@@ -98,10 +102,17 @@ private fun readerModeToggle(
                 shape = RoundedCornerShape(8.dp),
                 colors =
                     ButtonDefaults.buttonColors(
-                        backgroundColor = if (active) Palette.Secondary.copy(alpha = 0.18f) else Palette.Sunken,
-                        contentColor = if (active) Palette.Secondary else Palette.Faint,
-                        disabledBackgroundColor = Palette.Sunken,
-                        disabledContentColor = Palette.Faint,
+                        backgroundColor =
+                            if (active) {
+                                AppTheme.colors.secondary.copy(
+                                    alpha = 0.18f,
+                                )
+                            } else {
+                                AppTheme.colors.sunken
+                            },
+                        contentColor = if (active) AppTheme.colors.secondary else AppTheme.colors.faint,
+                        disabledBackgroundColor = AppTheme.colors.sunken,
+                        disabledContentColor = AppTheme.colors.faint,
                     ),
                 contentPadding = PaddingValues(horizontal = 8.dp),
             ) {
@@ -135,15 +146,15 @@ private fun selectField(
                     .fillMaxWidth()
                     .height(38.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(Palette.Sunken)
-                    .border(1.dp, Palette.BorderSoft, RoundedCornerShape(10.dp))
+                    .background(AppTheme.colors.sunken)
+                    .border(1.dp, AppTheme.colors.borderSoft, RoundedCornerShape(10.dp))
                     .clickable { expand() }
                     .padding(horizontal = 10.dp),
                 contentAlignment = Alignment.CenterStart,
             ) {
                 Text(
                     selected ?: placeholder,
-                    style = monoStyle(12, if (selected == null) Palette.Faint else Palette.Text),
+                    style = monoStyle(12, if (selected == null) AppTheme.colors.faint else AppTheme.colors.text),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

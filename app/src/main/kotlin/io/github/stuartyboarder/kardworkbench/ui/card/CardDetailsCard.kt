@@ -30,7 +30,7 @@ import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp23
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Payload
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
-import io.github.stuartyboarder.kardworkbench.ui.Palette
+import io.github.stuartyboarder.kardworkbench.ui.AppTheme
 import io.github.stuartyboarder.kardworkbench.ui.components.detailRow
 import io.github.stuartyboarder.kardworkbench.ui.components.outlineButton
 import io.github.stuartyboarder.kardworkbench.ui.components.sectionCard
@@ -61,7 +61,7 @@ internal fun cardDetailsCard(
         title = "Card Details",
         subtitle = "ITSO shell or EMV card",
         badge = "D",
-        accent = Palette.Primary,
+        accent = AppTheme.colors.primary,
         modifier = modifier,
         action = { outlineButton("Details", itsoShellResult != null || emvCardResult != null) { showDetails = true } },
     ) {
@@ -71,8 +71,8 @@ internal fun cardDetailsCard(
         ) {
             if (itsoShellResult != null) {
                 infoRow(
-                    valueColor = Palette.Text,
-                    labelColor = Palette.Primary,
+                    valueColor = AppTheme.colors.text,
+                    labelColor = AppTheme.colors.primary,
                 ) {
                     val env = itsoShellResult.shellEnvironment
                     row("ISRN", env.isrn.value)
@@ -84,14 +84,14 @@ internal fun cardDetailsCard(
                     detailRow(
                         label = "IPE",
                         value = "No IPE entries",
-                        valueColor = Palette.Text,
-                        labelColor = Palette.Primary,
+                        valueColor = AppTheme.colors.text,
+                        labelColor = AppTheme.colors.primary,
                     )
                 } else {
                     ipeEntries.forEach { ipe ->
                         infoRow(
-                            valueColor = Palette.Text,
-                            labelColor = Palette.Primary,
+                            valueColor = AppTheme.colors.text,
+                            labelColor = AppTheme.colors.primary,
                         ) {
                             row("Type", ipe.entry.typ.itsoTypeLabel())
                             pair(
@@ -121,8 +121,8 @@ internal fun cardDetailsCard(
             } else if (emvCardResult != null) {
                 val card = emvCardResult.card
                 infoRow(
-                    valueColor = Palette.Text,
-                    labelColor = Palette.Primary,
+                    valueColor = AppTheme.colors.text,
+                    labelColor = AppTheme.colors.primary,
                 ) {
                     row("PAN", card.maskedPan ?: "Unknown")
                     row("Type", card.type ?: "Unknown")
@@ -130,8 +130,8 @@ internal fun cardDetailsCard(
                 }
                 card.applications.forEach { application ->
                     infoRow(
-                        valueColor = Palette.Text,
-                        labelColor = Palette.Primary,
+                        valueColor = AppTheme.colors.text,
+                        labelColor = AppTheme.colors.primary,
                     ) {
                         row("Application", application.label ?: "Unknown")
                         row("AID", application.aid ?: "Unknown")
@@ -194,7 +194,7 @@ class InfoRowScope {
 @Composable
 internal fun infoRow(
     valueColor: Color,
-    labelColor: Color = Palette.Faint,
+    labelColor: Color = AppTheme.colors.faint,
     wrapValue: Boolean = false,
     content: InfoRowScope.() -> Unit,
 ) {
@@ -204,7 +204,7 @@ internal fun infoRow(
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(10.dp))
-            .background(Palette.Sunken)
+            .background(AppTheme.colors.sunken)
             .padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {

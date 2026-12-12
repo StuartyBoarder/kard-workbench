@@ -83,6 +83,24 @@ class KardReaderViewModelTest {
     }
 
     @Test
+    fun `toggling the theme switches between dark and light`() {
+        // given
+        val model = viewModel()
+
+        // when
+        model.onIntent(KardReaderIntent.ToggleTheme)
+
+        // then
+        model.uiState.value.themeMode shouldBe ThemeMode.LIGHT
+
+        // when
+        model.onIntent(KardReaderIntent.ToggleTheme)
+
+        // then
+        model.uiState.value.themeMode shouldBe ThemeMode.DARK
+    }
+
+    @Test
     fun `a domain failure adds a user message`() {
         val operations = Iso7816OperationsFake(selectResult = SelectResult.FileNotFound)
         val model = viewModel(iso7816Operations = operations)

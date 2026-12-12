@@ -2,11 +2,18 @@ package io.github.stuartyboarder.kardworkbench.script.internal
 
 import io.github.stuartyboarder.kardworkbench.api.CardLog
 import io.github.stuartyboarder.kardworkbench.api.LogItem
+import io.github.stuartyboarder.kardworkbench.api.types.CardConnectionResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.Iso7816Operations
+import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadBinaryResult
+import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadRecordsResult
+import io.github.stuartyboarder.kardworkbench.iso7816.api.SendApduResult
 import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManager
 import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManagerFactory
 import io.github.stuartyboarder.kardworkbench.script.api.LoadScriptResult
 import io.github.stuartyboarder.kardworkbench.script.api.ScriptOperations
+import io.github.stuartyboarder.kardworkbench.script.api.ScriptRunResult
+import io.github.stuartyboarder.kardworkbench.script.api.ScriptStepOutcome
+import io.github.stuartyboarder.kardworkbench.script.api.ScriptStepResult
 import kotlinx.serialization.json.Json
 import java.io.File
 
@@ -69,48 +76,81 @@ internal class ScriptOperationsAdapter(
         }
     }
 
-    override fun executeScript() {
-        if (lines.isEmpty()) return
-        lines.forEach { step ->
-            step.execute()
+    override fun executeScript(): ScriptRunResult {
+        if (lines.isEmpty()) return ScriptRunResult.Success(emptyList())
+        currentIndex = 0
+        val completedSteps = mutableListOf<ScriptStepResult>()
+        lines.forEach { line ->
+            val step = line.execute()
+            if (step.outcome.isFailure) return step.toFailure(completedSteps)
+            completedSteps.add(step)
             currentIndex++
         }
+        return ScriptRunResult.Success(completedSteps)
     }
 
-    override fun stepScript() {
-        if (lines.isEmpty() || currentIndex >= lines.size) return
-        lines[currentIndex].execute()
+    override fun stepScript(): ScriptRunResult {
+        if (lines.isEmpty() || currentIndex >= lines.size) return ScriptRunResult.Success(emptyList())
+        val step = lines[currentIndex].execute()
+        if (step.outcome.isFailure) return step.toFailure()
         currentIndex++
+        return ScriptRunResult.Success(listOf(step))
     }
 
-    private fun ScriptStep.execute() {
+    private fun ScriptStep.execute(): ScriptStepResult {
         this.label?.let {
             log.logIfNoBlank(LogItem.COMMENTS) { line("// $it") }
         }
-        when (this) {
-            is ScriptStep.Reset -> {
-                readerManager.reset()
+        val outcome =
+            when (this) {
+                is ScriptStep.Reset -> {
+                    ScriptStepOutcome.Reset(readerManager.reset())
+                }
+                is ScriptStep.Apdu -> {
+                    ScriptStepOutcome.Apdu(
+                        iso7816Operations.sendApdu(
+                            cla = cla.trim(),
+                            ins = this.ins.trim(),
+                            p1 = this.p1.trim(),
+                            p2 = this.p2.trim(),
+                            data = this.data?.trim(),
+                            le = this.le?.trim(),
+                        ),
+                    )
+                }
+                is ScriptStep.ReadRecords -> {
+                    ScriptStepOutcome.ReadRecords(
+                        fid?.let { iso7816Operations.readAllRecords(it) }
+                            ?: iso7816Operations.readAllRecords(checkNotNull(sfi)),
+                    )
+                }
+                is ScriptStep.ReadBinary -> {
+                    ScriptStepOutcome.ReadBinary(iso7816Operations.readBinaryFile(fid))
+                }
             }
-            is ScriptStep.Apdu -> {
-                iso7816Operations.sendApdu(
-                    cla = cla.trim(),
-                    ins = this.ins.trim(),
-                    p1 = this.p1.trim(),
-                    p2 = this.p2.trim(),
-                    data = this.data?.trim(),
-                    le = this.le?.trim(),
-                )
-            }
-            is ScriptStep.ReadRecords -> {
-                fid?.let { iso7816Operations.readAllRecords(fid) }
-                    ?: iso7816Operations.readAllRecords(checkNotNull(sfi))
-            }
-            is ScriptStep.ReadBinary -> {
-                iso7816Operations.readBinaryFile(fid)
-            }
-        }
+        return ScriptStepResult(displayString, outcome)
     }
+
+    private val ScriptStepOutcome.isFailure: Boolean
+        get() =
+            when (this) {
+                is ScriptStepOutcome.Reset -> {
+                    result is CardConnectionResult.NoCardPresent
+                }
+                is ScriptStepOutcome.Apdu -> {
+                    result is SendApduResult.Failure
+                }
+                is ScriptStepOutcome.ReadRecords -> {
+                    result is ReadRecordsResult.Failure || result is ReadRecordsResult.FileNotFound
+                }
+                is ScriptStepOutcome.ReadBinary -> {
+                    result is ReadBinaryResult.Failure || result is ReadBinaryResult.FileNotFound
+                }
+            }
 }
+
+private fun ScriptStepResult.toFailure(completedSteps: List<ScriptStepResult> = emptyList()): ScriptRunResult.Failure =
+    ScriptRunResult.Failure(this, completedSteps.toList())
 
 internal val ScriptStep.displayString: String
     get() =

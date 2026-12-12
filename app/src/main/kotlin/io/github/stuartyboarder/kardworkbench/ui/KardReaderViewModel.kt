@@ -143,14 +143,20 @@ class KardReaderViewModel(
             }
             KardReaderIntent.RunScript -> {
                 perform(MessageId.RUN_SCRIPT) {
-                    scriptOperations.executeScript()
-                    ActionOutcome(ActionResult.ScriptLineChanged(scriptOperations.currentLine))
+                    val result = scriptOperations.executeScript()
+                    ActionOutcome(
+                        result = ActionResult.ScriptLineChanged(scriptOperations.currentLine),
+                        message = result.messageContent(),
+                    )
                 }
             }
             KardReaderIntent.StepScript -> {
                 perform(MessageId.STEP_SCRIPT) {
-                    scriptOperations.stepScript()
-                    ActionOutcome(ActionResult.ScriptLineChanged(scriptOperations.currentLine))
+                    val result = scriptOperations.stepScript()
+                    ActionOutcome(
+                        result = ActionResult.ScriptLineChanged(scriptOperations.currentLine),
+                        message = result.messageContent(),
+                    )
                 }
             }
         }

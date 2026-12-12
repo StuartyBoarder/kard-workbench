@@ -33,7 +33,7 @@ internal class Iso7816OperationsAdapter(
     ): SendApduResult =
         readerManager.sendCommand(APDU.fromHex(cla, ins, p1, p2, data, le)).run {
             when {
-                isSuccess -> SendApduResult.Success(status)
+                isSuccess -> SendApduResult.Success(status, this.data.toHex())
                 else -> SendApduResult.Failure(status)
             }
         }

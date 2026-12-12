@@ -22,7 +22,7 @@ interface ScriptOperations {
 
     fun loadScript(path: String): LoadScriptResult
 
-    fun executeScript()
+    fun executeScript(): ScriptRunResult
 
-    fun stepScript()
+    fun stepScript(): ScriptRunResult
 }

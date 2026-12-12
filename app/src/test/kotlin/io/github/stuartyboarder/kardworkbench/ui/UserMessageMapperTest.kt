@@ -7,7 +7,11 @@ import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadBinaryResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadRecordResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadRecordsResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.SelectResult
+import io.github.stuartyboarder.kardworkbench.iso7816.api.SendApduResult
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
+import io.github.stuartyboarder.kardworkbench.script.api.ScriptRunResult
+import io.github.stuartyboarder.kardworkbench.script.api.ScriptStepOutcome
+import io.github.stuartyboarder.kardworkbench.script.api.ScriptStepResult
 import io.github.stuartyboarder.kardworkbench.ui.UserMessages.genericFailure
 import io.github.stuartyboarder.kardworkbench.ui.UserMessages.messageContent
 import io.github.stuartyboarder.kardworkbench.ui.storedapdu.ReadStoredApduListResult
@@ -151,6 +155,39 @@ class UserMessageMapperTest {
             message.message shouldContain "Stored APDUs"
             message.message shouldNotContain "Unexpected JSON token"
         }
+    }
+
+    @Test
+    fun `maps a failed script run to an error naming the step`() {
+        // given
+        val result =
+            ScriptRunResult.Failure(
+                failedStep =
+                    ScriptStepResult(
+                        line = "SELECT MF",
+                        outcome =
+                            ScriptStepOutcome.Apdu(
+                                SendApduResult.Failure(StatusWord.SecurityStatusNotSatisfied),
+                            ),
+                    ),
+                completedSteps = emptyList(),
+            )
+
+        // when
+        val message = result.messageContent()!!
+
+        // then
+        assertSoftly(message) {
+            severity shouldBe MessageSeverity.ERROR
+            message.message shouldContain "SELECT MF"
+            message.message shouldContain "live log"
+        }
+    }
+
+    @Test
+    fun `maps a successful script run to no message`() {
+        // expect
+        ScriptRunResult.Success(emptyList()).messageContent() shouldBe null
     }
 
     @Test

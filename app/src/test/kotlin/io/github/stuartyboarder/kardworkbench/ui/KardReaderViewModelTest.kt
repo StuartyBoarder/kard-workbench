@@ -100,7 +100,10 @@ class KardReaderViewModelTest {
 
     @Test
     fun `an unexpected status word adds a warning`() {
-        val operations = Iso7816OperationsFake(sendStatus = SendApduResult.Failure(StatusWord.Unknown(0x1234)))
+        val operations =
+            Iso7816OperationsFake(
+                sendStatus = SendApduResult.Failure(StatusWord.Unknown(0x1234)),
+            )
         val model = viewModel(iso7816Operations = operations)
 
         model.onIntent(KardReaderIntent.SendApdu)
@@ -534,6 +537,34 @@ class KardReaderViewModelTest {
     }
 
     @Test
+    fun `running a script that fails adds an error and stops at the failed step`() {
+        val file = scriptFile()
+        val operations =
+            Iso7816OperationsFake(
+                sendStatus = SendApduResult.Failure(StatusWord.SecurityStatusNotSatisfied),
+            )
+        val model = viewModel(iso7816Operations = operations)
+        try {
+            model.onIntent(KardReaderIntent.LoadScript(file.absolutePath))
+
+            // when
+            model.onIntent(KardReaderIntent.RunScript)
+
+            // then
+            val state = model.uiState.value
+            val message = state.messages.single { it.id == MessageId.RUN_SCRIPT }
+            assertSoftly {
+                message.severity shouldBe MessageSeverity.ERROR
+                message.message shouldContain "00 A4 00 00 xx 3F00 00"
+                operations.sentApdus.size shouldBe 1
+                state.scriptState.line shouldBe "1: 00 A4 00 00 xx 3F00 00"
+            }
+        } finally {
+            file.delete()
+        }
+    }
+
+    @Test
     fun `read cmd2 stores the core ITSO result`() {
         val read = successfulItsoRead()
         val model = viewModel(itsoOperations = ItsoOperationsFake(read))
@@ -656,7 +687,7 @@ class KardReaderViewModelTest {
 
     private class Iso7816OperationsFake(
         private val selectResult: SelectResult = SelectResult.Success,
-        private val sendStatus: SendApduResult = SendApduResult.Success(StatusWord.Success),
+        private val sendStatus: SendApduResult = SendApduResult.Success(StatusWord.Success, ""),
         private val readBinaryResult: ReadBinaryResult = ReadBinaryResult.Success(""),
         private val readRecordResult: ReadRecordResult = ReadRecordResult.Success(""),
         private val readRecordsResult: ReadRecordsResult = ReadRecordsResult.Success(emptyList()),

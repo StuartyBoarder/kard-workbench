@@ -1,5 +1,6 @@
 package io.github.stuartyboarder.kardworkbench.ui
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
@@ -32,7 +33,7 @@ internal val MessageSeverity.color: Color
     @ReadOnlyComposable
     get() =
         when (this) {
-            MessageSeverity.INFO -> AppTheme.colors.primary
+            MessageSeverity.INFO -> MaterialTheme.colorScheme.primary
             MessageSeverity.WARNING -> AppTheme.colors.warning
             MessageSeverity.ERROR -> AppTheme.colors.error
         }

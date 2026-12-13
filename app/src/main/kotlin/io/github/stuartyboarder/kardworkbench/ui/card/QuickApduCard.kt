@@ -1,7 +1,6 @@
 package io.github.stuartyboarder.kardworkbench.ui.card
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,13 +9,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.MaterialTheme
-import androidx.compose.material.Text
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
-import io.github.stuartyboarder.kardworkbench.ui.AppTheme
 import io.github.stuartyboarder.kardworkbench.ui.KardReaderIntent
 import io.github.stuartyboarder.kardworkbench.ui.QuickFieldId
 import io.github.stuartyboarder.kardworkbench.ui.ReadBinaryState
@@ -119,19 +117,17 @@ private fun quickTile(
     Column(
         modifier
             .clip(RoundedCornerShape(12.dp))
-            .background(AppTheme.colors.sunken)
-            .border(
-                1.dp,
-                AppTheme.colors.border,
-                androidx.compose.foundation.shape
-                    .RoundedCornerShape(12.dp),
-            ).padding(10.dp),
+            .background(MaterialTheme.colorScheme.surface)
+            .padding(10.dp),
     ) {
-        Text(title, style = MaterialTheme.typography.overline.copy(color = AppTheme.colors.primary))
+        Text(
+            title,
+            style = MaterialTheme.typography.titleSmall,
+        )
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            fields.forEach { field ->
-                codeField(field.label, field.value, field.onChange, Modifier.weight(1f))
+            fields.forEach { (val label, val value, val onChange) ->
+                codeField(label, value, onChange, Modifier.weight(1f))
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -149,17 +145,14 @@ private fun fileReaderTile(
     Column(
         modifier
             .clip(
-                androidx.compose.foundation.shape
-                    .RoundedCornerShape(12.dp),
-            ).background(AppTheme.colors.sunken)
-            .border(
-                1.dp,
-                AppTheme.colors.border,
-                androidx.compose.foundation.shape
-                    .RoundedCornerShape(12.dp),
-            ).padding(10.dp),
+                RoundedCornerShape(12.dp),
+            ).background(MaterialTheme.colorScheme.surface)
+            .padding(10.dp),
     ) {
-        Text("FILE READER", style = MaterialTheme.typography.overline.copy(color = AppTheme.colors.primary))
+        Text(
+            "FILE READER",
+            style = MaterialTheme.typography.titleSmall,
+        )
         Spacer(Modifier.height(8.dp))
         codeField(
             "BIN FID",

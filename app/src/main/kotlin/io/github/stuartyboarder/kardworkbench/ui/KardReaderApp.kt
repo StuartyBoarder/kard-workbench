@@ -1,16 +1,14 @@
 package io.github.stuartyboarder.kardworkbench.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.selection.LocalTextSelectionColors
-import androidx.compose.material.MaterialTheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -20,7 +18,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.FrameWindowScope
@@ -59,20 +56,22 @@ fun FrameWindowScope.kardReaderApp() {
     }
 
     val palette = paletteFor(state.themeMode)
-    val themeToggle = themeToggleFor(state.themeMode)
 
     MaterialTheme(
-        colors = appMaterialColors(palette),
+        colorScheme = appMaterial3Colors(palette),
         typography = appTypography(palette),
-        shapes = AppShapes,
+//        shapes = AppShapes,
     ) {
         CompositionLocalProvider(
             LocalAppColors provides palette,
-            LocalTextSelectionColors provides appSelectionColors(palette),
+//            LocalTextSelectionColors provides appSelectionColors(palette),
         ) {
-            Box(Modifier.fillMaxSize().background(AppTheme.colors.background)) {
+            Surface(Modifier.fillMaxSize()) {
+//
+//            }
+//            Box(Modifier.fillMaxSize()) {
                 Row(Modifier.fillMaxSize()) {
-                    actionRail(!state.isBusy, state.logSettings, themeToggle, viewModel::onIntent)
+                    actionRail(!state.isBusy, state.logSettings, state.themeMode, viewModel::onIntent)
                     Column(Modifier.weight(1f)) {
                         workspace(
                             state = state,
@@ -98,7 +97,7 @@ fun FrameWindowScope.kardReaderApp() {
                     selectedSeverity = selectedSeverity,
                     send = viewModel::onIntent,
                     onNewNotification = { selectedSeverity = null },
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 56.dp),
+//                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 56.dp),
                 )
                 aboutDialog(state.isAboutVisible, palette, viewModel::onIntent)
             }

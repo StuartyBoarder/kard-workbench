@@ -15,9 +15,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.MaterialTheme
-import androidx.compose.material.Surface
-import androidx.compose.material.Text
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -165,9 +165,9 @@ internal fun detailsPanel(
         Surface(
             modifier = Modifier.width(width).height(height),
             shape = MaterialTheme.shapes.medium,
-            color = AppTheme.colors.surface,
+//            color = AppTheme.colors.surface,
             border = BorderStroke(1.dp, AppTheme.colors.border),
-            elevation = 0.dp,
+//            elevation = 0.dp,
         ) {
             Column(
                 Modifier.padding(16.dp),
@@ -236,7 +236,7 @@ internal fun treeView(
         ) {
             Box(Modifier.width(20.dp).alignByBaseline()) {
                 if (hasChildren) {
-                    Text(if (isExpanded) "▾" else "▸", color = MaterialTheme.colors.primary)
+                    Text(if (isExpanded) "▾" else "▸", color = MaterialTheme.colorScheme.primary)
                 }
             }
             Text(
@@ -246,7 +246,7 @@ internal fun treeView(
                         .width((300.dp - 16.dp * depth).coerceAtLeast(160.dp))
                         .padding(end = 12.dp)
                         .alignByBaseline(),
-                style = if (hasChildren) MaterialTheme.typography.subtitle1 else MaterialTheme.typography.body2,
+                style = if (hasChildren) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelSmall,
             )
             node.value?.let {
                 Text(

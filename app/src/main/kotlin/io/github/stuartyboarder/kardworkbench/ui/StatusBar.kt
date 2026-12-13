@@ -11,10 +11,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.CircularProgressIndicator
-import androidx.compose.material.MaterialTheme
-import androidx.compose.material.Surface
-import androidx.compose.material.Text
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,13 +34,13 @@ internal fun statusBar(
         Modifier
             .fillMaxWidth()
             .height(34.dp)
-            .background(AppTheme.colors.sunken)
+            .background(MaterialTheme.colorScheme.surface)
             .padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("Kard Workbench ${AppVersion.current}", style = MaterialTheme.typography.overline)
+        Text("Kard Workbench ${AppVersion.current}")
         Spacer(Modifier.width(12.dp))
-        Text("COMPOSE DESKTOP", style = MaterialTheme.typography.overline)
+        Text("COMPOSE DESKTOP")
         Spacer(Modifier.weight(1f))
         MessageSeverity.entries.forEach { severity ->
             val count = messages.count { it.severity == severity }
@@ -53,17 +53,25 @@ internal fun statusBar(
                             "notification-badge-${severity.name}",
                         ).clickable { onSelectSeverity(severity) },
                 shape = RoundedCornerShape(999.dp),
-                color = if (selected) severity.color.copy(alpha = 0.2f) else AppTheme.colors.surface,
+//                color = if (selected) severity.color.copy(alpha = 0.2f) else AppTheme.colors.surface,
                 border = BorderStroke(1.dp, severity.color.copy(alpha = 0.55f)),
-                elevation = 0.dp,
+//                elevation = 0.dp,
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(severity.badge, style = MaterialTheme.typography.button, color = severity.color)
+                    Text(
+                        severity.badge,
+//                        style = MaterialTheme.typography.button,
+                        color = severity.color,
+                    )
                     Spacer(Modifier.width(4.dp))
-                    Text(count.toString(), style = MaterialTheme.typography.overline, color = AppTheme.colors.text)
+                    Text(
+                        count.toString(),
+//                        style = MaterialTheme.typography.overline,
+//                        color = AppTheme.colors.text
+                    )
                 }
             }
             Spacer(Modifier.width(8.dp))
@@ -71,7 +79,7 @@ internal fun statusBar(
         if (messages.isNotEmpty()) {
             Text(
                 "DISMISS ALL",
-                style = MaterialTheme.typography.overline.copy(color = AppTheme.colors.muted),
+//                style = MaterialTheme.typography.overline.copy(color = AppTheme.colors.muted),
                 modifier =
                     Modifier
                         .testTag("notification-dismiss-all")
@@ -81,13 +89,19 @@ internal fun statusBar(
             Spacer(Modifier.width(8.dp))
         }
         if (isBusy) {
-            CircularProgressIndicator(Modifier.size(12.dp), color = AppTheme.colors.primary, strokeWidth = 2.dp)
+            CircularProgressIndicator(Modifier.size(12.dp), color = MaterialTheme.colorScheme.primary, strokeWidth = 2.dp)
             Spacer(Modifier.width(6.dp))
-            Text("WORKING", style = MaterialTheme.typography.overline.copy(color = AppTheme.colors.warning))
+            Text(
+                "WORKING",
+                style = MaterialTheme.typography.bodySmall,
+                color = AppTheme.colors.warning,
+            )
         } else {
-            Text("IDLE", style = MaterialTheme.typography.overline.copy(color = AppTheme.colors.success))
+            Text(
+                "IDLE",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary,
+            )
         }
-        Spacer(Modifier.width(16.dp))
-        Text("LOG $logCount", style = MaterialTheme.typography.overline)
     }
 }

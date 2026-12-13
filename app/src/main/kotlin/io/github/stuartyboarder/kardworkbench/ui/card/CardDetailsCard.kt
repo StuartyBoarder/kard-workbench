@@ -11,8 +11,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.MaterialTheme
-import androidx.compose.material.Text
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -70,7 +70,7 @@ internal fun cardDetailsCard(
             if (itsoShellResult != null) {
                 infoRow(
                     valueColor = AppTheme.colors.text,
-                    labelColor = AppTheme.colors.primary,
+                    labelColor = MaterialTheme.colorScheme.primary,
                 ) {
                     val env = itsoShellResult.shellEnvironment
                     row("ISRN", env.isrn.value)
@@ -83,13 +83,13 @@ internal fun cardDetailsCard(
                         label = "IPE",
                         value = "No IPE entries",
                         valueColor = AppTheme.colors.text,
-                        labelColor = AppTheme.colors.primary,
+                        labelColor = MaterialTheme.colorScheme.primary,
                     )
                 } else {
                     ipeEntries.forEach { ipe ->
                         infoRow(
                             valueColor = AppTheme.colors.text,
-                            labelColor = AppTheme.colors.primary,
+                            labelColor = MaterialTheme.colorScheme.primary,
                         ) {
                             row("Type", ipe.entry.typ.itsoTypeLabel())
                             pair(
@@ -120,7 +120,7 @@ internal fun cardDetailsCard(
                 val card = emvCardResult.card
                 infoRow(
                     valueColor = AppTheme.colors.text,
-                    labelColor = AppTheme.colors.primary,
+                    labelColor = MaterialTheme.colorScheme.primary,
                 ) {
                     row("PAN", card.maskedPan ?: "Unknown")
                     row("Type", card.type ?: "Unknown")
@@ -129,7 +129,7 @@ internal fun cardDetailsCard(
                 card.applications.forEach { application ->
                     infoRow(
                         valueColor = AppTheme.colors.text,
-                        labelColor = AppTheme.colors.primary,
+                        labelColor = MaterialTheme.colorScheme.primary,
                     ) {
                         row("Application", application.label ?: "Unknown")
                         row("AID", application.aid ?: "Unknown")
@@ -202,7 +202,7 @@ internal fun infoRow(
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(10.dp))
-            .background(AppTheme.colors.sunken)
+            .background(MaterialTheme.colorScheme.surface)
             .padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -224,7 +224,7 @@ internal fun infoRow(
                             Text(
                                 text = entry.label,
                                 modifier = Modifier.alignByBaseline(),
-                                style = MaterialTheme.typography.overline,
+//                                style = MaterialTheme.typography.overline,
                                 color = labelColor,
                             )
                             Spacer(Modifier.width(8.dp))

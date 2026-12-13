@@ -1,8 +1,6 @@
 package io.github.stuartyboarder.kardworkbench.ui.card
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,31 +9,26 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.Button
-import androidx.compose.material.ButtonDefaults
-import androidx.compose.material.MaterialTheme
-import androidx.compose.material.Text
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.github.stuartyboarder.kardworkbench.api.ReaderMode
 import io.github.stuartyboarder.kardworkbench.ui.AppTheme
 import io.github.stuartyboarder.kardworkbench.ui.KardReaderIntent
 import io.github.stuartyboarder.kardworkbench.ui.ReaderState
 import io.github.stuartyboarder.kardworkbench.ui.components.dropdownMenu
+import io.github.stuartyboarder.kardworkbench.ui.components.outlineButton
 import io.github.stuartyboarder.kardworkbench.ui.components.primaryButton
 import io.github.stuartyboarder.kardworkbench.ui.components.sectionCard
-import io.github.stuartyboarder.kardworkbench.ui.monoStyle
 
 @Composable
 internal fun readerCard(
@@ -60,16 +53,16 @@ internal fun readerCard(
                     .background(if (connected) AppTheme.colors.success else AppTheme.colors.warning),
             )
             Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    if (connected) "READER READY" else "NO READER DETECTED",
-                    style = MaterialTheme.typography.body1.copy(fontWeight = FontWeight.Bold),
-                )
-                Text(
-                    state.selectedName.ifBlank { "Insert a card or connect a reader" },
-                    style = MaterialTheme.typography.body2,
-                )
-            }
+//            Column(Modifier.weight(1f)) {
+//                Text(
+//                    if (connected) "READER READY" else "NO READER DETECTED",
+//                    style = MaterialTheme.typography.body1.copy(fontWeight = FontWeight.Bold),
+//                )
+//                Text(
+//                    state.selectedName.ifBlank { "Insert a card or connect a reader" },
+//                    style = MaterialTheme.typography.body2,
+//                )
+//            }
         }
         Spacer(Modifier.height(8.dp))
         selectField(
@@ -98,25 +91,25 @@ private fun readerModeToggle(
                 modifier = Modifier.height(26.dp),
                 enabled = enabled,
                 shape = RoundedCornerShape(8.dp),
-                colors =
-                    ButtonDefaults.buttonColors(
-                        backgroundColor =
-                            if (active) {
-                                AppTheme.colors.secondary.copy(
-                                    alpha = 0.18f,
-                                )
-                            } else {
-                                AppTheme.colors.sunken
-                            },
-                        contentColor = if (active) AppTheme.colors.secondary else AppTheme.colors.muted,
-                        disabledBackgroundColor = AppTheme.colors.sunken,
-                        disabledContentColor = AppTheme.colors.muted,
-                    ),
+//                colors =
+//                    ButtonDefaults.buttonColors(
+//                        backgroundColor =
+//                            if (active) {
+//                                AppTheme.colors.secondary.copy(
+//                                    alpha = 0.18f,
+//                                )
+//                            } else {
+//                                AppTheme.colors.sunken
+//                            },
+//                        contentColor = if (active) AppTheme.colors.secondary else AppTheme.colors.muted,
+////                        disabledBackgroundColor = AppTheme.colors.sunken,
+////                        disabledContentColor = AppTheme.colors.muted,
+//                    ),
                 contentPadding = PaddingValues(horizontal = 8.dp),
             ) {
                 Text(
                     if (mode == ReaderMode.SIMULATED) "SIM" else "REAL",
-                    style = MaterialTheme.typography.button.copy(fontSize = 9.sp),
+//                    style = MaterialTheme.typography.button.copy(fontSize = 9.sp),
                 )
             }
         }
@@ -132,31 +125,36 @@ private fun selectField(
     onSelect: (String) -> Unit,
 ) {
     Column(Modifier.fillMaxWidth()) {
-        Text(label, style = MaterialTheme.typography.overline)
+        Text(label, style = MaterialTheme.typography.labelSmall)
         Spacer(Modifier.height(4.dp))
         dropdownMenu(
             items = items,
             itemLabel = { it.ifBlank { placeholder } },
             onSelect = onSelect,
         ) { expand ->
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .height(38.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(AppTheme.colors.sunken)
-                    .border(1.dp, AppTheme.colors.border, RoundedCornerShape(10.dp))
-                    .clickable { expand() }
-                    .padding(horizontal = 10.dp),
-                contentAlignment = Alignment.CenterStart,
+            outlineButton(
+                selected ?: placeholder,
             ) {
-                Text(
-                    selected ?: placeholder,
-                    style = monoStyle(12, if (selected == null) AppTheme.colors.muted else AppTheme.colors.text),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                expand()
             }
+//            Box(
+//                Modifier
+//                    .fillMaxWidth()
+//                    .height(38.dp)
+//                    .clip(RoundedCornerShape(10.dp))
+//                    .background(MaterialTheme.colorScheme.surface)
+//                    .border(1.dp, AppTheme.colors.border, RoundedCornerShape(10.dp))
+//                    .clickable { expand() }
+//                    .padding(horizontal = 10.dp),
+//                contentAlignment = Alignment.CenterStart,
+//            ) {
+//                Text(
+//                    selected ?: placeholder,
+//                    style = monoStyle(12, if (selected == null) AppTheme.colors.muted else AppTheme.colors.text),
+//                    maxLines = 1,
+//                    overflow = TextOverflow.Ellipsis,
+//                )
+//            }
         }
     }
 }

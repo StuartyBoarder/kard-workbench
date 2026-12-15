@@ -118,7 +118,6 @@ internal fun outlineButton(
     }
 }
 
-// TODO clean this up
 @Composable
 internal fun codeField(
     label: String,

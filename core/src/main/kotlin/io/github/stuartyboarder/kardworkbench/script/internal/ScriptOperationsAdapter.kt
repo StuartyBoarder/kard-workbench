@@ -16,6 +16,7 @@ import io.github.stuartyboarder.kardworkbench.script.api.ScriptStepOutcome
 import io.github.stuartyboarder.kardworkbench.script.api.ScriptStepResult
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.io.IOException
 
 internal class ScriptOperationsAdapter(
     private val iso7816Operations: Iso7816Operations,
@@ -35,11 +36,14 @@ internal class ScriptOperationsAdapter(
 
     override fun loadScript(path: String): LoadScriptResult =
         try {
-            lines = Json.decodeFromString<List<ScriptStep>>(File(path).readText())
-            validate(lines)
+            val script = Json.decodeFromString<List<ScriptStep>>(File(path).readText())
+            validate(script)
+            lines = script
             currentIndex = 0
             LoadScriptResult.Success
         } catch (e: IllegalArgumentException) {
+            LoadScriptResult.InvalidScript(e.message.orEmpty())
+        } catch (e: IOException) {
             LoadScriptResult.Failure(e.message.orEmpty())
         }
 

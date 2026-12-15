@@ -36,7 +36,7 @@ internal fun scriptCard(
         )
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            outlineButton("LOAD", enabled, loadScript)
+            outlineButton("LOAD", enabled, onClick = loadScript)
             outlineButton("STEP", enabled && state.isLoaded) { send(KardReaderIntent.StepScript) }
             outlineButton("RUN", enabled && state.isLoaded) { send(KardReaderIntent.RunScript) }
         }

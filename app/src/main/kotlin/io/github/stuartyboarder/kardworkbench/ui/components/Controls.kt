@@ -129,16 +129,21 @@ internal fun primaryButton(
 internal fun outlineButton(
     text: String,
     enabled: Boolean = true,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     val size = ButtonDefaults.ExtraSmallContainerHeight
     FilledTonalButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.heightIn(size),
+        modifier = modifier.heightIn(size),
         contentPadding = ButtonDefaults.contentPaddingFor(size),
     ) {
-        Text(text)
+        Text(
+            text = text,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

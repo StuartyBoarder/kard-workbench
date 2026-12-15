@@ -137,7 +137,7 @@ private fun quickTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     buttons: @Composable RowScope.() -> Unit = {
-        outlineButton(actionLabel, enabled, onClick)
+        outlineButton(actionLabel, enabled, onClick = onClick)
     },
 ) {
     OutlinedCard(modifier = modifier) {

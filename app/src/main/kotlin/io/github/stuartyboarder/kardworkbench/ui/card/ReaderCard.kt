@@ -14,12 +14,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.stuartyboarder.kardworkbench.api.ReaderMode
 import io.github.stuartyboarder.kardworkbench.ui.AppTheme
@@ -35,7 +38,7 @@ internal fun readerCard(
     state: ReaderState,
     enabled: Boolean,
     send: (KardReaderIntent) -> Unit,
-    modifier: Modifier = Modifier.Companion,
+    modifier: Modifier = Modifier,
 ) {
     sectionCard(
         title = "Reader",
@@ -47,22 +50,24 @@ internal fun readerCard(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier
-                    .size(
-                        10.dp,
-                    ).clip(CircleShape)
+                    .size(10.dp)
+                    .clip(CircleShape)
                     .background(if (connected) AppTheme.colors.success else AppTheme.colors.warning),
             )
             Spacer(Modifier.width(10.dp))
-//            Column(Modifier.weight(1f)) {
-//                Text(
-//                    if (connected) "READER READY" else "NO READER DETECTED",
-//                    style = MaterialTheme.typography.body1.copy(fontWeight = FontWeight.Bold),
-//                )
-//                Text(
-//                    state.selectedName.ifBlank { "Insert a card or connect a reader" },
-//                    style = MaterialTheme.typography.body2,
-//                )
-//            }
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = if (connected) "READER READY" else "NO READER DETECTED",
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                )
+                Text(
+                    text = state.selectedName.ifBlank { "Insert a card or connect a reader" },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
         Spacer(Modifier.height(8.dp))
         selectField(
@@ -70,10 +75,11 @@ internal fun readerCard(
             items = state.readers,
             selected = state.selectedName.takeIf { it.isNotBlank() },
             placeholder = "No readers detected",
+            enabled = enabled && state.readers.isNotEmpty(),
             onSelect = { send(KardReaderIntent.SelectReader(it)) },
         )
         Spacer(Modifier.height(8.dp))
-        primaryButton("CONNECT READER", enabled) { send(KardReaderIntent.Connect) }
+        primaryButton("CONNECT READER", enabled && connected) { send(KardReaderIntent.Connect) }
     }
 }
 
@@ -91,25 +97,26 @@ private fun readerModeToggle(
                 modifier = Modifier.height(26.dp),
                 enabled = enabled,
                 shape = RoundedCornerShape(8.dp),
-//                colors =
-//                    ButtonDefaults.buttonColors(
-//                        backgroundColor =
-//                            if (active) {
-//                                AppTheme.colors.secondary.copy(
-//                                    alpha = 0.18f,
-//                                )
-//                            } else {
-//                                AppTheme.colors.sunken
-//                            },
-//                        contentColor = if (active) AppTheme.colors.secondary else AppTheme.colors.muted,
-// //                        disabledBackgroundColor = AppTheme.colors.sunken,
-// //                        disabledContentColor = AppTheme.colors.muted,
-//                    ),
+                colors =
+                    ButtonDefaults.buttonColors(
+                        containerColor =
+                            if (active) {
+                                MaterialTheme.colorScheme.secondaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainerHighest
+                            },
+                        contentColor =
+                            if (active) {
+                                MaterialTheme.colorScheme.onSecondaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                    ),
                 contentPadding = PaddingValues(horizontal = 8.dp),
             ) {
                 Text(
-                    if (mode == ReaderMode.SIMULATED) "SIM" else "REAL",
-//                    style = MaterialTheme.typography.button.copy(fontSize = 9.sp),
+                    text = if (mode == ReaderMode.SIMULATED) "SIM" else "REAL",
+                    style = MaterialTheme.typography.labelSmall,
                 )
             }
         }
@@ -122,10 +129,15 @@ private fun selectField(
     items: List<String>,
     selected: String?,
     placeholder: String,
+    enabled: Boolean,
     onSelect: (String) -> Unit,
 ) {
     Column(Modifier.fillMaxWidth()) {
-        Text(label, style = MaterialTheme.typography.labelSmall)
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         Spacer(Modifier.height(4.dp))
         dropdownMenu(
             items = items,
@@ -133,28 +145,12 @@ private fun selectField(
             onSelect = onSelect,
         ) { expand ->
             outlineButton(
-                selected ?: placeholder,
+                text = selected ?: placeholder,
+                enabled = enabled,
+                modifier = Modifier.fillMaxWidth(),
             ) {
                 expand()
             }
-//            Box(
-//                Modifier
-//                    .fillMaxWidth()
-//                    .height(38.dp)
-//                    .clip(RoundedCornerShape(10.dp))
-//                    .background(MaterialTheme.colorScheme.surface)
-//                    .border(1.dp, AppTheme.colors.border, RoundedCornerShape(10.dp))
-//                    .clickable { expand() }
-//                    .padding(horizontal = 10.dp),
-//                contentAlignment = Alignment.CenterStart,
-//            ) {
-//                Text(
-//                    selected ?: placeholder,
-//                    style = monoStyle(12, if (selected == null) AppTheme.colors.muted else AppTheme.colors.text),
-//                    maxLines = 1,
-//                    overflow = TextOverflow.Ellipsis,
-//                )
-//            }
         }
     }
 }

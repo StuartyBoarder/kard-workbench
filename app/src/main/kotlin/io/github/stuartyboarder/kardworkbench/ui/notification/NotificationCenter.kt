@@ -23,7 +23,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import io.github.stuartyboarder.kardworkbench.ui.KardReaderIntent
 import io.github.stuartyboarder.kardworkbench.ui.MessageSeverity
@@ -76,7 +75,7 @@ internal fun notificationCenter(
     if (visibleMessages.isEmpty()) return
 
     Column(
-        modifier = modifier.testTag("notification-center").widthIn(max = 380.dp),
+        modifier = modifier.widthIn(max = 380.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         horizontalAlignment = Alignment.End,
     ) {
@@ -94,7 +93,7 @@ private fun notificationCard(
 ) {
     val accent = message.severity.color
     Card(
-        modifier = Modifier.fillMaxWidth().testTag("notification-${message.id.name}"),
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.Top) {
             sectionBadge(message.severity.badge, accent)
@@ -110,7 +109,7 @@ private fun notificationCard(
             Spacer(Modifier.width(8.dp))
             TextButton(
                 onClick = { send(KardReaderIntent.DismissMessage(index)) },
-                modifier = Modifier.testTag("notification-dismiss-${message.id.name}"),
+                modifier = Modifier,
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
             ) {
                 Text("DISMISS", style = MaterialTheme.typography.bodyMedium)

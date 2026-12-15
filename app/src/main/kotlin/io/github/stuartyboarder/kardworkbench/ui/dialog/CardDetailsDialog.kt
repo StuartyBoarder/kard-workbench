@@ -260,17 +260,19 @@ private val TreeNode.style: TextStyle
     get() = if (hasChildren) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall
 
 private val TreeNode.prettyLabel: String
-    get() =
-        label
-            .replace(Regex("(?<=[a-z0-9])(?=[A-Z])"), " ")
-            .split(" ")
-            .joinToString(" ") { word ->
-                if (word.lowercase() in acronyms) {
-                    word.uppercase()
-                } else {
-                    word.replaceFirstChar { it.uppercase() }
-                }
+    get() = prettyLabel(label)
+
+internal fun prettyLabel(label: String): String =
+    label
+        .replace(Regex("(?<=[a-z0-9])(?=[A-Z])"), " ")
+        .split(" ")
+        .joinToString(" ") { word ->
+            if (word.lowercase() in acronyms) {
+                word.uppercase()
+            } else {
+                word.replaceFirstChar { it.uppercase() }
             }
+        }
 
 internal fun String.isPastDate(): Boolean {
     val today = Clock.System.todayIn(TimeZone.currentSystemDefault())

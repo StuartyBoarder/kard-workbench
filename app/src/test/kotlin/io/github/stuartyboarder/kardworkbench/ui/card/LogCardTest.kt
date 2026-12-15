@@ -14,6 +14,21 @@ import org.junit.jupiter.api.Test
 class LogCardTest {
     @OptIn(ExperimentalTestApi::class)
     @Test
+    fun `shows empty state when there are no log lines`() =
+        runComposeUiTest {
+            // when
+            setContent {
+                MaterialTheme {
+                    logCard(logMessages = emptyList(), send = {})
+                }
+            }
+
+            // then
+            onNodeWithText("Log output will appear here").assertIsDisplayed()
+        }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
     fun `shows log lines`() =
         runComposeUiTest {
             // given
@@ -49,6 +64,25 @@ class LogCardTest {
             // then
             onNodeWithText("WARN: something odd").assertIsDisplayed()
             onNodeWithText("APDU: 00 A4").assertDoesNotExist()
+        }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun `shows no-match state when filter excludes all lines`() =
+        runComposeUiTest {
+            // given
+            val messages = listOf("APDU: 00 A4")
+            setContent {
+                MaterialTheme {
+                    logCard(logMessages = messages, send = {})
+                }
+            }
+
+            // when
+            onNodeWithText("").performTextInput("missing")
+
+            // then
+            onNodeWithText("No matching log entries").assertIsDisplayed()
         }
 
     @OptIn(ExperimentalTestApi::class)

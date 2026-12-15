@@ -19,7 +19,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -44,11 +43,7 @@ internal fun statusBar(
                 val count = messages.count { it.severity == severity }
                 if (count == 0) return@forEach
                 Surface(
-                    modifier =
-                        Modifier
-                            .testTag(
-                                "notification-badge-${severity.name}",
-                            ).clickable { onSelectSeverity(severity) },
+                    modifier = Modifier.clickable { onSelectSeverity(severity) },
                     shape = RoundedCornerShape(999.dp),
                     border = BorderStroke(1.dp, severity.color.copy(alpha = 0.55f)),
                 ) {
@@ -68,7 +63,6 @@ internal fun statusBar(
                     "Dismiss All",
                     modifier =
                         Modifier
-                            .testTag("notification-dismiss-all")
                             .clickable { onDismissAll() }
                             .padding(horizontal = 6.dp, vertical = 4.dp),
                 )

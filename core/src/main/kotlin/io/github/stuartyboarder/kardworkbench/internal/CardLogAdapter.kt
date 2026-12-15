@@ -4,9 +4,10 @@ import io.github.stuartyboarder.kardworkbench.api.CardLog
 import io.github.stuartyboarder.kardworkbench.api.LogItem
 import io.github.stuartyboarder.kardworkbench.api.LogSink
 import io.github.stuartyboarder.kardworkbench.emv.api.PanMasker
+import java.util.concurrent.ConcurrentHashMap
 
 internal class CardLogAdapter(
-    private val enabledItems: MutableMap<LogItem, Boolean> = CardLog.DEFAULT_LOG_SETTINGS.toMutableMap(),
+    private val enabledItems: ConcurrentHashMap<LogItem, Boolean> = ConcurrentHashMap(CardLog.DEFAULT_LOG_SETTINGS),
 ) : CardLog {
     private var sink: LogSink = LogSink {}
 

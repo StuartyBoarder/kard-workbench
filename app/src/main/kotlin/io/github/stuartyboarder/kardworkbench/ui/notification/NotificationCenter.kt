@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,7 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import io.github.stuartyboarder.kardworkbench.ui.AppTheme
 import io.github.stuartyboarder.kardworkbench.ui.KardReaderIntent
 import io.github.stuartyboarder.kardworkbench.ui.MessageSeverity
 import io.github.stuartyboarder.kardworkbench.ui.UserMessage
@@ -97,10 +95,6 @@ private fun notificationCard(
     val accent = message.severity.color
     Card(
         modifier = Modifier.fillMaxWidth().testTag("notification-${message.id.name}"),
-//        shape = RoundedCornerShape(14.dp),
-//        backgroundColor = AppTheme.colors.surface,
-//        border = BorderStroke(1.dp, accent.copy(alpha = 0.45f)),
-//        elevation = 12.dp,
     ) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.Top) {
             sectionBadge(message.severity.badge, accent)
@@ -108,18 +102,16 @@ private fun notificationCard(
             Column(Modifier.weight(1f)) {
                 Text(
                     message.severity.title,
-//                    style = MaterialTheme.typography.subtitle1,
                     color = accent,
                 )
                 Spacer(Modifier.height(4.dp))
-                Text(message.message, style = MaterialTheme.typography.bodyMedium, color = AppTheme.colors.text)
+                Text(message.message, style = MaterialTheme.typography.bodyMedium)
             }
             Spacer(Modifier.width(8.dp))
             TextButton(
                 onClick = { send(KardReaderIntent.DismissMessage(index)) },
                 modifier = Modifier.testTag("notification-dismiss-${message.id.name}"),
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                colors = ButtonDefaults.textButtonColors(contentColor = AppTheme.colors.muted),
             ) {
                 Text("DISMISS", style = MaterialTheme.typography.bodyMedium)
             }

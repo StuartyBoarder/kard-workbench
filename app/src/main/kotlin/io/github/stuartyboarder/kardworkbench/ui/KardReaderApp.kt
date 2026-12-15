@@ -53,9 +53,8 @@ fun FrameWindowScope.kardReaderApp() {
         }
     }
 
-    // TODO this might be too much for smaller screens!
     LaunchedEffect(window) {
-        window.minimumSize = Dimension(1280, 740)
+        window.minimumSize = Dimension(1180, 740)
     }
 
     LaunchedEffect(viewModel) { viewModel.onIntent(KardReaderIntent.RefreshReaders) }
@@ -69,7 +68,6 @@ fun FrameWindowScope.kardReaderApp() {
 
     MaterialTheme(
         colorScheme = appMaterial3Colors(palette),
-        typography = appTypography(palette),
     ) {
         CompositionLocalProvider(
             LocalAppColors provides palette,

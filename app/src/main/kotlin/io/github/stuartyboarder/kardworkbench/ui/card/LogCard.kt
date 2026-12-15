@@ -115,5 +115,5 @@ private fun logLineColor(line: String): Color =
         line.contains(
             "APDU",
         ) || line.contains("ATR") -> MaterialTheme.colorScheme.primary
-        else -> AppTheme.colors.muted
+        else -> Color.Unspecified
     }

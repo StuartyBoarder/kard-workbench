@@ -120,12 +120,11 @@ private fun KardReaderUiState.reduceQuickField(
     value: String,
 ): KardReaderUiState =
     when (field) {
-        QuickFieldId.FID_SELECT -> copy(selectFileState = selectFileState.copy(fid = value))
-        QuickFieldId.P1P2 -> copy(readBinaryState = readBinaryState.copy(p1p2 = value))
-        QuickFieldId.QUICK_LE -> copy(readBinaryState = readBinaryState.copy(le = value))
-        QuickFieldId.RECORD -> copy(readRecordState = readRecordState.copy(record = value))
-        QuickFieldId.SFI -> copy(readRecordState = readRecordState.copy(sfi = value))
-        QuickFieldId.BINARY_FILE_ID -> copy(readFileState = readFileState.copy(binaryFileId = value))
-        QuickFieldId.RECORD_FILE_ID -> copy(readFileState = readFileState.copy(recordFileId = value))
-        QuickFieldId.RECORD_FILE_SFI -> copy(readFileState = readFileState.copy(recordFileSfi = value))
+        QuickFieldId.SELECT_FID -> copy(selectFileState = selectFileState.copy(fid = value))
+        QuickFieldId.BINARY_P1P2 -> copy(readBinaryState = readBinaryState.copy(p1p2 = value))
+        QuickFieldId.BINARY_LE -> copy(readBinaryState = readBinaryState.copy(le = value))
+        QuickFieldId.RECORD_NUM -> copy(readRecordState = readRecordState.copy(record = value))
+        QuickFieldId.RECORD_SFI -> copy(readRecordState = readRecordState.copy(sfi = value))
+        QuickFieldId.READ_FILE_FID -> copy(readFileState = readFileState.copy(fileId = value))
+        QuickFieldId.READ_FILE_SFI -> copy(readFileState = readFileState.copy(sfi = value))
     }

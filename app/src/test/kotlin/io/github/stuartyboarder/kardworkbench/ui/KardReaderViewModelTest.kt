@@ -242,14 +242,14 @@ class KardReaderViewModelTest {
     fun `quick field intents update state`() {
         val model = viewModel()
 
-        model.onIntent(KardReaderIntent.SetQuickField(QuickFieldId.FID_SELECT, "2F00"))
-        model.onIntent(KardReaderIntent.SetQuickField(QuickFieldId.P1P2, "0102"))
-        model.onIntent(KardReaderIntent.SetQuickField(QuickFieldId.QUICK_LE, "04"))
-        model.onIntent(KardReaderIntent.SetQuickField(QuickFieldId.RECORD, "2"))
-        model.onIntent(KardReaderIntent.SetQuickField(QuickFieldId.SFI, "1"))
+        model.onIntent(KardReaderIntent.SetQuickField(QuickFieldId.SELECT_FID, "2F00"))
+        model.onIntent(KardReaderIntent.SetQuickField(QuickFieldId.BINARY_P1P2, "0102"))
+        model.onIntent(KardReaderIntent.SetQuickField(QuickFieldId.BINARY_LE, "04"))
+        model.onIntent(KardReaderIntent.SetQuickField(QuickFieldId.RECORD_NUM, "2"))
+        model.onIntent(KardReaderIntent.SetQuickField(QuickFieldId.RECORD_SFI, "1"))
         model.onIntent(KardReaderIntent.SetQuickField(QuickFieldId.BINARY_FILE_ID, "2F01"))
-        model.onIntent(KardReaderIntent.SetQuickField(QuickFieldId.RECORD_FILE_ID, "2F02"))
-        model.onIntent(KardReaderIntent.SetQuickField(QuickFieldId.RECORD_FILE_SFI, "3"))
+        model.onIntent(KardReaderIntent.SetQuickField(QuickFieldId.READ_FILE_FID, "2F02"))
+        model.onIntent(KardReaderIntent.SetQuickField(QuickFieldId.READ_FILE_SFI, "3"))
 
         val state = model.uiState.value
 
@@ -260,8 +260,8 @@ class KardReaderViewModelTest {
             state.readRecordState.record shouldBe "2"
             state.readRecordState.sfi shouldBe "1"
             state.readFileState.binaryFileId shouldBe "2F01"
-            state.readFileState.recordFileId shouldBe "2F02"
-            state.readFileState.recordFileSfi shouldBe "3"
+            state.readFileState.fileId shouldBe "2F02"
+            state.readFileState.sfi shouldBe "3"
         }
     }
 
@@ -366,7 +366,7 @@ class KardReaderViewModelTest {
         val script = scriptFile()
         try {
             model.onIntent(KardReaderIntent.SetApduField(ApduField.CLA, "00"))
-            model.onIntent(KardReaderIntent.SetQuickField(QuickFieldId.FID_SELECT, "2F00"))
+            model.onIntent(KardReaderIntent.SetQuickField(QuickFieldId.SELECT_FID, "2F00"))
             model.onIntent(KardReaderIntent.SetLogSetting(LogItem.ATR, false))
             model.onIntent(KardReaderIntent.LoadScript(script.absolutePath))
             log.log { line("kept") }
@@ -523,7 +523,7 @@ class KardReaderViewModelTest {
     @Test
     fun `select file intent resets the record number through the reducer`() {
         val model = viewModel()
-        model.onIntent(KardReaderIntent.SetQuickField(QuickFieldId.RECORD, "8"))
+        model.onIntent(KardReaderIntent.SetQuickField(QuickFieldId.RECORD_NUM, "8"))
 
         model.onIntent(KardReaderIntent.SelectFile)
 
@@ -533,7 +533,7 @@ class KardReaderViewModelTest {
     @Test
     fun `read record intent increments the record number through the reducer`() {
         val model = viewModel()
-        model.onIntent(KardReaderIntent.SetQuickField(QuickFieldId.RECORD, "2"))
+        model.onIntent(KardReaderIntent.SetQuickField(QuickFieldId.RECORD_NUM, "2"))
 
         model.onIntent(KardReaderIntent.ReadRecord)
 

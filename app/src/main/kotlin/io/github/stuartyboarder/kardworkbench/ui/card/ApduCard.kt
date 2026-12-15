@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -79,7 +78,7 @@ internal fun apduCard(
                 .filter { it.isNotEmpty() }
                 .joinToString(" ")
                 .ifBlank { "Awaiting command…" }
-        detailRow("PREVIEW", preview, MaterialTheme.colorScheme.primary)
+        detailRow("PREVIEW", preview)
         Spacer(Modifier.height(8.dp))
         primaryButton("SEND APDU", enabled) { send(KardReaderIntent.SendApdu) }
     }

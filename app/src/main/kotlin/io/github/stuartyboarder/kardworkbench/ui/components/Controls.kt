@@ -39,26 +39,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import io.github.stuartyboarder.kardworkbench.ui.AppTheme
 import io.github.stuartyboarder.kardworkbench.ui.monoStyle
-
-// TODO remove?
-@Composable
-internal fun cardSurface(
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
-) {
-    Card(
-        modifier = modifier,
-//        shape = RoundedCornerShape(16.dp),
-//        backgroundColor = AppTheme.colors.surface,
-//        contentColor = AppTheme.colors.text,
-//        border = BorderStroke(1.dp, AppTheme.colors.border),
-//        elevation = 6.dp,
-    ) {
-        content()
-    }
-}
 
 @Composable
 internal fun sectionCard(
@@ -70,24 +51,15 @@ internal fun sectionCard(
 ) {
     Card(modifier.fillMaxWidth()) {
         Column(Modifier.padding(10.dp)) {
-            cardHeader(badge, title, action)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                sectionBadge(badge)
+                Spacer(Modifier.width(10.dp))
+                Text(title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                action?.invoke()
+            }
             Spacer(Modifier.height(10.dp))
             content()
         }
-    }
-}
-
-@Composable
-internal fun cardHeader(
-    badge: String,
-    title: String,
-    action: @Composable (() -> Unit)?,
-) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        sectionBadge(badge)
-        Spacer(Modifier.width(10.dp))
-        Text(title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-        action?.invoke()
     }
 }
 
@@ -147,6 +119,7 @@ internal fun outlineButton(
     }
 }
 
+// TODO clean this up
 @Composable
 internal fun codeField(
     label: String,
@@ -166,7 +139,7 @@ internal fun codeField(
             Text(
                 label,
                 style = MaterialTheme.typography.labelMedium,
-                color = if (focused) MaterialTheme.colorScheme.primary else AppTheme.colors.muted,
+                color = if (focused) MaterialTheme.colorScheme.primary else Color.Unspecified,
             )
             Spacer(Modifier.height(4.dp))
         }
@@ -176,7 +149,7 @@ internal fun codeField(
                 .height(height)
                 .clip(shape)
                 .background(MaterialTheme.colorScheme.surface)
-                .border(1.dp, if (focused) MaterialTheme.colorScheme.primary else AppTheme.colors.border, shape)
+                .border(1.dp, if (focused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, shape)
                 .padding(horizontal = if (singleLine) 8.dp else 10.dp, vertical = if (singleLine) 0.dp else 10.dp),
             contentAlignment = if (singleLine) Alignment.CenterStart else Alignment.TopStart,
         ) {
@@ -187,12 +160,12 @@ internal fun codeField(
                     (if (singleLine) Modifier.fillMaxWidth() else Modifier.fillMaxSize())
                         .onFocusChanged { focused = it.isFocused },
                 singleLine = singleLine,
-                textStyle = monoStyle(fontSize, AppTheme.colors.text),
+                textStyle = monoStyle(fontSize),
                 cursorBrush = SolidColor(MaterialTheme.colorScheme.secondary),
                 maxLines = maxLines,
             )
             if (value.isEmpty() && placeholder.isNotEmpty()) {
-                Text(placeholder, style = monoStyle(fontSize, AppTheme.colors.muted))
+                Text(placeholder, style = monoStyle(fontSize))
             }
         }
     }
@@ -226,7 +199,6 @@ internal fun dropdownMenu(
 internal fun detailRow(
     label: String,
     value: String,
-    valueColor: Color,
     wrapValue: Boolean = false,
 ) {
     Row(
@@ -238,12 +210,12 @@ internal fun detailRow(
             .padding(10.dp),
         verticalAlignment = if (wrapValue) Alignment.Top else Alignment.CenterVertically,
     ) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.width(8.dp))
         Text(
             value,
             modifier = if (wrapValue) Modifier.weight(1f) else Modifier.Companion,
-            style = monoStyle(11, valueColor),
+            style = MaterialTheme.typography.bodySmall,
             maxLines = if (wrapValue) Int.MAX_VALUE else 1,
             overflow = if (wrapValue) TextOverflow.Clip else TextOverflow.Ellipsis,
         )

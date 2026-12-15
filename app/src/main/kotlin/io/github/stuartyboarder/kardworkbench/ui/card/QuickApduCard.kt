@@ -51,7 +51,7 @@ internal fun quickApduCard(
                             QuickField(
                                 "FID",
                                 selectFileState.fid,
-                            ) { send(KardReaderIntent.SetQuickField(QuickFieldId.FID_SELECT, it)) },
+                            ) { send(KardReaderIntent.SetQuickField(QuickFieldId.SELECT_FID, it)) },
                         ),
                     actionLabel = "Select",
                     enabled = enabled,
@@ -65,11 +65,11 @@ internal fun quickApduCard(
                             QuickField(
                                 "P1P2",
                                 readBinaryState.p1p2,
-                            ) { send(KardReaderIntent.SetQuickField(QuickFieldId.P1P2, it)) },
+                            ) { send(KardReaderIntent.SetQuickField(QuickFieldId.BINARY_P1P2, it)) },
                             QuickField(
                                 "LE",
                                 readBinaryState.le,
-                            ) { send(KardReaderIntent.SetQuickField(QuickFieldId.QUICK_LE, it)) },
+                            ) { send(KardReaderIntent.SetQuickField(QuickFieldId.BINARY_LE, it)) },
                         ),
                     actionLabel = "Read",
                     enabled = enabled,
@@ -87,13 +87,13 @@ internal fun quickApduCard(
                             QuickField("RECORD", readRecordState.record) {
                                 send(
                                     KardReaderIntent.SetQuickField(
-                                        QuickFieldId.RECORD,
+                                        QuickFieldId.RECORD_NUM,
                                         it,
                                     ),
                                 )
                             },
                             QuickField("SFI", readRecordState.sfi) {
-                                send(KardReaderIntent.SetQuickField(QuickFieldId.SFI, it))
+                                send(KardReaderIntent.SetQuickField(QuickFieldId.RECORD_SFI, it))
                             },
                         ),
                     actionLabel = "Read",
@@ -107,12 +107,12 @@ internal fun quickApduCard(
                         listOf(
                             QuickField(
                                 "FID",
-                                readFileState.recordFileId,
-                            ) { send(KardReaderIntent.SetQuickField(QuickFieldId.RECORD_FILE_ID, it)) },
+                                readFileState.fileId,
+                            ) { send(KardReaderIntent.SetQuickField(QuickFieldId.READ_FILE_FID, it)) },
                             QuickField(
                                 "SFI",
-                                readFileState.recordFileSfi,
-                            ) { send(KardReaderIntent.SetQuickField(QuickFieldId.RECORD_FILE_SFI, it)) },
+                                readFileState.sfi,
+                            ) { send(KardReaderIntent.SetQuickField(QuickFieldId.READ_FILE_SFI, it)) },
                         ),
                     actionLabel = "READ",
                     enabled = enabled,

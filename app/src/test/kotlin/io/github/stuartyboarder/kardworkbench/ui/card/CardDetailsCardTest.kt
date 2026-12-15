@@ -12,7 +12,6 @@ import io.github.stuartyboarder.kardworkbench.emv.api.EmvApplicationSummary
 import io.github.stuartyboarder.kardworkbench.emv.api.EmvCardSummary
 import io.github.stuartyboarder.kardworkbench.emv.api.ReadEmvCardResult
 import io.github.stuartyboarder.kardworkbench.ui.successfulItsoRead
-import io.kotest.matchers.shouldBe
 import kotlinx.datetime.LocalDate
 import org.junit.jupiter.api.Test
 

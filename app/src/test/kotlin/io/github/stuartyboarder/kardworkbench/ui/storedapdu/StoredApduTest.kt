@@ -13,6 +13,7 @@ import java.util.stream.Stream
 class StoredApduTest {
     @Test
     fun `loads stored apdus from a json file`() {
+        // given
         val file = Files.createTempFile("kardreader-apdus", ".json").toFile()
         file.writeText(
             """
@@ -28,23 +29,29 @@ class StoredApduTest {
             ]
             """.trimIndent(),
         )
-        try {
-            file.readStoredApduList() shouldBe
-                ReadStoredApduListResult.Success(
-                    listOf(
-                        StoredApdu(
-                            name = "A",
-                            cla = "00",
-                            ins = "A4",
-                            p1 = "00",
-                            p2 = "00",
-                            data = "3F00",
-                        ),
+
+        // when
+        val result =
+            try {
+                file.readStoredApduList()
+            } finally {
+                file.delete()
+            }
+
+        // then
+        result shouldBe
+            ReadStoredApduListResult.Success(
+                listOf(
+                    StoredApdu(
+                        name = "A",
+                        cla = "00",
+                        ins = "A4",
+                        p1 = "00",
+                        p2 = "00",
+                        data = "3F00",
                     ),
-                )
-        } finally {
-            file.delete()
-        }
+                ),
+            )
     }
 
     @Test
@@ -97,7 +104,8 @@ class StoredApduTest {
     }
 
     @Test
-    fun `lc and le fields are preserved when present`() {
+    fun `preserves lc and le fields when present`() {
+        // given
         val file = Files.createTempFile("kardreader-apdus", ".json").toFile()
         file.writeText(
             """
@@ -115,25 +123,31 @@ class StoredApduTest {
             ]
             """.trimIndent(),
         )
-        try {
-            file.readStoredApduList() shouldBe
-                ReadStoredApduListResult.Success(
-                    listOf(
-                        StoredApdu(
-                            name = "VERIFY",
-                            cla = "90",
-                            ins = "18",
-                            p1 = "00",
-                            p2 = "00",
-                            lc = "10",
-                            data = "4954534F",
-                            le = "00",
-                        ),
+
+        // when
+        val result =
+            try {
+                file.readStoredApduList()
+            } finally {
+                file.delete()
+            }
+
+        // then
+        result shouldBe
+            ReadStoredApduListResult.Success(
+                listOf(
+                    StoredApdu(
+                        name = "VERIFY",
+                        cla = "90",
+                        ins = "18",
+                        p1 = "00",
+                        p2 = "00",
+                        lc = "10",
+                        data = "4954534F",
+                        le = "00",
                     ),
-                )
-        } finally {
-            file.delete()
-        }
+                ),
+            )
     }
 
     private fun ReadStoredApduListResult.shouldBeFailure() {

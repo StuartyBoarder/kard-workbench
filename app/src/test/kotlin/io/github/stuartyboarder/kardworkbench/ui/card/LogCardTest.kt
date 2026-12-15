@@ -14,11 +14,12 @@ import org.junit.jupiter.api.Test
 class LogCardTest {
     @OptIn(ExperimentalTestApi::class)
     @Test
-    fun `shows empty state and filters log lines`() =
+    fun `shows log lines`() =
         runComposeUiTest {
             // given
             val messages = listOf("APDU: 00 A4", "WARN: something odd")
 
+            // when
             setContent {
                 MaterialTheme {
                     logCard(logMessages = messages, send = {})
@@ -28,12 +29,26 @@ class LogCardTest {
             // then
             onNodeWithText("APDU: 00 A4").assertIsDisplayed()
             onNodeWithText("WARN: something odd").assertIsDisplayed()
+        }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun `filters log lines by the filter text`() =
+        runComposeUiTest {
+            // given
+            val messages = listOf("APDU: 00 A4", "WARN: something odd")
+            setContent {
+                MaterialTheme {
+                    logCard(logMessages = messages, send = {})
+                }
+            }
 
             // when
             onNodeWithText("").performTextInput("warn")
 
             // then
             onNodeWithText("WARN: something odd").assertIsDisplayed()
+            onNodeWithText("APDU: 00 A4").assertDoesNotExist()
         }
 
     @OptIn(ExperimentalTestApi::class)

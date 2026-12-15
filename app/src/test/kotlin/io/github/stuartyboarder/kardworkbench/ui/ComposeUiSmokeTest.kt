@@ -7,16 +7,16 @@ import org.junit.jupiter.api.Test
 
 class ComposeUiSmokeTest {
     @Test
-    fun `view model exposes a state stream and an intent entry point`() {
+    fun `creates a view model with an initial ui state`() {
+        // when
         val model =
             KardReaderViewModel(
                 storedApduResult = ReadStoredApduListResult.Success(emptyList()),
                 dispatcher = Dispatchers.Unconfined,
             )
 
-        model.uiState shouldNotBe null
+        // then
         model.uiState.value shouldNotBe null
-        model::onIntent shouldNotBe null
 
         model.close()
     }

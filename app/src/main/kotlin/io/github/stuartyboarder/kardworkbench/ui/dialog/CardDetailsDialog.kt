@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -204,18 +205,6 @@ private val acronyms =
         "ptyp",
     )
 
-internal fun prettyLabel(label: String): String =
-    label
-        .replace(Regex("(?<=[a-z0-9])(?=[A-Z])"), " ")
-        .split(" ")
-        .joinToString(" ") { word ->
-            if (word.lowercase() in acronyms) {
-                word.uppercase()
-            } else {
-                word.replaceFirstChar { it.uppercase() }
-            }
-        }
-
 @Composable
 internal fun treeView(
     node: TreeNode,
@@ -224,35 +213,34 @@ internal fun treeView(
     path: String = node.label,
     depth: Int = 0,
 ) {
-    val hasChildren = node.children.isNotEmpty()
     val isExpanded = path in expanded
 
     Column {
         Row(
             Modifier
                 .fillMaxWidth()
-                .clickable(enabled = hasChildren) { onToggle(path) }
+                .clickable(enabled = node.hasChildren) { onToggle(path) }
                 .padding(start = 16.dp * depth, top = 3.dp, bottom = 3.dp),
         ) {
             Box(Modifier.width(20.dp).alignByBaseline()) {
-                if (hasChildren) {
+                if (node.hasChildren) {
                     Text(if (isExpanded) "▾" else "▸", color = MaterialTheme.colorScheme.primary)
                 }
             }
             Text(
-                prettyLabel(node.label),
+                node.prettyLabel,
                 modifier =
                     Modifier
                         .width((300.dp - 16.dp * depth).coerceAtLeast(160.dp))
                         .padding(end = 12.dp),
-                style = if (hasChildren) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall,
+                style = node.style,
             )
             node.value?.let {
                 Text(
                     it,
                     modifier = Modifier.weight(1f),
-                    style = if (hasChildren) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall,
-                    color = if(node.expired) AppTheme.colors.error else Color.Unspecified,
+                    style = node.style,
+                    color = if (node.expired) AppTheme.colors.error else Color.Unspecified,
                 )
             }
         }
@@ -263,6 +251,26 @@ internal fun treeView(
         }
     }
 }
+
+private val TreeNode.hasChildren: Boolean
+    get() = children.isNotEmpty()
+
+private val TreeNode.style: TextStyle
+    @Composable
+    get() = if (hasChildren) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall
+
+private val TreeNode.prettyLabel: String
+    get() =
+        label
+            .replace(Regex("(?<=[a-z0-9])(?=[A-Z])"), " ")
+            .split(" ")
+            .joinToString(" ") { word ->
+                if (word.lowercase() in acronyms) {
+                    word.uppercase()
+                } else {
+                    word.replaceFirstChar { it.uppercase() }
+                }
+            }
 
 internal fun String.isPastDate(): Boolean {
     val today = Clock.System.todayIn(TimeZone.currentSystemDefault())

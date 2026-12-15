@@ -17,10 +17,11 @@ internal class ItsoFvcLabelsTest {
         "0C, Unsupported FVC",
         "FF, Unsupported FVC",
     )
-    fun `shows the supported media name for each FVC`(
+    fun `shows the supported media name for each fvc`(
         fvc: String,
         expected: String,
     ) {
+        // expect
         fvc.itsoFvcLabel() shouldBe expected
     }
 }

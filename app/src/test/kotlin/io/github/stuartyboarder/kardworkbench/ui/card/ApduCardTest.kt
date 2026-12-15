@@ -72,7 +72,6 @@ class ApduCardTest {
             // then
             intents.first() shouldBe KardReaderIntent.SetApduField(ApduField.CLA, "80")
             intents.last() shouldBe KardReaderIntent.SendApdu
-            intents.last() shouldBe KardReaderIntent.SendApdu
         }
 
     @OptIn(ExperimentalTestApi::class)

@@ -33,7 +33,7 @@ internal class ItsoTypeLabelsTest {
         "31, Unknown type",
         "32, Unknown type",
     )
-    fun `shows a short name for each ITSO type`(
+    fun `shows a short name for each itso type`(
         type: Int,
         expected: String,
     ) {

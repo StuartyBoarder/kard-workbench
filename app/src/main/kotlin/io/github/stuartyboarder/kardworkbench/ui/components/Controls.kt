@@ -146,20 +146,23 @@ internal fun codeField(
         BasicTextField(
             value = value,
             onValueChange = onValueChange,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(height)
-                .onFocusChanged { focused = it.isFocused },
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .height(height)
+                    .onFocusChanged { focused = it.isFocused },
             enabled = enabled,
             singleLine = singleLine,
             maxLines = maxLines,
-            textStyle = monoStyle(
-                color = if (enabled) {
-                    MaterialTheme.colorScheme.onSurface
-                } else {
-                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-                },
-            ),
+            textStyle =
+                monoStyle(
+                    color =
+                        if (enabled) {
+                            MaterialTheme.colorScheme.onSurface
+                        } else {
+                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                        },
+                ),
             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
             decorationBox = { innerTextField ->
                 Box(
@@ -169,10 +172,14 @@ internal fun codeField(
                         .background(MaterialTheme.colorScheme.surfaceContainerLowest)
                         .border(
                             width = if (focused) 1.5.dp else 1.dp,
-                            color = if (focused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                            color =
+                                if (focused) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.outlineVariant
+                                },
                             shape = shape,
-                        )
-                        .padding(
+                        ).padding(
                             horizontal = if (singleLine) 8.dp else 10.dp,
                             vertical = if (singleLine) 0.dp else 10.dp,
                         ),

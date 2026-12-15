@@ -96,8 +96,8 @@ internal data class APDU(
             return fromComponents(
                 cla = 0x00,
                 ins = 0xB2,
-                p1 = record and 0xFF,
-                p2 = ((sfi shl 3) or 4) and 0xFF,
+                p1 = record,
+                p2 = (sfi shl 3) or 4,
                 le = 0x00,
             )
         }

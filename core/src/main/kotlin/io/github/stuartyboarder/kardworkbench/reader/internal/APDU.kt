@@ -42,8 +42,9 @@ internal data class APDU(
             p2: Int,
             data: ByteString? = null,
             le: Int? = null,
-        ): APDU =
-            APDU(
+        ): APDU {
+            data?.size?.let { require(it < 256) { "data must be at most 255 bytes but was $it" } }
+            return APDU(
                 cla.requireByte("cla"),
                 ins.requireByte("ins"),
                 p1.requireByte("p1"),
@@ -51,6 +52,7 @@ internal data class APDU(
                 data,
                 le?.requireByte("le"),
             )
+        }
 
         fun fromHex(
             cla: String,
@@ -74,26 +76,31 @@ internal data class APDU(
         fun buildReadBinaryCommand(
             offset: Int,
             length: Int,
-        ): APDU =
-            fromComponents(
+        ): APDU {
+            require(offset in 0..0xFFFF) { "offset must be in 0...0xFFFF" }
+            return fromComponents(
                 cla = 0x00,
                 ins = 0xB0,
                 p1 = offset ushr 8,
                 p2 = offset and 0xFF,
                 le = length,
             )
+        }
 
         fun buildReadRecordCommand(
             record: Int,
             sfi: Int,
-        ): APDU =
-            fromComponents(
+        ): APDU {
+            require(record in 1..255) { "Record $record must be in 1..255" }
+            require(sfi in 0..31) { "SFI $sfi must be in 0..31" }
+            return fromComponents(
                 cla = 0x00,
                 ins = 0xB2,
-                p1 = record and 0xFF,
-                p2 = ((sfi shl 3) or 4) and 0xFF,
+                p1 = record,
+                p2 = (sfi shl 3) or 4,
                 le = 0x00,
             )
+        }
 
         private fun Int.requireByte(field: String): UByte {
             require(this in 0..0xFF) { "$field must be in 0..255 but was $this" }

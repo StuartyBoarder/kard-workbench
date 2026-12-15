@@ -94,6 +94,12 @@ internal object UserMessages {
                     message = "Failed to load script file $filename, ${this.error}",
                 )
             }
+            is LoadScriptResult.InvalidScript -> {
+                MessageContent(
+                    severity = MessageSeverity.ERROR,
+                    message = "Script file $filename is not a valid script, $error",
+                )
+            }
         }
 
     fun CardConnectionResult.messageContent(readerName: String): MessageContent =

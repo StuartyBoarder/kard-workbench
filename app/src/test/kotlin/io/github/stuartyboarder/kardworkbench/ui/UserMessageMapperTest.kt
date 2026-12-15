@@ -9,6 +9,7 @@ import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadRecordsResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.SelectResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.SendApduResult
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
+import io.github.stuartyboarder.kardworkbench.script.api.LoadScriptResult
 import io.github.stuartyboarder.kardworkbench.script.api.ScriptRunResult
 import io.github.stuartyboarder.kardworkbench.script.api.ScriptStepOutcome
 import io.github.stuartyboarder.kardworkbench.script.api.ScriptStepResult
@@ -16,6 +17,7 @@ import io.github.stuartyboarder.kardworkbench.ui.UserMessages.genericFailure
 import io.github.stuartyboarder.kardworkbench.ui.UserMessages.messageContent
 import io.github.stuartyboarder.kardworkbench.ui.storedapdu.ReadStoredApduListResult
 import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
@@ -201,6 +203,23 @@ class UserMessageMapperTest {
             message.message shouldContain "load the script"
             message.message shouldContain "live log"
             message.message shouldNotContain "Action failed"
+        }
+    }
+
+    @Test
+    fun `maps an invalid script load failure to an error`() {
+        // given
+        val error = LoadScriptResult.InvalidScript("It's a bad script")
+
+        // when
+        val result = error.messageContent("dummy.json")
+
+        // then
+        result.shouldNotBeNull()
+        assertSoftly(result) {
+            severity shouldBe MessageSeverity.ERROR
+            message shouldContain "It's a bad script"
+            message shouldContain "dummy.json"
         }
     }
 }

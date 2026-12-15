@@ -13,6 +13,7 @@ import io.github.stuartyboarder.kardworkbench.script.internal.ScriptStep
 import io.github.stuartyboarder.kardworkbench.script.internal.displayString
 import io.kotest.assertions.assertSoftly
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeTypeOf
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -363,7 +364,12 @@ class ScriptOperationsTest {
             val result = operations.loadScript(file.toString())
 
             // then
-            result shouldBe LoadScriptResult.Failure("A readRecords step must specify exactly one of fid or sfi")
+            assertSoftly {
+                result.shouldBeTypeOf<LoadScriptResult.InvalidScript>()
+                result.error shouldBe "A readRecords step must specify exactly one of fid or sfi"
+                operations.currentLine shouldBe ""
+                operations.stepScript() shouldBe ScriptRunResult.Success(emptyList())
+            }
         } finally {
             Files.deleteIfExists(file)
         }
@@ -381,7 +387,48 @@ class ScriptOperationsTest {
             val result = operations.loadScript(file.toString())
 
             // then
-            result shouldBe LoadScriptResult.Failure("An apdu step's cla must be one hex byte, got '0G'")
+            assertSoftly {
+                result.shouldBeTypeOf<LoadScriptResult.InvalidScript>()
+                result.error shouldBe "An apdu step's cla must be one hex byte, got '0G'"
+                operations.currentLine shouldBe ""
+                operations.stepScript() shouldBe ScriptRunResult.Success(emptyList())
+            }
+        } finally {
+            Files.deleteIfExists(file)
+        }
+    }
+
+    @Test
+    fun `fails when the script file does not exist`() {
+        // given
+        val operations = operations(ReaderManagerFake())
+
+        // when
+        val result = operations.loadScript("file-that-does-not-exist.json")
+
+        // then
+        assertSoftly {
+            result.shouldBeTypeOf<LoadScriptResult.InvalidScript>()
+            result.error shouldContain "No such file or directory"
+        }
+    }
+
+    @Test
+    fun `fails when the script file is not valid json`() {
+        val file = Files.createTempFile("kardreader-script", ".json")
+        try {
+            // given
+            Files.write(file, "this is not json".toByteArray(StandardCharsets.UTF_8))
+            val operations = operations(ReaderManagerFake())
+
+            // when
+            val result = operations.loadScript(file.toString())
+
+            // then
+            assertSoftly {
+                result.shouldBeTypeOf<LoadScriptResult.InvalidScript>()
+                result.error shouldContain "Unexpected JSON token"
+            }
         } finally {
             Files.deleteIfExists(file)
         }

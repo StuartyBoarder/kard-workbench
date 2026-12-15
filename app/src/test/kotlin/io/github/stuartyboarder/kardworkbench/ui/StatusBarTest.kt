@@ -32,7 +32,7 @@ class StatusBarTest {
 
     @OptIn(ExperimentalTestApi::class)
     @Test
-    fun `shows severity badges and dismisses all`() =
+    fun `selects a severity and dismisses all messages`() =
         runComposeUiTest {
             // given
             val selected = mutableListOf<MessageSeverity>()
@@ -56,9 +56,11 @@ class StatusBarTest {
 
             // when
             onNodeWithText("WORKING").assertExists()
+            onNodeWithText("W").performClick()
             onNodeWithText("Dismiss All").performClick()
 
             // then
+            selected shouldBe listOf(MessageSeverity.WARNING)
             dismissed shouldBe 1
         }
 }

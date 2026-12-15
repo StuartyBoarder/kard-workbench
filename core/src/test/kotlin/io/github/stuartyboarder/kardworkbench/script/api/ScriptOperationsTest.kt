@@ -408,7 +408,7 @@ class ScriptOperationsTest {
 
         // then
         assertSoftly {
-            result.shouldBeTypeOf<LoadScriptResult.InvalidScript>()
+            result.shouldBeTypeOf<LoadScriptResult.Failure>()
             result.error shouldContain "No such file or directory"
         }
     }

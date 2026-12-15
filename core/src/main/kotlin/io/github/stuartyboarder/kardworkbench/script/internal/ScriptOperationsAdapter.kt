@@ -44,7 +44,7 @@ internal class ScriptOperationsAdapter(
         } catch (e: IllegalArgumentException) {
             LoadScriptResult.InvalidScript(e.message.orEmpty())
         } catch (e: FileNotFoundException) {
-            LoadScriptResult.InvalidScript(e.message.orEmpty())
+            LoadScriptResult.Failure(e.message.orEmpty())
         }
 
     private val hexByte = Regex("[0-9A-Fa-f]{2}")

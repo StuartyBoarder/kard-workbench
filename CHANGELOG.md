@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.6.1](https://github.com/StuartyBoarder/kard-workbench/compare/v1.6.0...v1.6.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **log:** make log settings thread safe ([#149](https://github.com/StuartyBoarder/kard-workbench/issues/149)) ([5542785](https://github.com/StuartyBoarder/kard-workbench/commit/55427858b6347218b81852e27287d6d832f98516))
+* **log:** stop logging at DEBUG level in release ([#146](https://github.com/StuartyBoarder/kard-workbench/issues/146)) ([e101519](https://github.com/StuartyBoarder/kard-workbench/commit/e1015197908e89c0d72350d8d33008826603f63c))
+* **reader:** improve APDU construction validation ([#148](https://github.com/StuartyBoarder/kard-workbench/issues/148)) ([0b76c9c](https://github.com/StuartyBoarder/kard-workbench/commit/0b76c9c4733d41d1b084f87ad1c4780a74d4c818))
+* **script:** improve failed script load handling ([#145](https://github.com/StuartyBoarder/kard-workbench/issues/145)) ([d68b699](https://github.com/StuartyBoarder/kard-workbench/commit/d68b6992564c8366a6a7a004483a557574f2ef64))
+
 ## [1.6.0](https://github.com/StuartyBoarder/kard-workbench/compare/v1.5.0...v1.6.0) (2026-12-15)
 
 

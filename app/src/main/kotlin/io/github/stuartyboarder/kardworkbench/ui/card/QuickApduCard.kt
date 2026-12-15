@@ -1,19 +1,17 @@
 package io.github.stuartyboarder.kardworkbench.ui.card
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import io.github.stuartyboarder.kardworkbench.ui.KardReaderIntent
 import io.github.stuartyboarder.kardworkbench.ui.QuickFieldId
@@ -43,9 +41,11 @@ internal fun quickApduCard(
 ) {
     sectionCard("Quick APDUs", "Q", modifier = modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
                 quickTile(
-                    title = "SELECT FILE",
+                    title = "Select File",
                     fields =
                         listOf(
                             QuickField(
@@ -53,13 +53,13 @@ internal fun quickApduCard(
                                 selectFileState.fid,
                             ) { send(KardReaderIntent.SetQuickField(QuickFieldId.FID_SELECT, it)) },
                         ),
-                    actionLabel = "SELECT",
+                    actionLabel = "Select",
                     enabled = enabled,
                     onClick = { send(KardReaderIntent.SelectFile) },
                     modifier = Modifier.weight(1f),
                 )
                 quickTile(
-                    title = "READ BINARY",
+                    title = "Read Binary",
                     fields =
                         listOf(
                             QuickField(
@@ -71,15 +71,17 @@ internal fun quickApduCard(
                                 readBinaryState.le,
                             ) { send(KardReaderIntent.SetQuickField(QuickFieldId.QUICK_LE, it)) },
                         ),
-                    actionLabel = "READ",
+                    actionLabel = "Read",
                     enabled = enabled,
                     onClick = { send(KardReaderIntent.ReadBinary) },
                     modifier = Modifier.weight(1f),
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
                 quickTile(
-                    title = "READ RECORD",
+                    title = "Read Record",
                     fields =
                         listOf(
                             QuickField("RECORD", readRecordState.record) {
@@ -94,12 +96,33 @@ internal fun quickApduCard(
                                 send(KardReaderIntent.SetQuickField(QuickFieldId.SFI, it))
                             },
                         ),
-                    actionLabel = "READ",
+                    actionLabel = "Read",
                     enabled = enabled,
                     onClick = { send(KardReaderIntent.ReadRecord) },
                     modifier = Modifier.weight(1f),
                 )
-                fileReaderTile(readFileState, enabled, send, Modifier.weight(1f))
+                quickTile(
+                    title = "Read File",
+                    fields =
+                        listOf(
+                            QuickField(
+                                "FID",
+                                readFileState.recordFileId,
+                            ) { send(KardReaderIntent.SetQuickField(QuickFieldId.RECORD_FILE_ID, it)) },
+                            QuickField(
+                                "SFI",
+                                readFileState.recordFileSfi,
+                            ) { send(KardReaderIntent.SetQuickField(QuickFieldId.RECORD_FILE_SFI, it)) },
+                        ),
+                    actionLabel = "READ",
+                    enabled = enabled,
+                    onClick = { },
+                    modifier = Modifier.weight(1f),
+                    buttons = {
+                        outlineButton("Binary", enabled) { send(KardReaderIntent.ReadBinaryFile) }
+                        outlineButton("Record", enabled) { send(KardReaderIntent.ReadRecordFile) }
+                    },
+                )
             }
         }
     }
@@ -112,79 +135,30 @@ private fun quickTile(
     actionLabel: String,
     enabled: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier.Companion,
-) {
-    Column(
-        modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surface)
-            .padding(10.dp),
-    ) {
-        Text(
-            title,
-            style = MaterialTheme.typography.titleSmall,
-        )
-        Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            fields.forEach { (val label, val value, val onChange) ->
-                codeField(label, value, onChange, Modifier.weight(1f))
-            }
-        }
-        Spacer(Modifier.height(8.dp))
+    modifier: Modifier = Modifier,
+    buttons: @Composable RowScope.() -> Unit = {
         outlineButton(actionLabel, enabled, onClick)
-    }
-}
-
-@Composable
-private fun fileReaderTile(
-    input: ReadFileState,
-    enabled: Boolean,
-    send: (KardReaderIntent) -> Unit,
-    modifier: Modifier = Modifier.Companion,
+    },
 ) {
-    Column(
-        modifier
-            .clip(
-                RoundedCornerShape(12.dp),
-            ).background(MaterialTheme.colorScheme.surface)
-            .padding(10.dp),
-    ) {
-        Text(
-            "FILE READER",
-            style = MaterialTheme.typography.titleSmall,
-        )
-        Spacer(Modifier.height(8.dp))
-        codeField(
-            "BIN FID",
-            input.binaryFileId,
-            {
-                send(KardReaderIntent.SetQuickField(QuickFieldId.BINARY_FILE_ID, it))
-            },
-            Modifier.fillMaxWidth(),
-        )
-        Spacer(Modifier.height(6.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            codeField(
-                "REC FID",
-                input.recordFileId,
-                {
-                    send(KardReaderIntent.SetQuickField(QuickFieldId.RECORD_FILE_ID, it))
-                },
-                Modifier.weight(1f),
+    OutlinedCard(modifier = modifier) {
+        Column(
+            modifier = Modifier.padding(10.dp),
+        ) {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleSmall,
             )
-            codeField(
-                "SFI",
-                input.recordFileSfi,
-                {
-                    send(KardReaderIntent.SetQuickField(QuickFieldId.RECORD_FILE_SFI, it))
-                },
-                Modifier.weight(1f),
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                fields.forEach { (label, value, onChange) ->
+                    codeField(label, value, onChange, Modifier.weight(1f))
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                content = buttons,
             )
-        }
-        Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            outlineButton("BINARY", enabled) { send(KardReaderIntent.ReadBinaryFile) }
-            outlineButton("RECORD", enabled) { send(KardReaderIntent.ReadRecordFile) }
         }
     }
 }

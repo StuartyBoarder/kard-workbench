@@ -15,6 +15,7 @@ spotless = "8.12.0"
 composeMultiplatform = "1.13.0"
 commons-lang3 = "3.22.0"
 emvnfccard = "3.2.0"
+foundationLayoutAndroid = "1.13.1"
 
 [libraries]
 aboutlibraries-core = { module = "com.mikepenz:aboutlibraries-core", version.ref = "aboutLibraries" }
@@ -39,6 +40,7 @@ compose-material3 = { module = "org.jetbrains.compose.material3:material3", vers
 
 commons-lang3 = { module = "org.apache.commons:commons-lang3", version.ref = "commons-lang3" }
 emvnfccard = { module = "com.github.devnied.emvnfccard:library", version.ref = "emvnfccard" }
+foundation-layout-android = { group = "androidx.compose.foundation", name = "foundation-layout-android", version.ref = "foundationLayoutAndroid" }
 
 [bundles]
 compose = ["compose-foundation", "compose-runtime", "compose-material3"]

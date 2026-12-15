@@ -102,8 +102,8 @@ private fun readerModeToggle(
 //                                AppTheme.colors.sunken
 //                            },
 //                        contentColor = if (active) AppTheme.colors.secondary else AppTheme.colors.muted,
-////                        disabledBackgroundColor = AppTheme.colors.sunken,
-////                        disabledContentColor = AppTheme.colors.muted,
+// //                        disabledBackgroundColor = AppTheme.colors.sunken,
+// //                        disabledContentColor = AppTheme.colors.muted,
 //                    ),
                 contentPadding = PaddingValues(horizontal = 8.dp),
             ) {

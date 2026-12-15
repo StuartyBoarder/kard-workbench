@@ -85,7 +85,11 @@ private val LogItem.label: String
     get() = if (this == LogItem.COMMENTS) "Comments" else name
 
 @Composable
-private fun railSwitch(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+private fun railSwitch(
+    label: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
     Row(
         Modifier.fillMaxWidth().height(30.dp),
         verticalAlignment = Alignment.CenterVertically,

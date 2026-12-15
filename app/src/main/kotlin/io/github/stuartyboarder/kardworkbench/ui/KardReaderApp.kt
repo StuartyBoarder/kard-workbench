@@ -1,12 +1,15 @@
 package io.github.stuartyboarder.kardworkbench.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -18,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.FrameWindowScope
@@ -30,6 +34,7 @@ import io.github.stuartyboarder.kardworkbench.ui.card.scriptCard
 import io.github.stuartyboarder.kardworkbench.ui.components.pickScriptFile
 import io.github.stuartyboarder.kardworkbench.ui.dialog.aboutDialog
 import io.github.stuartyboarder.kardworkbench.ui.notification.notificationCenter
+import java.awt.Dimension
 
 @Composable
 fun FrameWindowScope.kardReaderApp() {
@@ -48,6 +53,11 @@ fun FrameWindowScope.kardReaderApp() {
         }
     }
 
+    // TODO this might be too much for smaller screens!
+    LaunchedEffect(window) {
+        window.minimumSize = Dimension(1280, 740)
+    }
+
     LaunchedEffect(viewModel) { viewModel.onIntent(KardReaderIntent.RefreshReaders) }
 
     fun loadScript() {
@@ -60,46 +70,40 @@ fun FrameWindowScope.kardReaderApp() {
     MaterialTheme(
         colorScheme = appMaterial3Colors(palette),
         typography = appTypography(palette),
-//        shapes = AppShapes,
     ) {
         CompositionLocalProvider(
             LocalAppColors provides palette,
-//            LocalTextSelectionColors provides appSelectionColors(palette),
         ) {
             Surface(Modifier.fillMaxSize()) {
-//
-//            }
-//            Box(Modifier.fillMaxSize()) {
-                Row(Modifier.fillMaxSize()) {
-                    actionRail(!state.isBusy, state.logSettings, state.themeMode, viewModel::onIntent)
-                    Column(Modifier.weight(1f)) {
-                        workspace(
-                            state = state,
-                            send = viewModel::onIntent,
-                            loadScript = ::loadScript,
-                            modifier = Modifier.weight(1f),
-                        )
+                Box {
+                    Column(Modifier.fillMaxSize()) {
+                        Row(Modifier.weight(1f)) {
+                            actionRail(!state.isBusy, state.logSettings, state.themeMode, viewModel::onIntent)
+                            workspace(
+                                state = state,
+                                send = viewModel::onIntent,
+                                loadScript = ::loadScript,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
                         statusBar(
                             isBusy = state.isBusy,
-                            logCount = state.logMessages.size,
                             messages = state.messages,
-                            selectedSeverity = selectedSeverity,
                             onSelectSeverity = { severity ->
                                 selectedSeverity = if (selectedSeverity == severity) null else severity
                             },
                             onDismissAll = { viewModel.onIntent(KardReaderIntent.DismissAllMessages) },
                         )
                     }
+                    notificationCenter(
+                        messages = state.messages,
+                        selectedSeverity = selectedSeverity,
+                        send = viewModel::onIntent,
+                        onNewNotification = { selectedSeverity = null },
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 40.dp),
+                    )
+                    aboutDialog(state.isAboutVisible, viewModel::onIntent)
                 }
-
-                notificationCenter(
-                    messages = state.messages,
-                    selectedSeverity = selectedSeverity,
-                    send = viewModel::onIntent,
-                    onNewNotification = { selectedSeverity = null },
-//                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 56.dp),
-                )
-                aboutDialog(state.isAboutVisible, palette, viewModel::onIntent)
             }
         }
     }
@@ -112,37 +116,50 @@ private fun workspace(
     loadScript: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
-        Row(
-            Modifier.fillMaxWidth().weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+    Row(
+        modifier =
+            modifier
+                .fillMaxSize()
+                .padding(horizontal = 12.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(
+            Modifier
+                .width(340.dp)
+                .fillMaxHeight()
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Column(
-                Modifier.weight(1f).fillMaxHeight(),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                readerCard(state.readerState, !state.isBusy, send, Modifier.weight(0.8f))
-                apduCard(state.apduState, !state.isBusy, send, Modifier.weight(1.1f))
-                scriptCard(state.scriptState, !state.isBusy, send, loadScript, Modifier.weight(0.8f))
-            }
-            Column(
-                Modifier.weight(1f).fillMaxHeight(),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                quickApduCard(
-                    selectFileState = state.selectFileState,
-                    readBinaryState = state.readBinaryState,
-                    readRecordState = state.readRecordState,
-                    readFileState = state.readFileState,
-                    enabled = !state.isBusy,
-                    send = send,
-                    modifier = Modifier.weight(1.4f),
-                )
-                cardDetailsCard(state.itsoShellResult, state.emvCardResult, Modifier.weight(1.3f))
-            }
-            Column(Modifier.weight(1f).fillMaxHeight()) {
-                logCard(state.logMessages, send, Modifier.fillMaxHeight())
-            }
+            readerCard(state.readerState, !state.isBusy, send)
+            apduCard(state.apduState, !state.isBusy, send)
+            scriptCard(state.scriptState, !state.isBusy, send, loadScript)
         }
+        Column(
+            Modifier
+                .width(370.dp)
+                .fillMaxHeight(),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            quickApduCard(
+                selectFileState = state.selectFileState,
+                readBinaryState = state.readBinaryState,
+                readRecordState = state.readRecordState,
+                readFileState = state.readFileState,
+                enabled = !state.isBusy,
+                send = send,
+            )
+            cardDetailsCard(
+                state.itsoShellResult,
+                state.emvCardResult,
+                Modifier.weight(1f),
+            )
+        }
+        logCard(
+            state.logMessages,
+            send,
+            Modifier
+                .weight(1f)
+                .fillMaxHeight(),
+        )
     }
 }

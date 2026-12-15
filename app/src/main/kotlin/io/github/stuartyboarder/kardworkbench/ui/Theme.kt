@@ -89,7 +89,7 @@ internal fun appMaterial3Colors(colors: AppColors) =
         darkColorScheme()
     }
 
-//internal fun appSelectionColors(colors: AppColors) =
+// internal fun appSelectionColors(colors: AppColors) =
 //    TextSelectionColors(
 //        handleColor = colors.secondary,
 //        backgroundColor = colors.secondary.copy(alpha = 0.35f),

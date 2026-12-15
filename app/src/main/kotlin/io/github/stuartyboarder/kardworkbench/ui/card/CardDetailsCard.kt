@@ -1,6 +1,5 @@
 package io.github.stuartyboarder.kardworkbench.ui.card
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,18 +8,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -30,15 +27,12 @@ import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp23
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Payload
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
-import io.github.stuartyboarder.kardworkbench.ui.AppTheme
-import io.github.stuartyboarder.kardworkbench.ui.components.detailRow
 import io.github.stuartyboarder.kardworkbench.ui.components.outlineButton
 import io.github.stuartyboarder.kardworkbench.ui.components.sectionCard
 import io.github.stuartyboarder.kardworkbench.ui.dialog.emvCardDetails
 import io.github.stuartyboarder.kardworkbench.ui.dialog.itsoShellDetails
 import io.github.stuartyboarder.kardworkbench.ui.itso.itsoFvcLabel
 import io.github.stuartyboarder.kardworkbench.ui.itso.itsoTypeLabel
-import io.github.stuartyboarder.kardworkbench.ui.monoStyle
 import kotlinx.io.bytestring.toHexString
 
 @Composable
@@ -68,10 +62,7 @@ internal fun cardDetailsCard(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (itsoShellResult != null) {
-                infoRow(
-                    valueColor = AppTheme.colors.text,
-                    labelColor = MaterialTheme.colorScheme.primary,
-                ) {
+                infoRow {
                     val env = itsoShellResult.shellEnvironment
                     row("ISRN", env.isrn.value)
                     row("FVC", env.fvc.itsoFvcLabel())
@@ -79,18 +70,12 @@ internal fun cardDetailsCard(
                 }
                 val ipeEntries = itsoShellResult.ipes
                 if (ipeEntries.isEmpty()) {
-                    detailRow(
-                        label = "IPE",
-                        value = "No IPE entries",
-                        valueColor = AppTheme.colors.text,
-                        labelColor = MaterialTheme.colorScheme.primary,
-                    )
+                    infoRow {
+                        row("IPE", "No IPEs")
+                    }
                 } else {
                     ipeEntries.forEach { ipe ->
-                        infoRow(
-                            valueColor = AppTheme.colors.text,
-                            labelColor = MaterialTheme.colorScheme.primary,
-                        ) {
+                        infoRow {
                             row("Type", ipe.entry.typ.itsoTypeLabel())
                             pair(
                                 "OID",
@@ -118,19 +103,13 @@ internal fun cardDetailsCard(
                 }
             } else if (emvCardResult != null) {
                 val card = emvCardResult.card
-                infoRow(
-                    valueColor = AppTheme.colors.text,
-                    labelColor = MaterialTheme.colorScheme.primary,
-                ) {
+                infoRow {
                     row("PAN", card.maskedPan ?: "Unknown")
                     row("Type", card.type ?: "Unknown")
                     row("Expiry Date", card.expiryDate?.toString() ?: "Unknown")
                 }
                 card.applications.forEach { application ->
-                    infoRow(
-                        valueColor = AppTheme.colors.text,
-                        labelColor = MaterialTheme.colorScheme.primary,
-                    ) {
+                    infoRow {
                         row("Application", application.label ?: "Unknown")
                         row("AID", application.aid ?: "Unknown")
                     }
@@ -191,52 +170,45 @@ class InfoRowScope {
 
 @Composable
 internal fun infoRow(
-    valueColor: Color,
-    labelColor: Color = AppTheme.colors.muted,
-    wrapValue: Boolean = false,
+    modifier: Modifier = Modifier,
     content: InfoRowScope.() -> Unit,
 ) {
-    val rows = InfoRowScope().apply(content).rows
-
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .background(MaterialTheme.colorScheme.surface)
-            .padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+    OutlinedCard(
+        modifier = modifier.fillMaxWidth(),
     ) {
-        rows.forEach { rowItems ->
-            val isFullRow = rowItems.size == 1
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = if (wrapValue) Alignment.Top else Alignment.CenterVertically,
-            ) {
-                rowItems.forEach { entry ->
-                    if (entry.label.isEmpty() && entry.value.isEmpty()) {
-                        Spacer(Modifier.weight(1f))
-                    } else {
-                        val effectiveWrap = wrapValue || isFullRow
-                        Row(
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Text(
-                                text = entry.label,
-                                modifier = Modifier.alignByBaseline(),
-//                                style = MaterialTheme.typography.overline,
-                                color = labelColor,
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                text = entry.value,
-                                modifier =
-                                    (if (effectiveWrap) Modifier.weight(1f) else Modifier)
-                                        .alignByBaseline(),
-                                style = monoStyle(11, entry.valueColor ?: valueColor),
-                                maxLines = if (effectiveWrap) Int.MAX_VALUE else 1,
-                                overflow = if (effectiveWrap) TextOverflow.Clip else TextOverflow.Ellipsis,
-                            )
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            InfoRowScope().apply(content).rows.forEach { rowItems ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    rowItems.forEach { (label, value, valueColor) ->
+                        if (label.isEmpty() && value.isEmpty()) {
+                            Spacer(Modifier.weight(1f))
+                        } else {
+                            Row(
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = value,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = valueColor ?: MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         }
                     }
                 }

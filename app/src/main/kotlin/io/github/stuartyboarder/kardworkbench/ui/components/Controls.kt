@@ -69,7 +69,7 @@ internal fun sectionCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Card(modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp)) {
+        Column(Modifier.padding(10.dp)) {
             cardHeader(badge, title, action)
             Spacer(Modifier.height(10.dp))
             content()
@@ -222,7 +222,6 @@ internal fun detailRow(
     label: String,
     value: String,
     valueColor: Color,
-    labelColor: Color = AppTheme.colors.muted,
     wrapValue: Boolean = false,
 ) {
     Row(
@@ -234,7 +233,7 @@ internal fun detailRow(
             .padding(10.dp),
         verticalAlignment = if (wrapValue) Alignment.Top else Alignment.CenterVertically,
     ) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = labelColor)
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.width(8.dp))
         Text(
             value,

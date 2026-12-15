@@ -6,7 +6,7 @@
         </encoder>
     </appender>
 
-    <logger name="io.github.stuartyboarder.kardworkbench" level="DEBUG" />
+    <logger name="io.github.stuartyboarder.kardworkbench" level="${kardWorkbench.logLevel:-INFO}" />
 
     <root level="INFO">
         <appender-ref ref="STDOUT" />

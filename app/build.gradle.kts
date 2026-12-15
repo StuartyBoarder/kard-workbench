@@ -122,3 +122,7 @@ tasks.jacocoTestReport {
         xml.required.set(true)
     }
 }
+
+tasks.withType<JavaExec>().configureEach {
+    systemProperty("kardWorkbench.logLevel", "DEBUG")
+}

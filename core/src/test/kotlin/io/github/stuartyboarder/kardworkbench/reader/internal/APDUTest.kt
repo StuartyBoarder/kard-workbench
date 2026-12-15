@@ -129,7 +129,7 @@ class APDUTest {
                         le = 0,
                     )
                 }
-            exception.message shouldContain "le"
+            exception.message shouldBe "data must be at most 255 bytes but was 256"
         }
 
         @ParameterizedTest

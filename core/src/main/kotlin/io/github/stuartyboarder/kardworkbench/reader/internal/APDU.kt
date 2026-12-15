@@ -43,7 +43,7 @@ internal data class APDU(
             data: ByteString? = null,
             le: Int? = null,
         ): APDU {
-            data?.size?.let { require(it < 256) }
+            data?.size?.let { require(it < 256) { "data must be at most 255 bytes but was $it" } }
             return APDU(
                 cla.requireByte("cla"),
                 ins.requireByte("ins"),

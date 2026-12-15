@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -32,9 +34,7 @@ import androidx.compose.ui.window.DialogProperties
 import io.github.stuartyboarder.kardworkbench.emv.api.ReadEmvCardResult
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
 import io.github.stuartyboarder.kardworkbench.ui.AppTheme
-import io.github.stuartyboarder.kardworkbench.ui.components.outlineButton
 import io.github.stuartyboarder.kardworkbench.ui.components.primaryButton
-import io.github.stuartyboarder.kardworkbench.ui.monoStyle
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
@@ -131,7 +131,8 @@ private inline fun <reified T> cardDetails(
         actions = {
             primaryButton("Expand", onClick = { expanded = tree.expandablePaths() })
             primaryButton("Collapse", onClick = { expanded = setOf(tree.label) })
-            outlineButton("Close", onClick = { onDismiss.invoke() })
+            Spacer(Modifier.weight(1f))
+            primaryButton("Close", onClick = { onDismiss.invoke() })
         },
     ) {
         SelectionContainer {
@@ -164,7 +165,9 @@ internal fun detailsPanel(
     ) {
         Surface(
             modifier = Modifier.width(width).height(height),
-            shape = MaterialTheme.shapes.medium,
+            shape = AlertDialogDefaults.shape,
+            color = AlertDialogDefaults.containerColor,
+            tonalElevation = AlertDialogDefaults.TonalElevation,
         ) {
             Column(
                 Modifier.padding(16.dp),
@@ -241,15 +244,15 @@ internal fun treeView(
                 modifier =
                     Modifier
                         .width((300.dp - 16.dp * depth).coerceAtLeast(160.dp))
-                        .padding(end = 12.dp)
-                        .alignByBaseline(),
-                style = if (hasChildren) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelSmall,
+                        .padding(end = 12.dp),
+                style = if (hasChildren) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall,
             )
             node.value?.let {
                 Text(
                     it,
-                    modifier = Modifier.weight(1f).alignByBaseline(),
-                    style = monoStyle(color = if (node.expired) AppTheme.colors.error else Color.Unspecified),
+                    modifier = Modifier.weight(1f),
+                    style = if (hasChildren) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall,
+                    color = if(node.expired) AppTheme.colors.error else Color.Unspecified,
                 )
             }
         }

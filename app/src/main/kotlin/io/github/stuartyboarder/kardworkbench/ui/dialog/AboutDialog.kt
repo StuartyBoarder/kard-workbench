@@ -1,6 +1,5 @@
 package io.github.stuartyboarder.kardworkbench.ui.dialog
 
-// import io.github.stuartyboarder.kardworkbench.ui.appSelectionColors
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer

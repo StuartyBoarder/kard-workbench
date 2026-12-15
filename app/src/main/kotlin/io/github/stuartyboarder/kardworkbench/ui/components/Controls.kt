@@ -35,7 +35,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -127,47 +126,69 @@ internal fun codeField(
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
     placeholder: String = "",
+    enabled: Boolean = true,
     height: Dp = 34.dp,
-    fontSize: Int = 12,
     singleLine: Boolean = true,
     maxLines: Int = 1,
 ) {
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(8.dp)
+
     Column(modifier) {
         if (label.isNotBlank()) {
             Text(
-                label,
+                text = label,
                 style = MaterialTheme.typography.labelMedium,
-                color = if (focused) MaterialTheme.colorScheme.primary else Color.Unspecified,
+                color = if (focused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(4.dp))
         }
-        Box(
-            Modifier
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = Modifier
                 .fillMaxWidth()
                 .height(height)
-                .clip(shape)
-                .background(MaterialTheme.colorScheme.surface)
-                .border(1.dp, if (focused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, shape)
-                .padding(horizontal = if (singleLine) 8.dp else 10.dp, vertical = if (singleLine) 0.dp else 10.dp),
-            contentAlignment = if (singleLine) Alignment.CenterStart else Alignment.TopStart,
-        ) {
-            BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
-                modifier =
-                    (if (singleLine) Modifier.fillMaxWidth() else Modifier.fillMaxSize())
-                        .onFocusChanged { focused = it.isFocused },
-                singleLine = singleLine,
-                textStyle = monoStyle(fontSize),
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.secondary),
-                maxLines = maxLines,
-            )
-            if (value.isEmpty() && placeholder.isNotEmpty()) {
-                Text(placeholder, style = monoStyle(fontSize))
-            }
-        }
+                .onFocusChanged { focused = it.isFocused },
+            enabled = enabled,
+            singleLine = singleLine,
+            maxLines = maxLines,
+            textStyle = monoStyle(
+                color = if (enabled) {
+                    MaterialTheme.colorScheme.onSurface
+                } else {
+                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                },
+            ),
+            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+            decorationBox = { innerTextField ->
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .clip(shape)
+                        .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                        .border(
+                            width = if (focused) 1.5.dp else 1.dp,
+                            color = if (focused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                            shape = shape,
+                        )
+                        .padding(
+                            horizontal = if (singleLine) 8.dp else 10.dp,
+                            vertical = if (singleLine) 0.dp else 10.dp,
+                        ),
+                    contentAlignment = if (singleLine) Alignment.CenterStart else Alignment.TopStart,
+                ) {
+                    if (value.isEmpty() && placeholder.isNotEmpty()) {
+                        Text(
+                            text = placeholder,
+                            style = monoStyle(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)),
+                            maxLines = maxLines,
+                        )
+                    }
+                    innerTextField()
+                }
+            },
+        )
     }
 }
 
@@ -204,7 +225,6 @@ internal fun detailRow(
     Row(
         Modifier
             .fillMaxWidth()
-            .testTag("detail-row-$label")
             .clip(RoundedCornerShape(10.dp))
             .background(MaterialTheme.colorScheme.surface)
             .padding(10.dp),

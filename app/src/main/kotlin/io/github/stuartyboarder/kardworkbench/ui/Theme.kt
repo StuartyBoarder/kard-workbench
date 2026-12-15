@@ -47,21 +47,6 @@ internal fun paletteFor(mode: ThemeMode): AppColors =
         ThemeMode.LIGHT -> LightPalette
     }
 
-/**
- * The theme toggle as the action rail should render it. Keeping this here means
- * views never need to know which [ThemeMode] is active.
- */
-internal data class ThemeToggle(
-    val shortcut: String,
-    val label: String,
-)
-
-internal fun themeToggleFor(mode: ThemeMode): ThemeToggle =
-    when (mode) {
-        ThemeMode.DARK -> ThemeToggle(shortcut = "LT", label = "Light")
-        ThemeMode.LIGHT -> ThemeToggle(shortcut = "DK", label = "Dark")
-    }
-
 internal val LocalAppColors = staticCompositionLocalOf { DarkPalette }
 
 internal object AppTheme {

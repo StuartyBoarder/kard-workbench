@@ -1,0 +1,69 @@
+package io.github.stuartyboarder.kardworkbench.ui
+
+import io.github.stuartyboarder.kardworkbench.api.LogItem
+import io.github.stuartyboarder.kardworkbench.ui.storedapdu.ReadStoredApduListResult
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.Dispatchers
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
+import kotlin.io.path.writeText
+
+class KardReaderViewModelScriptTest {
+    @TempDir
+    lateinit var directory: Path
+
+    @Test
+    fun `keeps the loaded script when a later load fails`() {
+        // given
+        val good = script("good.json", step(label = "FIRST", cla = "00"))
+        val badJson = script("bad-json.json", "this is not json")
+        val invalid = script("invalid.json", step(label = "SECOND", cla = "0G"))
+
+        val viewModel =
+            KardReaderViewModel(
+                storedApduResult = ReadStoredApduListResult.Success(emptyList()),
+                dispatcher = Dispatchers.Unconfined,
+            )
+        viewModel.onIntent(KardReaderIntent.SetLogSetting(LogItem.COMMENTS, true))
+        viewModel.onIntent(KardReaderIntent.LoadScript(good))
+
+        listOf(badJson, invalid).forEach { bad ->
+            // when
+            viewModel.onIntent(KardReaderIntent.LoadScript(bad))
+
+            // then
+            val state = viewModel.uiState.value
+            assertSoftly {
+                state.scriptState.file shouldBe good
+                state.scriptState.line shouldBe "1: FIRST"
+                state.messages.last().severity shouldBe MessageSeverity.ERROR
+            }
+        }
+
+        // when
+        viewModel.onIntent(KardReaderIntent.RunScript)
+
+        // then
+        val log = viewModel.uiState.value.logMessages
+        assertSoftly {
+            log shouldContain "// FIRST"
+            log shouldNotContain "// SECOND"
+        }
+
+        viewModel.close()
+    }
+
+    private fun script(
+        name: String,
+        content: String,
+    ): String = directory.resolve(name).also { it.writeText(content) }.toString()
+
+    private fun step(
+        label: String,
+        cla: String,
+    ) = """[{"type":"apdu","label":"$label","cla":"$cla","ins":"A4","p1":"00","p2":"00","le":"00"}]"""
+}

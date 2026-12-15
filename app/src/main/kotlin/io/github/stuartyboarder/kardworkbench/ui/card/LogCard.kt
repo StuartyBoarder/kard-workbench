@@ -1,8 +1,6 @@
 package io.github.stuartyboarder.kardworkbench.ui.card
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,8 +11,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.MaterialTheme
-import androidx.compose.material.Text
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,10 +26,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import io.github.stuartyboarder.kardworkbench.ui.AppTheme
 import io.github.stuartyboarder.kardworkbench.ui.KardReaderIntent
-import io.github.stuartyboarder.kardworkbench.ui.components.cardSurface
 import io.github.stuartyboarder.kardworkbench.ui.components.codeField
 import io.github.stuartyboarder.kardworkbench.ui.components.outlineButton
-import io.github.stuartyboarder.kardworkbench.ui.components.sectionBadge
+import io.github.stuartyboarder.kardworkbench.ui.components.sectionCard
 import io.github.stuartyboarder.kardworkbench.ui.monoStyle
 
 @Composable
@@ -61,37 +59,28 @@ internal fun logCard(
         }
     }
 
-    cardSurface(modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxSize()) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                sectionBadge("L", AppTheme.colors.primary)
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f)) {
-                    Text("Live Log", style = MaterialTheme.typography.subtitle1)
-                }
-                codeField(
-                    "",
-                    query,
-                    { query = it },
-                    Modifier.width(150.dp),
-                    placeholder = "Filter…",
-                    height = 30.dp,
-                    fontSize = 11,
-                )
-                Spacer(Modifier.width(10.dp))
-                outlineButton("CLEAR") { send(KardReaderIntent.ClearLog) }
-            }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(AppTheme.colors.border))
-            Box(Modifier.fillMaxSize().background(AppTheme.colors.sunken).padding(8.dp)) {
+    sectionCard(
+        "Live Log",
+        "L",
+        modifier,
+        {
+            outlineButton("CLEAR") { send(KardReaderIntent.ClearLog) }
+        },
+    ) {
+        codeField(
+            "",
+            query,
+            { query = it },
+            placeholder = "Filter…",
+        )
+        Spacer(Modifier.height(10.dp))
+        OutlinedCard(modifier = modifier) {
+            Box(Modifier.fillMaxSize()) {
                 if (visibleLines.isEmpty()) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text(
                             if (query.isBlank()) "Log output will appear here" else "No matching log entries",
-                            style = MaterialTheme.typography.body2,
-                            color = AppTheme.colors.muted,
+                            style = MaterialTheme.typography.titleMedium,
                         )
                     }
                 } else {
@@ -109,7 +98,7 @@ internal fun logCard(
 @Composable
 private fun logLine(line: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-        Text("›", style = monoStyle(11, AppTheme.colors.primary))
+        Text("›", style = monoStyle(11, MaterialTheme.colorScheme.primary))
         Spacer(Modifier.width(6.dp))
         Text(line, style = monoStyle(11, logLineColor(line)))
     }
@@ -123,7 +112,8 @@ private fun logLineColor(line: String): Color =
             ignoreCase = true,
         ) || line.contains("exception", ignoreCase = true) -> AppTheme.colors.error
         line.contains("warn", ignoreCase = true) -> AppTheme.colors.warning
-        line.contains("apdu", ignoreCase = true) -> AppTheme.colors.primary
-        line.contains("atr", ignoreCase = true) -> AppTheme.colors.primary
-        else -> AppTheme.colors.muted
+        line.contains(
+            "APDU",
+        ) || line.contains("ATR") -> MaterialTheme.colorScheme.primary
+        else -> Color.Unspecified
     }

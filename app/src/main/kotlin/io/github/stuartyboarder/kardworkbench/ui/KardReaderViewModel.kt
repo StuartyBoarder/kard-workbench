@@ -229,7 +229,7 @@ class KardReaderViewModel(
             }
             KardReaderIntent.ReadBinaryFile -> {
                 perform(MessageId.READ_BINARY_FILE) {
-                    val result = iso7816Operations.readBinaryFile(it.readFileState.binaryFileId)
+                    val result = iso7816Operations.readBinaryFile(it.readFileState.fileId)
                     ActionOutcome(message = result.messageContent())
                 }
             }
@@ -237,10 +237,10 @@ class KardReaderViewModel(
                 perform(MessageId.READ_RECORD_FILE) {
                     val result =
                         with(it.readFileState) {
-                            if (recordFileId.isNotEmpty()) {
-                                iso7816Operations.readAllRecords(recordFileId)
+                            if (fileId.isNotEmpty()) {
+                                iso7816Operations.readAllRecords(fileId)
                             } else {
-                                iso7816Operations.readAllRecords(recordFileSfi.decimalToInt())
+                                iso7816Operations.readAllRecords(sfi.decimalToInt())
                             }
                         }
                     ActionOutcome(message = result.messageContent())

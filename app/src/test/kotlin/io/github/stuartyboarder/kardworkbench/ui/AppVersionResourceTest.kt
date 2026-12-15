@@ -6,9 +6,14 @@ import org.junit.jupiter.api.Test
 
 class AppVersionResourceTest {
     @Test
-    fun `reports the generated version to the UI`() {
+    fun `reports the generated version to the ui`() {
+        // given
         val expected = System.getProperty("kardWorkbench.expectedVersion").shouldNotBeNull()
 
-        AppVersion.current shouldBe expected
+        // when
+        val version = AppVersion.current
+
+        // then
+        version shouldBe expected
     }
 }

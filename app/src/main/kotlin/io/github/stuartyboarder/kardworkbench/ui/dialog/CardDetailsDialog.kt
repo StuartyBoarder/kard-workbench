@@ -1,6 +1,5 @@
 package io.github.stuartyboarder.kardworkbench.ui.dialog
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -15,26 +15,27 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.MaterialTheme
-import androidx.compose.material.Surface
-import androidx.compose.material.Text
+import androidx.compose.material3.AlertDialogDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import io.github.stuartyboarder.kardworkbench.emv.api.ReadEmvCardResult
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
 import io.github.stuartyboarder.kardworkbench.ui.AppTheme
-import io.github.stuartyboarder.kardworkbench.ui.components.outlineButton
 import io.github.stuartyboarder.kardworkbench.ui.components.primaryButton
-import io.github.stuartyboarder.kardworkbench.ui.monoStyle
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
@@ -131,7 +132,8 @@ private inline fun <reified T> cardDetails(
         actions = {
             primaryButton("Expand", onClick = { expanded = tree.expandablePaths() })
             primaryButton("Collapse", onClick = { expanded = setOf(tree.label) })
-            outlineButton("Close", onClick = { onDismiss.invoke() })
+            Spacer(Modifier.weight(1f))
+            primaryButton("Close", onClick = { onDismiss.invoke() })
         },
     ) {
         SelectionContainer {
@@ -164,10 +166,9 @@ internal fun detailsPanel(
     ) {
         Surface(
             modifier = Modifier.width(width).height(height),
-            shape = MaterialTheme.shapes.medium,
-            color = AppTheme.colors.surface,
-            border = BorderStroke(1.dp, AppTheme.colors.border),
-            elevation = 0.dp,
+            shape = AlertDialogDefaults.shape,
+            color = AlertDialogDefaults.containerColor,
+            tonalElevation = AlertDialogDefaults.TonalElevation,
         ) {
             Column(
                 Modifier.padding(16.dp),
@@ -204,6 +205,63 @@ private val acronyms =
         "ptyp",
     )
 
+@Composable
+internal fun treeView(
+    node: TreeNode,
+    expanded: Set<String>,
+    onToggle: (String) -> Unit,
+    path: String = node.label,
+    depth: Int = 0,
+) {
+    val isExpanded = path in expanded
+
+    Column {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clickable(enabled = node.hasChildren) { onToggle(path) }
+                .padding(start = 16.dp * depth, top = 3.dp, bottom = 3.dp),
+        ) {
+            Box(Modifier.width(20.dp).alignByBaseline()) {
+                if (node.hasChildren) {
+                    Text(if (isExpanded) "▾" else "▸", color = MaterialTheme.colorScheme.primary)
+                }
+            }
+            Text(
+                node.prettyLabel,
+                modifier =
+                    Modifier
+                        .width((300.dp - 16.dp * depth).coerceAtLeast(160.dp))
+                        .padding(end = 12.dp),
+                style = node.style,
+            )
+            node.value?.let {
+                Text(
+                    it,
+                    modifier = Modifier.weight(1f),
+                    style = node.style,
+                    color = if (node.expired) AppTheme.colors.error else Color.Unspecified,
+                )
+            }
+        }
+        if (isExpanded) {
+            node.children.forEach {
+                treeView(it, expanded, onToggle, "$path/${it.label}", depth + 1)
+            }
+        }
+    }
+}
+
+private val TreeNode.hasChildren: Boolean
+    get() = children.isNotEmpty()
+
+private val TreeNode.style: TextStyle
+    @Composable
+    get() = if (hasChildren) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall
+
+private val TreeNode.prettyLabel: String
+    get() = prettyLabel(label)
+
 internal fun prettyLabel(label: String): String =
     label
         .replace(Regex("(?<=[a-z0-9])(?=[A-Z])"), " ")
@@ -215,54 +273,6 @@ internal fun prettyLabel(label: String): String =
                 word.replaceFirstChar { it.uppercase() }
             }
         }
-
-@Composable
-internal fun treeView(
-    node: TreeNode,
-    expanded: Set<String>,
-    onToggle: (String) -> Unit,
-    path: String = node.label,
-    depth: Int = 0,
-) {
-    val hasChildren = node.children.isNotEmpty()
-    val isExpanded = path in expanded
-
-    Column {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clickable(enabled = hasChildren) { onToggle(path) }
-                .padding(start = 16.dp * depth, top = 3.dp, bottom = 3.dp),
-        ) {
-            Box(Modifier.width(20.dp).alignByBaseline()) {
-                if (hasChildren) {
-                    Text(if (isExpanded) "▾" else "▸", color = MaterialTheme.colors.primary)
-                }
-            }
-            Text(
-                prettyLabel(node.label),
-                modifier =
-                    Modifier
-                        .width((300.dp - 16.dp * depth).coerceAtLeast(160.dp))
-                        .padding(end = 12.dp)
-                        .alignByBaseline(),
-                style = if (hasChildren) MaterialTheme.typography.subtitle1 else MaterialTheme.typography.body2,
-            )
-            node.value?.let {
-                Text(
-                    it,
-                    modifier = Modifier.weight(1f).alignByBaseline(),
-                    style = monoStyle(color = if (node.expired) AppTheme.colors.error else AppTheme.colors.text),
-                )
-            }
-        }
-        if (isExpanded) {
-            node.children.forEach {
-                treeView(it, expanded, onToggle, "$path/${it.label}", depth + 1)
-            }
-        }
-    }
-}
 
 internal fun String.isPastDate(): Boolean {
     val today = Clock.System.todayIn(TimeZone.currentSystemDefault())

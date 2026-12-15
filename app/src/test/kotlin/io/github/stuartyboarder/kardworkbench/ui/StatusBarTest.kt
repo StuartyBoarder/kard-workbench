@@ -1,11 +1,8 @@
 package io.github.stuartyboarder.kardworkbench.ui
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import io.kotest.matchers.shouldBe
@@ -14,99 +11,56 @@ import org.junit.jupiter.api.Test
 class StatusBarTest {
     @OptIn(ExperimentalTestApi::class)
     @Test
-    fun `shows a count for each severity present`() =
+    fun `shows idle status and version`() =
         runComposeUiTest {
+            // when
+            setContent {
+                MaterialTheme {
+                    statusBar(
+                        isBusy = false,
+                        messages = emptyList(),
+                        onSelectSeverity = {},
+                        onDismissAll = {},
+                    )
+                }
+            }
+
+            // then
+            onNodeWithText("Kard Workbench ${AppVersion.current}").assertExists()
+            onNodeWithText("IDLE").assertExists()
+        }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun `selects a severity and dismisses all messages`() =
+        runComposeUiTest {
+            // given
+            val selected = mutableListOf<MessageSeverity>()
+            var dismissed = 0
             val messages =
                 listOf(
-                    UserMessage(MessageId.SELECT_FILE, MessageSeverity.ERROR, "first"),
-                    UserMessage(MessageId.READ_RECORD, MessageSeverity.ERROR, "second"),
-                    UserMessage(MessageId.CONNECT_READER, MessageSeverity.WARNING, "third"),
+                    UserMessage(MessageId.SELECT_FILE, MessageSeverity.WARNING, "warn"),
+                    UserMessage(MessageId.SEND_APDU, MessageSeverity.ERROR, "err"),
                 )
 
             setContent {
-                statusBar(
-                    isBusy = false,
-                    logCount = 0,
-                    messages = messages,
-                    selectedSeverity = null,
-                    onSelectSeverity = {},
-                    onDismissAll = {},
-                )
+                MaterialTheme {
+                    statusBar(
+                        isBusy = true,
+                        messages = messages,
+                        onSelectSeverity = { selected += it },
+                        onDismissAll = { dismissed++ },
+                    )
+                }
             }
 
-            onNodeWithTag("notification-badge-ERROR").assertIsDisplayed()
-            onNodeWithTag("notification-badge-WARNING").assertIsDisplayed()
-            onAllNodesWithTag("notification-badge-INFO").assertCountEquals(0)
-            onNode(hasText("2"), useUnmergedTree = true).assertIsDisplayed()
-            onNode(hasText("1"), useUnmergedTree = true).assertIsDisplayed()
-        }
+            // when
+            onNodeWithText("WORKING").assertExists()
+            onNodeWithText("W").performClick()
+            onNodeWithText("Dismiss All").performClick()
 
-    @OptIn(ExperimentalTestApi::class)
-    @Test
-    fun `clicking a badge reports the severity`() =
-        runComposeUiTest {
-            var selected: MessageSeverity? = null
-            val messages =
-                listOf(UserMessage(MessageId.SELECT_FILE, MessageSeverity.ERROR, "first"))
-
-            setContent {
-                statusBar(
-                    isBusy = false,
-                    logCount = 0,
-                    messages = messages,
-                    selectedSeverity = null,
-                    onSelectSeverity = { selected = it },
-                    onDismissAll = {},
-                )
-            }
-
-            onNodeWithTag("notification-badge-ERROR").performClick()
-
-            selected shouldBe MessageSeverity.ERROR
-        }
-
-    @OptIn(ExperimentalTestApi::class)
-    @Test
-    fun `clicking dismiss all reports the action`() =
-        runComposeUiTest {
-            var dismissed = false
-            val messages =
-                listOf(UserMessage(MessageId.SELECT_FILE, MessageSeverity.ERROR, "first"))
-
-            setContent {
-                statusBar(
-                    isBusy = false,
-                    logCount = 0,
-                    messages = messages,
-                    selectedSeverity = null,
-                    onSelectSeverity = {},
-                    onDismissAll = { dismissed = true },
-                )
-            }
-
-            onNodeWithTag("notification-dismiss-all").performClick()
-
-            dismissed shouldBe true
-        }
-
-    @OptIn(ExperimentalTestApi::class)
-    @Test
-    fun `shows no badges when there are no notifications`() =
-        runComposeUiTest {
-            setContent {
-                statusBar(
-                    isBusy = false,
-                    logCount = 0,
-                    messages = emptyList(),
-                    selectedSeverity = null,
-                    onSelectSeverity = {},
-                    onDismissAll = {},
-                )
-            }
-
-            onAllNodesWithTag("notification-badge-ERROR").assertCountEquals(0)
-            onAllNodesWithTag("notification-badge-WARNING").assertCountEquals(0)
-            onAllNodesWithTag("notification-badge-INFO").assertCountEquals(0)
-            onAllNodesWithTag("notification-dismiss-all").assertCountEquals(0)
+            // then
+            selected shouldBe listOf(MessageSeverity.WARNING)
+            dismissed shouldBe 1
         }
 }

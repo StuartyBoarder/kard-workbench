@@ -9,8 +9,10 @@ import org.junit.jupiter.api.Test
 class AboutNoticesTest {
     @Test
     fun `bundled notices include the project license and runtime dependencies`() {
+        // when
         val notices = OpenSourceLicenses.load()
 
+        // then
         notices.appLicense shouldStartWith "MIT License"
         notices.appLicense.contains("Stuart Williamson") shouldBe true
 

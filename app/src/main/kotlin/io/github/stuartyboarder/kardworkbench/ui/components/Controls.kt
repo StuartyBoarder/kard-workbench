@@ -1,30 +1,29 @@
 package io.github.stuartyboarder.kardworkbench.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material.Button
-import androidx.compose.material.ButtonDefaults
-import androidx.compose.material.Card
-import androidx.compose.material.DropdownMenu
-import androidx.compose.material.DropdownMenuItem
-import androidx.compose.material.MaterialTheme
-import androidx.compose.material.OutlinedButton
-import androidx.compose.material.Text
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,29 +35,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import io.github.stuartyboarder.kardworkbench.ui.AppTheme
 import io.github.stuartyboarder.kardworkbench.ui.monoStyle
-
-@Composable
-internal fun cardSurface(
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
-) {
-    Card(
-        modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
-        backgroundColor = AppTheme.colors.surface,
-        contentColor = AppTheme.colors.text,
-        border = BorderStroke(1.dp, AppTheme.colors.border),
-        elevation = 6.dp,
-    ) {
-        content()
-    }
-}
 
 @Composable
 internal fun sectionCard(
@@ -68,14 +48,12 @@ internal fun sectionCard(
     action: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    cardSurface(modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp)) {
+    Card(modifier.fillMaxWidth()) {
+        Column(Modifier.padding(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 sectionBadge(badge)
                 Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(title, style = MaterialTheme.typography.subtitle1)
-                }
+                Text(title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                 action?.invoke()
             }
             Spacer(Modifier.height(10.dp))
@@ -87,7 +65,7 @@ internal fun sectionCard(
 @Composable
 internal fun sectionBadge(
     badge: String,
-    accent: Color = AppTheme.colors.primary,
+    accent: Color = MaterialTheme.colorScheme.primary,
 ) {
     Box(
         Modifier
@@ -97,7 +75,7 @@ internal fun sectionBadge(
             .border(1.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(10.dp)),
         contentAlignment = Alignment.Center,
     ) {
-        Text(badge, style = MaterialTheme.typography.button, color = accent)
+        Text(badge, style = MaterialTheme.typography.labelLarge, color = accent)
     }
 }
 
@@ -107,19 +85,14 @@ internal fun primaryButton(
     enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
+    val size = ButtonDefaults.ExtraSmallContainerHeight
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.height(32.dp),
-        shape = RoundedCornerShape(10.dp),
-        colors =
-            ButtonDefaults.buttonColors(
-                backgroundColor = AppTheme.colors.primary,
-                disabledBackgroundColor = AppTheme.colors.border,
-            ),
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+        modifier = Modifier.heightIn(size),
+        contentPadding = ButtonDefaults.contentPaddingFor(size),
     ) {
-        Text(text, color = AppTheme.colors.background)
+        Text(text)
     }
 }
 
@@ -127,23 +100,21 @@ internal fun primaryButton(
 internal fun outlineButton(
     text: String,
     enabled: Boolean = true,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    OutlinedButton(
+    val size = ButtonDefaults.ExtraSmallContainerHeight
+    FilledTonalButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.height(32.dp),
-        shape = RoundedCornerShape(10.dp),
-        border = BorderStroke(1.5.dp, AppTheme.colors.border),
-        colors =
-            ButtonDefaults.outlinedButtonColors(
-                backgroundColor = Color.Transparent,
-                contentColor = if (enabled) AppTheme.colors.text else AppTheme.colors.muted,
-                disabledContentColor = AppTheme.colors.muted,
-            ),
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+        modifier = modifier.heightIn(size),
+        contentPadding = ButtonDefaults.contentPaddingFor(size),
     ) {
-        Text(text)
+        Text(
+            text = text,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -154,47 +125,76 @@ internal fun codeField(
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
     placeholder: String = "",
+    enabled: Boolean = true,
     height: Dp = 34.dp,
-    fontSize: Int = 12,
     singleLine: Boolean = true,
     maxLines: Int = 1,
 ) {
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(8.dp)
+
     Column(modifier) {
         if (label.isNotBlank()) {
             Text(
-                label,
-                style = MaterialTheme.typography.overline,
-                color = if (focused) AppTheme.colors.primary else AppTheme.colors.muted,
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = if (focused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(4.dp))
         }
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(height)
-                .clip(shape)
-                .background(AppTheme.colors.sunken)
-                .border(1.dp, if (focused) AppTheme.colors.primary else AppTheme.colors.border, shape)
-                .padding(horizontal = if (singleLine) 8.dp else 10.dp, vertical = if (singleLine) 0.dp else 10.dp),
-            contentAlignment = if (singleLine) Alignment.CenterStart else Alignment.TopStart,
-        ) {
-            BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
-                modifier =
-                    (if (singleLine) Modifier.fillMaxWidth() else Modifier.fillMaxSize())
-                        .onFocusChanged { focused = it.isFocused },
-                singleLine = singleLine,
-                textStyle = monoStyle(fontSize, AppTheme.colors.text),
-                cursorBrush = SolidColor(AppTheme.colors.secondary),
-                maxLines = maxLines,
-            )
-            if (value.isEmpty() && placeholder.isNotEmpty()) {
-                Text(placeholder, style = monoStyle(fontSize, AppTheme.colors.muted))
-            }
-        }
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .height(height)
+                    .onFocusChanged { focused = it.isFocused },
+            enabled = enabled,
+            singleLine = singleLine,
+            maxLines = maxLines,
+            textStyle =
+                monoStyle(
+                    color =
+                        if (enabled) {
+                            MaterialTheme.colorScheme.onSurface
+                        } else {
+                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                        },
+                ),
+            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+            decorationBox = { innerTextField ->
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .clip(shape)
+                        .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                        .border(
+                            width = if (focused) 1.5.dp else 1.dp,
+                            color =
+                                if (focused) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.outlineVariant
+                                },
+                            shape = shape,
+                        ).padding(
+                            horizontal = if (singleLine) 8.dp else 10.dp,
+                            vertical = if (singleLine) 0.dp else 10.dp,
+                        ),
+                    contentAlignment = if (singleLine) Alignment.CenterStart else Alignment.TopStart,
+                ) {
+                    if (value.isEmpty() && placeholder.isNotEmpty()) {
+                        Text(
+                            text = placeholder,
+                            style = monoStyle(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)),
+                            maxLines = maxLines,
+                        )
+                    }
+                    innerTextField()
+                }
+            },
+        )
     }
 }
 
@@ -211,13 +211,12 @@ internal fun dropdownMenu(
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             items.forEach { item ->
                 DropdownMenuItem(
+                    text = { Text(text = itemLabel(item)) },
                     onClick = {
                         onSelect(item)
                         expanded = false
                     },
-                ) {
-                    Text(itemLabel(item), style = MaterialTheme.typography.body2)
-                }
+                )
             }
         }
     }
@@ -227,25 +226,22 @@ internal fun dropdownMenu(
 internal fun detailRow(
     label: String,
     value: String,
-    valueColor: Color,
-    labelColor: Color = AppTheme.colors.muted,
     wrapValue: Boolean = false,
 ) {
     Row(
         Modifier
             .fillMaxWidth()
-            .testTag("detail-row-$label")
             .clip(RoundedCornerShape(10.dp))
-            .background(AppTheme.colors.sunken)
+            .background(MaterialTheme.colorScheme.surface)
             .padding(10.dp),
         verticalAlignment = if (wrapValue) Alignment.Top else Alignment.CenterVertically,
     ) {
-        Text(label, style = MaterialTheme.typography.overline, color = labelColor)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.width(8.dp))
         Text(
             value,
             modifier = if (wrapValue) Modifier.weight(1f) else Modifier.Companion,
-            style = monoStyle(11, valueColor),
+            style = MaterialTheme.typography.bodySmall,
             maxLines = if (wrapValue) Int.MAX_VALUE else 1,
             overflow = if (wrapValue) TextOverflow.Clip else TextOverflow.Ellipsis,
         )

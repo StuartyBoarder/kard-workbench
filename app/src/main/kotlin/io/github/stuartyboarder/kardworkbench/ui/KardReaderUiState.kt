@@ -11,14 +11,13 @@ import kotlinx.collections.immutable.persistentListOf
 enum class ApduField { CLA, INS, P1, P2, DATA, LE }
 
 enum class QuickFieldId {
-    FID_SELECT,
-    P1P2,
-    QUICK_LE,
-    RECORD,
-    SFI,
-    BINARY_FILE_ID,
-    RECORD_FILE_ID,
-    RECORD_FILE_SFI,
+    SELECT_FID,
+    BINARY_P1P2,
+    BINARY_LE,
+    RECORD_NUM,
+    RECORD_SFI,
+    READ_FILE_FID,
+    READ_FILE_SFI,
 }
 
 /** Single immutable snapshot of everything the view renders. */
@@ -72,9 +71,8 @@ data class ReadRecordState(
 )
 
 data class ReadFileState(
-    val binaryFileId: String = "0006",
-    val recordFileId: String = "0000",
-    val recordFileSfi: String = "0",
+    val fileId: String = "0000",
+    val sfi: String = "0",
 )
 
 data class ScriptState(

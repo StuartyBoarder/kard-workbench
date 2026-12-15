@@ -1,6 +1,5 @@
 package io.github.stuartyboarder.kardworkbench.ui.notification
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -11,12 +10,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.ButtonDefaults
-import androidx.compose.material.Card
-import androidx.compose.material.MaterialTheme
-import androidx.compose.material.Text
-import androidx.compose.material.TextButton
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -26,9 +23,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import io.github.stuartyboarder.kardworkbench.ui.AppTheme
 import io.github.stuartyboarder.kardworkbench.ui.KardReaderIntent
 import io.github.stuartyboarder.kardworkbench.ui.MessageSeverity
 import io.github.stuartyboarder.kardworkbench.ui.UserMessage
@@ -80,7 +75,7 @@ internal fun notificationCenter(
     if (visibleMessages.isEmpty()) return
 
     Column(
-        modifier = modifier.testTag("notification-center").widthIn(max = 380.dp),
+        modifier = modifier.widthIn(max = 380.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         horizontalAlignment = Alignment.End,
     ) {
@@ -98,11 +93,7 @@ private fun notificationCard(
 ) {
     val accent = message.severity.color
     Card(
-        modifier = Modifier.fillMaxWidth().testTag("notification-${message.id.name}"),
-        shape = RoundedCornerShape(14.dp),
-        backgroundColor = AppTheme.colors.surface,
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.45f)),
-        elevation = 12.dp,
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.Top) {
             sectionBadge(message.severity.badge, accent)
@@ -110,20 +101,18 @@ private fun notificationCard(
             Column(Modifier.weight(1f)) {
                 Text(
                     message.severity.title,
-                    style = MaterialTheme.typography.subtitle1,
                     color = accent,
                 )
                 Spacer(Modifier.height(4.dp))
-                Text(message.message, style = MaterialTheme.typography.body2, color = AppTheme.colors.text)
+                Text(message.message, style = MaterialTheme.typography.bodyMedium)
             }
             Spacer(Modifier.width(8.dp))
             TextButton(
                 onClick = { send(KardReaderIntent.DismissMessage(index)) },
-                modifier = Modifier.testTag("notification-dismiss-${message.id.name}"),
+                modifier = Modifier,
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                colors = ButtonDefaults.textButtonColors(contentColor = AppTheme.colors.muted),
             ) {
-                Text("DISMISS", style = MaterialTheme.typography.button)
+                Text("DISMISS", style = MaterialTheme.typography.bodyMedium)
             }
         }
     }

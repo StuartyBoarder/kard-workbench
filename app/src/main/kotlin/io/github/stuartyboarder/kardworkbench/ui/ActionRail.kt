@@ -1,202 +1,108 @@
 package io.github.stuartyboarder.kardworkbench.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.MaterialTheme
-import androidx.compose.material.Text
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.github.stuartyboarder.kardworkbench.api.LogItem
 
 @Composable
 internal fun actionRail(
     enabled: Boolean,
     logSettings: Map<LogItem, Boolean>,
-    themeToggle: ThemeToggle,
+    themeMode: ThemeMode,
     send: (KardReaderIntent) -> Unit,
 ) {
-    Box(Modifier.width(132.dp).fillMaxHeight().background(AppTheme.colors.sunken)) {
-        Column(
-            Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 18.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                railGroup("ITSO", AppTheme.colors.primary) {
-                    railAction("C2", "Read CMD2", AppTheme.colors.primary, enabled) {
-                        send(KardReaderIntent.ReadShellCmd2)
-                    }
-                    railAction("C7", "Read CMD7", AppTheme.colors.primary, enabled) {
-                        send(KardReaderIntent.ReadShellCmd7)
-                    }
-                }
-                railGroup("EMV", AppTheme.colors.primary) {
-                    railAction("RD", "Read Card", AppTheme.colors.primary, enabled) {
-                        send(KardReaderIntent.ReadEmvCard)
-                    }
-                }
-                railGroup("LOG", AppTheme.colors.secondary) {
-                    LogItem.entries.forEach { item ->
-                        val logEnabled = logSettings[item] == true
-                        railToggle(item.name, logEnabled, AppTheme.colors.secondary) {
-                            send(KardReaderIntent.SetLogSetting(item, !logEnabled))
-                        }
-                    }
+    Surface(Modifier.width(138.dp).fillMaxHeight()) {
+        Column(Modifier.padding(8.dp)) {
+            Text("ITSO", style = MaterialTheme.typography.titleSmall)
+            railButton("Read CMD2", enabled) {
+                send(KardReaderIntent.ReadShellCmd2)
+            }
+            railButton("Read CMD7", enabled) {
+                send(KardReaderIntent.ReadShellCmd7)
+            }
+
+            Text("EMV", style = MaterialTheme.typography.titleSmall)
+            railButton("Read Card", enabled) {
+                send(KardReaderIntent.ReadEmvCard)
+            }
+
+            Text("Log", style = MaterialTheme.typography.titleSmall)
+            LogItem.entries.forEach { item ->
+                railSwitch(item.label, logSettings[item] == true) {
+                    send(KardReaderIntent.SetLogSetting(item, it))
                 }
             }
-            Column(
-                Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                railAction(
-                    shortcut = themeToggle.shortcut,
-                    label = themeToggle.label,
-                    accent = AppTheme.colors.muted,
-                    enabled = true,
-                ) {
-                    send(KardReaderIntent.ToggleTheme)
-                }
-                railAction("AB", "About", AppTheme.colors.muted, true) {
-                    send(KardReaderIntent.OpenAbout)
-                }
+
+            Spacer(Modifier.weight(1f))
+            railSwitch("Dark", themeMode == ThemeMode.DARK) {
+                send(KardReaderIntent.ToggleTheme)
+            }
+            railButton("About", true) {
+                send(KardReaderIntent.OpenAbout)
             }
         }
-        Box(
-            Modifier
-                .align(Alignment.CenterEnd)
-                .width(1.dp)
-                .fillMaxHeight()
-                .background(AppTheme.colors.border),
-        )
     }
 }
 
 @Composable
-private fun railGroup(
-    title: String,
-    accent: Color,
-    actions: @Composable ColumnScope.() -> Unit,
-) {
-    Column {
-        Text(title, style = MaterialTheme.typography.overline.copy(color = accent))
-        Spacer(Modifier.height(6.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp), content = actions)
-    }
-}
-
-@Composable
-private fun railAction(
-    shortcut: String,
-    label: String,
-    accent: Color,
-    enabled: Boolean,
+internal fun railButton(
+    text: String,
+    enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .height(38.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(if (enabled) AppTheme.colors.surface else AppTheme.colors.sunken)
-            .border(
-                1.dp,
-                AppTheme.colors.border,
-                RoundedCornerShape(10.dp),
-            ).clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    val size = ButtonDefaults.ExtraSmallContainerHeight
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.heightIn(size).fillMaxWidth(),
+        contentPadding = ButtonDefaults.contentPaddingFor(size),
     ) {
-        Box(
-            Modifier
-                .size(24.dp)
-                .clip(RoundedCornerShape(7.dp))
-                .background(accent.copy(alpha = if (enabled) 0.18f else 0.08f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                shortcut,
-                style = MaterialTheme.typography.button.copy(fontSize = 9.sp),
-                color = if (enabled) accent else AppTheme.colors.muted,
-            )
-        }
-        Spacer(Modifier.width(8.dp))
-        Text(
-            label,
-            style = MaterialTheme.typography.button.copy(fontSize = 10.sp),
-            color = if (enabled) AppTheme.colors.text else AppTheme.colors.muted,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Text(text)
     }
 }
 
+private val LogItem.label: String
+    get() = if (this == LogItem.COMMENTS) "Comments" else name
+
 @Composable
-private fun railToggle(
+private fun railSwitch(
     label: String,
-    enabled: Boolean,
-    accent: Color,
-    onToggle: () -> Unit,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
 ) {
     Row(
-        Modifier
-            .fillMaxWidth()
-            .height(30.dp)
-            .clip(
-                RoundedCornerShape(8.dp),
-            ).background(if (enabled) AppTheme.colors.surface else AppTheme.colors.sunken)
-            .border(
-                1.dp,
-                AppTheme.colors.border,
-                RoundedCornerShape(8.dp),
-            ).clickable(onClick = onToggle)
-            .padding(horizontal = 8.dp),
+        Modifier.fillMaxWidth().height(30.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            Modifier
-                .size(16.dp)
-                .clip(
-                    RoundedCornerShape(5.dp),
-                ).background(if (enabled) accent.copy(alpha = 0.2f) else Color.Transparent)
-                .border(
-                    1.dp,
-                    if (enabled) accent else AppTheme.colors.border,
-                    RoundedCornerShape(5.dp),
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (enabled) {
-                Text("✓", style = MaterialTheme.typography.button.copy(fontSize = 10.sp), color = accent)
-            }
-        }
-        Spacer(Modifier.width(8.dp))
-        Text(
-            label,
-            style = MaterialTheme.typography.button.copy(fontSize = 10.sp),
-            color = if (enabled) AppTheme.colors.text else AppTheme.colors.muted,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, maxLines = 1)
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            modifier =
+                Modifier
+                    .size(width = 36.dp, height = 22.dp)
+                    .requiredSize(width = 52.dp, height = 32.dp)
+                    .scale(0.7f),
         )
     }
 }

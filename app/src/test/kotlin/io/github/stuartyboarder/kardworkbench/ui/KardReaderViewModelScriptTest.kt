@@ -36,11 +36,10 @@ class KardReaderViewModelScriptTest {
             viewModel.onIntent(KardReaderIntent.LoadScript(bad))
 
             // then
-            val state = viewModel.uiState.value
-            assertSoftly {
-                state.scriptState.file shouldBe good
-                state.scriptState.line shouldBe "1: FIRST"
-                state.messages.last().severity shouldBe MessageSeverity.ERROR
+            assertSoftly(viewModel.uiState.value) {
+                scriptState.file shouldBe good
+                scriptState.line shouldBe "1: FIRST"
+                messages.last().severity shouldBe MessageSeverity.ERROR
             }
         }
 
@@ -48,10 +47,9 @@ class KardReaderViewModelScriptTest {
         viewModel.onIntent(KardReaderIntent.RunScript)
 
         // then
-        val log = viewModel.uiState.value.logMessages
-        assertSoftly {
-            log shouldContain "// FIRST"
-            log shouldNotContain "// SECOND"
+        assertSoftly(viewModel.uiState.value.logMessages) {
+            this shouldContain "// FIRST"
+            this shouldNotContain "// SECOND"
         }
 
         viewModel.close()

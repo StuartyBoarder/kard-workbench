@@ -13,7 +13,6 @@ import io.github.stuartyboarder.kardworkbench.itso.api.ItsoOperations
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
 import io.github.stuartyboarder.kardworkbench.script.api.LoadScriptResult
 import io.github.stuartyboarder.kardworkbench.script.api.ScriptOperations
-import io.github.stuartyboarder.kardworkbench.script.api.ScriptRunResult
 import io.github.stuartyboarder.kardworkbench.ui.UserMessages.genericFailure
 import io.github.stuartyboarder.kardworkbench.ui.UserMessages.messageContent
 import io.github.stuartyboarder.kardworkbench.ui.storedapdu.ReadStoredApduListResult
@@ -151,14 +150,8 @@ class KardReaderViewModel(
                 perform(MessageId.RUN_SCRIPT) {
                     val result = scriptOperations.executeScript()
                     ActionOutcome(
-                        if (result is ScriptRunResult.Success) {
-                            ActionResult.ScriptLineChanged(
-                                scriptOperations.currentLine,
-                            )
-                        } else {
-                            ActionResult.None
-                        },
-                        result.messageContent(),
+                        result = ActionResult.ScriptLineChanged(scriptOperations.currentLine),
+                        message = result.messageContent(),
                     )
                 }
             }
@@ -166,14 +159,8 @@ class KardReaderViewModel(
                 perform(MessageId.STEP_SCRIPT) {
                     val result = scriptOperations.stepScript()
                     ActionOutcome(
-                        if (result is ScriptRunResult.Success) {
-                            ActionResult.ScriptLineChanged(
-                                scriptOperations.currentLine,
-                            )
-                        } else {
-                            ActionResult.None
-                        },
-                        result.messageContent(),
+                        result = ActionResult.ScriptLineChanged(scriptOperations.currentLine),
+                        message = result.messageContent(),
                     )
                 }
             }

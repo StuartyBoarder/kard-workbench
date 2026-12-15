@@ -68,12 +68,16 @@ class QuickApduCardTest {
             // when
             onAllNodesWithText("0006")[0].performTextReplacement("3F00")
             onNodeWithText("Select").assertIsEnabled().performClick()
+            onAllNodesWithText("Read")[0].performClick()
+            onAllNodesWithText("1")[0].performTextReplacement("2")
             onNodeWithText("Binary").performClick()
             onNodeWithText("Record").performClick()
 
             // then
             intents.first() shouldBe KardReaderIntent.SetQuickField(QuickFieldId.SELECT_FID, "3F00")
             intents shouldContain KardReaderIntent.SelectFile
+            intents shouldContain KardReaderIntent.ReadBinary
+            intents shouldContain KardReaderIntent.SetQuickField(QuickFieldId.RECORD_NUM, "2")
             intents shouldContain KardReaderIntent.ReadBinaryFile
             intents shouldContain KardReaderIntent.ReadRecordFile
         }

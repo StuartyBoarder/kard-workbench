@@ -52,23 +52,15 @@ class CardDetailsCardTest {
             onNodeWithText("No IPEs").assertIsDisplayed()
             onNodeWithText("Details").assertIsEnabled().performClick()
             onNodeWithText("ITSO Shell").assertIsDisplayed()
+            onNodeWithText("Close").performClick()
         }
 
     @OptIn(ExperimentalTestApi::class)
     @Test
-    fun `renders emv card details`() =
+    fun `renders emv card details and opens the details dialog`() =
         runComposeUiTest {
             // given
-            val result =
-                ReadEmvCardResult.Success(
-                    EmvCardSummary(
-                        maskedPan = "411111******1111",
-                        type = "VISA",
-                        expiryDate = LocalDate(2029, 12, 31),
-                        applications = listOf(EmvApplicationSummary("VISA DEBIT", "A0000000031010")),
-                        readTimeMs = 12,
-                    ),
-                )
+            val result = emvResult()
 
             // when
             setContent {
@@ -80,6 +72,38 @@ class CardDetailsCardTest {
             // then
             onNodeWithText("411111******1111").assertIsDisplayed()
             onNodeWithText("VISA DEBIT").assertIsDisplayed()
-            onNodeWithText("Details").assertIsEnabled()
+            onNodeWithText("Details").assertIsEnabled().performClick()
+            onNodeWithText("EMV Card").assertIsDisplayed()
         }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun `shows itso details when both card results are present`() =
+        runComposeUiTest {
+            // given
+            val itso = successfulItsoRead()
+            val emv = emvResult()
+
+            // when
+            setContent {
+                MaterialTheme {
+                    cardDetailsCard(itsoShellResult = itso, emvCardResult = emv)
+                }
+            }
+
+            // then
+            onNodeWithText("633597000100000014").assertIsDisplayed()
+            onNodeWithText("411111******1111").assertDoesNotExist()
+        }
+
+    private fun emvResult() =
+        ReadEmvCardResult.Success(
+            EmvCardSummary(
+                maskedPan = "411111******1111",
+                type = "VISA",
+                expiryDate = LocalDate(2029, 12, 31),
+                applications = listOf(EmvApplicationSummary("VISA DEBIT", "A0000000031010")),
+                readTimeMs = 12,
+            ),
+        )
 }

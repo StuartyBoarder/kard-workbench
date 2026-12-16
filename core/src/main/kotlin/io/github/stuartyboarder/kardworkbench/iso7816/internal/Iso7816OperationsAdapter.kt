@@ -90,6 +90,7 @@ internal class Iso7816OperationsAdapter(
                 while (true) {
                     when (val response = readerManager.sendCommand(buildReadBinaryCommand(offset, 0))) {
                         is SendCommandResult.Success -> {
+                            if (response.data.size == 0) break
                             append(response.data)
                             offset += response.data.size
                         }

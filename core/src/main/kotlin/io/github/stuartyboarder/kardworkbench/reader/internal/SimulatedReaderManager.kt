@@ -17,7 +17,7 @@ internal class SimulatedReaderManager : ReaderManager {
             select("0006") to success(),
             // Read Binary
             readBinary("0000") to success("01".repeat(20)),
-            readBinary("0100") to success("02".repeat(20)),
+            readBinary("0014") to success("02".repeat(20)),
             // Read Record
             readRecord(1) to success("01".repeat(5)),
             readRecord(2) to success("02".repeat(5)),

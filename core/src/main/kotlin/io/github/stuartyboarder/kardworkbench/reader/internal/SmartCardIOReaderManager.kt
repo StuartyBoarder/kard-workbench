@@ -13,8 +13,9 @@ import javax.smartcardio.ResponseAPDU
 import javax.smartcardio.TerminalFactory
 
 internal class SmartCardIOReaderManager(
-    private val terminalFactory: TerminalFactory = TerminalFactory.getDefault(),
+    terminalFactoryProvider: () -> TerminalFactory = TerminalFactory::getDefault,
 ) : ReaderManager {
+    private val terminalFactory by lazy(terminalFactoryProvider)
     private var service: CardChannel? = null
     private var connectedReader: String? = null
 

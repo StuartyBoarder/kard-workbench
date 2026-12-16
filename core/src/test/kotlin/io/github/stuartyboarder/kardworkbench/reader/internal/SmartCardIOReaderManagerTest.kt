@@ -30,11 +30,23 @@ private val SUCCESS_RESPONSE_BYTES = byteArrayOf(0x90.toByte(), 0x00)
 class SmartCardIOReaderManagerTest {
     private val terminalFactory = mockk<TerminalFactory>()
     private val terminals = mockk<CardTerminals>()
-    private val readerManager = SmartCardIOReaderManager(terminalFactory)
+    private val readerManager = SmartCardIOReaderManager { terminalFactory }
 
     @BeforeEach
     fun setUp() {
         every { terminalFactory.terminals() } returns terminals
+    }
+
+    @Test
+    fun `does not create the terminal factory on construction`() {
+        var created = false
+
+        SmartCardIOReaderManager {
+            created = true
+            terminalFactory
+        }
+
+        created shouldBe false
     }
 
     @Test

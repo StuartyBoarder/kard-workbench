@@ -50,7 +50,7 @@ class ItsoOperationsTest {
         @Test
         fun `reads only the sectors reported by the processor`() {
             // given
-            val [operations, reader] =
+            val (operations, reader) =
                 itsoOperationsAndReader(
                     SELECT_CMD7 to ReaderManagerFake.success(),
                     readCmd7SectorCommand(0) to ReaderManagerFake.success(sectorZero(4)),
@@ -452,8 +452,8 @@ class ItsoOperationsTest {
                 responses
                     .toList()
                     .groupBy(
-                        { [apdu, _] -> apdu.toHexString("") },
-                        { [_, response] -> response },
+                        { (apdu, _) -> apdu.toHexString("") },
+                        { (_, response) -> response },
                     ).mapValues { it.value.toMutableList() }
             val fake = ReaderManagerFake()
             val readerManager =

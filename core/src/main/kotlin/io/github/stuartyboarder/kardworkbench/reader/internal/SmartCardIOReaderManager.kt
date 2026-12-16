@@ -59,7 +59,8 @@ internal class SmartCardIOReaderManager(
         ) { "Card terminal '$reader' not found" }
 
     override fun sendCommand(apdu: APDU) =
-        service?.transmit(CommandAPDU(apdu.bytes.toByteArray()))?.asSendCommandResult() ?: SendCommandResult.NotConnected
+        service?.transmit(CommandAPDU(apdu.bytes.toByteArray()))?.asSendCommandResult()
+            ?: SendCommandResult.NotConnected
 
     private fun ResponseAPDU.asSendCommandResult(): SendCommandResult {
         val statusWord = StatusWord.fromInt(sw)

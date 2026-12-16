@@ -118,7 +118,9 @@ internal object UserMessages {
                     message = "No card was detected on $readerName. Insert a card and try again.",
                 )
             }
-            CardConnectionResult.NotConnected -> notConnected()
+            CardConnectionResult.NotConnected -> {
+                notConnected()
+            }
         }
 
     fun ScriptRunResult.messageContent(): MessageContent? =
@@ -158,7 +160,9 @@ internal object UserMessages {
             is SelectResult.Failure -> {
                 status.failureMessage("select the file")
             }
-            SelectResult.NotConnected -> notConnected()
+            SelectResult.NotConnected -> {
+                notConnected()
+            }
         }
 
     fun ReadBinaryResult.messageContent(): MessageContent =
@@ -187,7 +191,9 @@ internal object UserMessages {
             is ReadBinaryResult.Failure -> {
                 status.failureMessage("read binary data")
             }
-            ReadBinaryResult.NotConnected -> notConnected()
+            ReadBinaryResult.NotConnected -> {
+                notConnected()
+            }
         }
 
     fun ReadRecordResult.messageContent(): MessageContent =
@@ -201,7 +207,9 @@ internal object UserMessages {
             is ReadRecordResult.Failure -> {
                 status.failureMessage("read the record")
             }
-            ReadRecordResult.NotConnected -> notConnected()
+            ReadRecordResult.NotConnected -> {
+                notConnected()
+            }
         }
 
     fun ReadRecordsResult.messageContent(): MessageContent =
@@ -221,7 +229,9 @@ internal object UserMessages {
             is ReadRecordsResult.Failure -> {
                 status.failureMessage("read the records")
             }
-            ReadRecordsResult.NotConnected -> notConnected()
+            ReadRecordsResult.NotConnected -> {
+                notConnected()
+            }
         }
 
     fun ReadEmvCardResult.messageContent(): MessageContent =

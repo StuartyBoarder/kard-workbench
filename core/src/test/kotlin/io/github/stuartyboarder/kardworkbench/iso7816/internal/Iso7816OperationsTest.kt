@@ -324,7 +324,7 @@ class Iso7816OperationsTest {
                             commandHex(APDU.buildReadBinaryCommand(offset, 0)),
                             ReaderManagerFake.success(chunk),
                         )
-                        offset += chunk.length/2
+                        offset += chunk.length / 2
                     }
                     put(
                         commandHex(APDU.buildReadBinaryCommand(offset, 0)),

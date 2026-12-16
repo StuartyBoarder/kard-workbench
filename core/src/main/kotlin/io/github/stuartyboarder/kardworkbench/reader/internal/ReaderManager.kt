@@ -28,13 +28,13 @@ internal sealed interface SendCommandResult {
         val hexSw: String,
         val status: StatusWord,
         val data: ByteString,
-    ): SendCommandResult
+    ) : SendCommandResult
 
     data class Failure(
         val hexSw: String,
         val status: StatusWord,
         val data: ByteString,
-    ): SendCommandResult
+    ) : SendCommandResult
 
     data object NotConnected : SendCommandResult
 }

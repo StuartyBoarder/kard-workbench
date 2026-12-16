@@ -25,7 +25,7 @@ internal class LoggingReaderManager(
         log.logIfNoBlank(LogItem.APDU) { line("APDU:   ${apdu.toHexString()}") }
         return delegate.sendCommand(apdu).also { response ->
             log.logIf(LogItem.APDU) {
-                if(response is SendCommandResult.Success) {
+                if (response is SendCommandResult.Success) {
                     line("SW1SW2: ${response.hexSw}")
                     line("Data:   ${response.data.toHex()}")
                 } else if (response is SendCommandResult.Failure) {

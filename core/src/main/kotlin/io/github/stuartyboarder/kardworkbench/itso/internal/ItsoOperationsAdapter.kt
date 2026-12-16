@@ -154,7 +154,9 @@ internal class ItsoOperationsAdapter(
             is SendCommandResult.Failure -> {
                 ReadSectorResult.Error(readResponse.status)
             }
-            SendCommandResult.NotConnected -> ReadSectorResult.NotConnected
+            SendCommandResult.NotConnected -> {
+                ReadSectorResult.NotConnected
+            }
         }
     }
 
@@ -189,7 +191,9 @@ internal class ItsoOperationsAdapter(
             is SendCommandResult.Failure -> {
                 ReadSectorResult.Error(response.status)
             }
-            SendCommandResult.NotConnected -> ReadSectorResult.NotConnected
+            SendCommandResult.NotConnected -> {
+                ReadSectorResult.NotConnected
+            }
         }
     }
 

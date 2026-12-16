@@ -64,29 +64,36 @@ internal class Iso7816OperationsAdapter(
         }
 
     override fun readBinaryFile(fid: String): ReadBinaryResult {
-        if (selectFile(fid) == SelectResult.FileNotFound) {
-            return ReadBinaryResult.FileNotFound
+        when (val selectResult = selectFile(fid)) {
+            is SelectResult.Failure -> return ReadBinaryResult.Failure(selectResult.status)
+            SelectResult.FileNotFound -> return ReadBinaryResult.FileNotFound
+            SelectResult.NotConnected -> return ReadBinaryResult.NotConnected
+            SelectResult.Success -> Unit
         }
 
         var truncated = false
-        val data =
-            buildByteString {
-                var offset = 0
-                do {
-                    val response = readerManager.sendCommand(buildReadBinaryCommand(offset, 0))
-                    if (response is SendCommandResult.Success) {
+        val data = buildByteString {
+            var offset = 0
+            while (true) {
+                when (val response = readerManager.sendCommand(buildReadBinaryCommand(offset, 0))) {
+                    is SendCommandResult.Success -> {
                         append(response.data)
-                    } else if (response is SendCommandResult.Failure) {
-                        truncated = response.status != StatusWord.FileNotFound
+                        offset += response.data.size
                     }
-                    offset += 0x0100
-                } while (response is SendCommandResult.Success)
+                    is SendCommandResult.Failure -> {
+                        truncated = response.status != StatusWord.FileNotFound
+                        break
+                    }
+                    SendCommandResult.NotConnected -> return ReadBinaryResult.NotConnected
+                }
             }
+        }
 
         log.log {
             line("FID: $fid")
             line(data.toHex())
         }
+
         return ReadBinaryResult.Success(data.toHex(), truncated)
     }
 

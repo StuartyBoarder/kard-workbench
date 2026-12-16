@@ -95,7 +95,7 @@ internal class SmartCardIOReaderManager(
         val atr = CardConnectionResult.Connected(card.atr.bytes.toHex())
         connectedReader = terminal.name
         logger.info { "Connected to reader $connectedReader" }
-        logger.info { "ATR: $atr" }
+        logger.info { "ATR: ${atr.atr}" }
         return atr
     }
 

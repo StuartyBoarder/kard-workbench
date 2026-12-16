@@ -200,14 +200,16 @@ internal class SimulatedReaderManagerTest {
     ) {
         val response = SimulatedReaderManager().sendRawCommand(commandHex.hexToByteString())
 
-        response.toHex() shouldBe expectedHex
+        response.shouldBeTypeOf<SendRawCommandResult.Success>()
+        response.response.toHex() shouldBe expectedHex
     }
 
     @Test
     fun `returns file not found for an unknown raw apdu command`() {
         val response = SimulatedReaderManager().sendRawCommand("00B0020000".hexToByteString())
 
-        response.toHex() shouldBe "6A82"
+        response.shouldBeTypeOf<SendRawCommandResult.Success>()
+        response.response.toHex() shouldBe "6A82"
     }
 
     companion object {

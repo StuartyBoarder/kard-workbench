@@ -89,11 +89,13 @@ internal class SimulatedReaderManager : ReaderManager {
             }
         }
 
-    override fun sendRawCommand(command: ByteString): ByteString =
-        command
-            .toHex()
-            .let { rawCommands[it] ?: "6A82" }
-            .hexToByteString()
+    override fun sendRawCommand(command: ByteString) =
+        SendRawCommandResult.Success(
+            command
+                .toHex()
+                .let { rawCommands[it] ?: "6A82" }
+                .hexToByteString(),
+        )
 
     override fun reset() =
         atr.also {

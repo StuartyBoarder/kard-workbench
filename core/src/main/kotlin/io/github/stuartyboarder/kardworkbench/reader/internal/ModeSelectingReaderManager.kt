@@ -29,7 +29,7 @@ internal class ModeSelectingReaderManager(
 
     override fun sendCommand(apdu: APDU) = current.sendCommand(apdu)
 
-    override fun sendRawCommand(command: ByteString): ByteString = current.sendRawCommand(command)
+    override fun sendRawCommand(command: ByteString) = current.sendRawCommand(command)
 
     override fun reset(): CardConnectionResult = current.reset()
 }

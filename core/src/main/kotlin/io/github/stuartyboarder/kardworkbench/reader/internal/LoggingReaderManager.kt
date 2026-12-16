@@ -44,11 +44,13 @@ internal class LoggingReaderManager(
         }
     }
 
-    override fun sendRawCommand(command: ByteString): ByteString {
+    override fun sendRawCommand(command: ByteString): SendRawCommandResult {
         log.logIfNoBlank(LogItem.APDU) { line("APDU:   ${command.toHex(" ")}") }
         return delegate.sendRawCommand(command).also { response ->
             log.logIf(LogItem.APDU) {
-                line("Data:   ${response.toHex(" ")}")
+                if (response is SendRawCommandResult.Success) {
+                    line("Data:   ${response.response.toHex(" ")}")
+                }
             }
         }
     }

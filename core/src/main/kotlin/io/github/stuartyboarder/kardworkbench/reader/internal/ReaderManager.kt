@@ -18,7 +18,7 @@ internal interface ReaderManager {
 
     fun sendCommand(apdu: APDU): SendCommandResult
 
-    fun sendRawCommand(command: ByteString): ByteString
+    fun sendRawCommand(command: ByteString): SendRawCommandResult
 
     fun reset(): CardConnectionResult
 }
@@ -37,4 +37,12 @@ internal sealed interface SendCommandResult {
     ) : SendCommandResult
 
     data object NotConnected : SendCommandResult
+}
+
+internal sealed interface SendRawCommandResult {
+    data class Success(
+        val response: ByteString,
+    ) : SendRawCommandResult
+
+    data object NotConnected : SendRawCommandResult
 }

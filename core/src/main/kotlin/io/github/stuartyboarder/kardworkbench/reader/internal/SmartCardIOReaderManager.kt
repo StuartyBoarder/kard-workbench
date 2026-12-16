@@ -79,9 +79,10 @@ internal class SmartCardIOReaderManager(
         }
     }
 
-    override fun sendRawCommand(command: ByteString): ByteString =
-        ByteString(service?.transmit(CommandAPDU(command.toByteArray()))?.bytes ?: TODO())
-
+    override fun sendRawCommand(command: ByteString): SendRawCommandResult {
+        val channel = service ?: return SendRawCommandResult.NotConnected
+        return SendRawCommandResult.Success(ByteString(channel.transmit(CommandAPDU(command.toByteArray())).bytes))
+    }
     override fun reset(): CardConnectionResult {
         service?.card?.disconnect(true)
         service = null

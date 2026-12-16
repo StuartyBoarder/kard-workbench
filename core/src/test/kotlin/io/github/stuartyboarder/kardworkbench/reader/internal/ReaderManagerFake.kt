@@ -39,11 +39,13 @@ internal class ReaderManagerFake(
             .let { commands[it] ?: error() }
 
     override fun sendRawCommand(command: ByteString) =
-        command
-            .toHex()
-            .also(sentCommands::add)
-            .let { rawCommands[it] ?: "6A82" }
-            .hexToByteString()
+        SendRawCommandResult.Success(
+            command
+                .toHex()
+                .also(sentCommands::add)
+                .let { rawCommands[it] ?: "6A82" }
+                .hexToByteString(),
+        )
 
     override fun reset() = resetResult
 

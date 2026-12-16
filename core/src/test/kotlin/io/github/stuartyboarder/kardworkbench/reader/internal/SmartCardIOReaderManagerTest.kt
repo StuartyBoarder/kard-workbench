@@ -12,6 +12,7 @@ import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
 import kotlinx.io.bytestring.ByteString
+import kotlinx.io.bytestring.hexToByteString
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import javax.smartcardio.ATR
@@ -109,7 +110,7 @@ class SmartCardIOReaderManagerTest {
         every { connected.channel.transmit(capture(command)) } returns ResponseAPDU(SUCCESS_RESPONSE_BYTES)
         readerManager.connect("Fake Reader 1")
 
-        readerManager.sendRawCommand(ByteString(0x00, 0xA4.toByte(), 0x00, 0x00)).toHex() shouldBe "9000"
+        readerManager.sendRawCommand(ByteString(0x00, 0xA4.toByte(), 0x00, 0x00)) shouldBe SendRawCommandResult.Success("9000".hexToByteString())
         command.captured.bytes.toHex() shouldBe "00A40000"
     }
 

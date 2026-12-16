@@ -2,7 +2,6 @@ package io.github.stuartyboarder.kardworkbench.reader.internal
 
 import io.github.stuartyboarder.kardworkbench.api.LogItem
 import io.github.stuartyboarder.kardworkbench.internal.CardLogAdapter
-import io.github.stuartyboarder.kardworkbench.reader.internal.APDU
 import io.github.stuartyboarder.kardworkbench.util.toHex
 import io.kotest.matchers.shouldBe
 import kotlinx.io.bytestring.ByteString
@@ -97,7 +96,7 @@ class LoggingReaderManagerTest {
 
         readerManager.connect(ReaderManagerFake.DEFAULT_READER)
 
-        received shouldBe listOf("ATR: Connected(atr=${fake.atr})", "")
+        received shouldBe listOf("ATR: ${fake.atr}", "")
     }
 
     @Test
@@ -125,7 +124,7 @@ class LoggingReaderManagerTest {
 
         readerManager.waitForCardInsert(ReaderManagerFake.DEFAULT_READER, 1000L)
 
-        received shouldBe listOf("ATR: Connected(atr=${fake.atr})", "")
+        received shouldBe listOf("ATR: ${fake.atr}", "")
     }
 
     @Test

@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.2](https://github.com/StuartyBoarder/kard-workbench/compare/v1.6.1...v1.6.2) (2026-12-16)
+
+
+### Bug Fixes
+
+* **reader:** remove use of lateinit in SmartCardIOReaderManager ([#150](https://github.com/StuartyBoarder/kard-workbench/issues/150)) ([31835ae](https://github.com/StuartyBoarder/kard-workbench/commit/31835ae09d46220239199cb841de2b05c2a54a78))
+
 ## [1.6.1](https://github.com/StuartyBoarder/kard-workbench/compare/v1.6.0...v1.6.1) (2026-12-15)
 
 

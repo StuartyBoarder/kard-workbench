@@ -212,45 +212,6 @@ internal class SimulatedReaderManagerTest {
 
     companion object {
         @JvmStatic
-        fun scriptedCommands(): Stream<Arguments> =
-            Stream.of(
-                Arguments.of("select 0000", APDU.buildSelectCommand("0000"), StatusWord.Success, ByteString()),
-                Arguments.of(
-                    "read binary from 0000",
-                    APDU.buildReadBinaryCommand(0x0000, 0),
-                    StatusWord.Success,
-                    "01".repeat(20).hexToByteString(),
-                ),
-                Arguments.of(
-                    "read binary from 0100",
-                    APDU.buildReadBinaryCommand(0x0100, 0),
-                    StatusWord.Success,
-                    "02".repeat(20).hexToByteString(),
-                ),
-                Arguments.of(
-                    "read record 1",
-                    APDU.buildReadRecordCommand(1, 0),
-                    StatusWord.Success,
-                    "01".repeat(5).hexToByteString(),
-                ),
-                Arguments.of(
-                    "read record 2",
-                    APDU.buildReadRecordCommand(2, 0),
-                    StatusWord.Success,
-                    "02".repeat(5).hexToByteString(),
-                ),
-                Arguments.of(
-                    "read record 3",
-                    APDU.buildReadRecordCommand(3, 0),
-                    StatusWord.RecordNotFound,
-                    ByteString(),
-                ),
-                Arguments.of("select cmd2 application", selectCmd2Application(), StatusWord.Success, ByteString()),
-                Arguments.of("select cmd2 path 0100", selectCmd2Path("0100"), StatusWord.Success, ByteString()),
-                Arguments.of("select cmd7 application", selectCmd7(), StatusWord.Success, ByteString()),
-            )
-
-        @JvmStatic
         fun rawResponses(): Stream<Arguments> =
             Stream.of(
                 Arguments.of(

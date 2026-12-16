@@ -248,7 +248,9 @@ internal object UserMessages {
                     message = "Could not read the EMV card. Make sure it is a supported payment card and try again.",
                 )
             }
-            ReadEmvCardResult.NotConnected -> notConnected()
+            ReadEmvCardResult.NotConnected -> {
+                notConnected()
+            }
         }
 
     fun ReadItsoShellResult.messageContent() =

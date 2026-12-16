@@ -123,6 +123,18 @@ class EmvOperationsTest {
         log.lines.shouldBeEmpty()
     }
 
+    @Test
+    fun `reports not connected when reading without a card connection`() {
+        val readerManager =
+            object : ReaderManager by ReaderManagerFake() {
+                override fun sendRawCommand(command: ByteString) = SendRawCommandResult.NotConnected
+            }
+
+        val result = EmvOperationsAdapter(KardReaderLogFake(), readerManager).readCard()
+
+        result shouldBe ReadEmvCardResult.NotConnected
+    }
+
     private fun visaReaderManager(): ReaderManagerFake =
         ReaderManagerFake(
             rawCommands =

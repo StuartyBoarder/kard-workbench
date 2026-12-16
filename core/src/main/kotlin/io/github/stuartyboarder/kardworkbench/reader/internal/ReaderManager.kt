@@ -1,6 +1,7 @@
 package io.github.stuartyboarder.kardworkbench.reader.internal
 
 import io.github.stuartyboarder.kardworkbench.api.types.CardConnectionResult
+import io.github.stuartyboarder.kardworkbench.api.types.StatusWord
 import kotlinx.io.bytestring.ByteString
 
 internal interface ReaderManager {
@@ -15,9 +16,25 @@ internal interface ReaderManager {
         timeout: Long,
     ): CardConnectionResult
 
-    fun sendCommand(apdu: APDU): APDUResponse
+    fun sendCommand(apdu: APDU): SendCommandResult
 
     fun sendRawCommand(command: ByteString): ByteString
 
     fun reset(): CardConnectionResult
+}
+
+internal sealed interface SendCommandResult {
+    data class Success(
+        val hexSw: String,
+        val status: StatusWord,
+        val data: ByteString,
+    ): SendCommandResult
+
+    data class Failure(
+        val hexSw: String,
+        val status: StatusWord,
+        val data: ByteString,
+    ): SendCommandResult
+
+    data object NotConnected : SendCommandResult
 }

@@ -15,7 +15,7 @@ import kotlinx.io.bytestring.hexToByteString
 internal class ReaderManagerFake(
     val readers: List<String> = listOf(DEFAULT_READER),
     val atr: String = fakeAtr(),
-    val commands: Map<String, APDUResponse> = emptyMap(),
+    val commands: Map<String, SendCommandResult> = emptyMap(),
     val rawCommands: Map<String, String> = emptyMap(),
     val resetResult: CardConnectionResult = CardConnectionResult.Connected(atr),
 ) : ReaderManager {
@@ -55,14 +55,14 @@ internal class ReaderManagerFake(
         fun select(fid: String) = "00A4000002${fid}00"
 
         fun success(dataHex: String = "") =
-            APDUResponse(
+            SendCommandResult.Success(
                 "9000",
                 StatusWord.Success,
                 dataHex.hexToByteString(),
             )
 
         fun error(status: StatusWord = StatusWord.FileNotFound) =
-            APDUResponse(
+            SendCommandResult.Failure(
                 status.sw.toPaddedHex(4),
                 status,
                 ByteString(),

@@ -34,7 +34,7 @@ class ModeSelectingReaderManagerTest {
             manager.getReaderWithCard() shouldBe "Virtual Reader"
             manager.connect("Virtual Reader") shouldBe CardConnectionResult.Connected("3B00")
             manager.waitForCardInsert("Virtual Reader", 100L) shouldBe CardConnectionResult.Connected("3B00")
-            manager.sendCommand(selectMf).data shouldBe ByteString(0xAA.toByte())
+            manager.sendCommand(selectMf) shouldBe ReaderManagerFake.success("AA")
             manager.sendRawCommand(rawSelect) shouldBe ByteString(0xBB.toByte(), 0x90.toByte(), 0x00)
             manager.reset() shouldBe CardConnectionResult.Connected("3B00")
         }
@@ -46,7 +46,7 @@ class ModeSelectingReaderManagerTest {
             manager.getReaderWithCard() shouldBe "Physical Reader"
             manager.connect("Physical Reader") shouldBe CardConnectionResult.Connected("3B11")
             manager.waitForCardInsert("Physical Reader", 100L) shouldBe CardConnectionResult.Connected("3B11")
-            manager.sendCommand(selectMf).data shouldBe ByteString(0xCC.toByte())
+            manager.sendCommand(selectMf) shouldBe ReaderManagerFake.success("CC")
             manager.sendRawCommand(rawSelect) shouldBe ByteString(0xDD.toByte(), 0x90.toByte(), 0x00)
             manager.reset() shouldBe CardConnectionResult.Connected("3B11")
         }

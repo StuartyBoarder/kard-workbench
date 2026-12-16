@@ -17,5 +17,8 @@ internal class KardReaderProvider(
             is CardConnectionResult.NoCardPresent -> throw IllegalStateException(
                 "No card present in reader ${result.reader}",
             )
+            CardConnectionResult.NotConnected -> throw IllegalStateException(
+                "Not connected to any reader",
+            )
         }
 }

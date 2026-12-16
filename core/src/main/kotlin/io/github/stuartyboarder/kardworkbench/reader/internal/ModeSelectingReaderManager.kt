@@ -27,7 +27,7 @@ internal class ModeSelectingReaderManager(
         timeout: Long,
     ): CardConnectionResult = current.waitForCardInsert(reader, timeout)
 
-    override fun sendCommand(apdu: APDU): APDUResponse = current.sendCommand(apdu)
+    override fun sendCommand(apdu: APDU) = current.sendCommand(apdu)
 
     override fun sendRawCommand(command: ByteString): ByteString = current.sendRawCommand(command)
 

@@ -21,12 +21,16 @@ internal class LoggingReaderManager(
         log.logIf(LogItem.ATR) { line("ATR: $it") }
     }
 
-    override fun sendCommand(apdu: APDU): APDUResponse {
+    override fun sendCommand(apdu: APDU): SendCommandResult {
         log.logIfNoBlank(LogItem.APDU) { line("APDU:   ${apdu.toHexString()}") }
         return delegate.sendCommand(apdu).also { response ->
             log.logIf(LogItem.APDU) {
-                line("SW1SW2: ${response.hexSw}")
-                line("Data:   ${response.data.toHex()}")
+                if(response is SendCommandResult.Success) {
+                    line("SW1SW2: ${response.hexSw}")
+                    line("Data:   ${response.data.toHex()}")
+                } else if (response is SendCommandResult.Failure) {
+                    line("SW1SW2: ${response.hexSw}")
+                }
             }
         }
     }

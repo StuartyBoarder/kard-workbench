@@ -15,8 +15,8 @@ import javax.smartcardio.TerminalFactory
 internal class SmartCardIOReaderManager(
     private val terminalFactory: TerminalFactory = TerminalFactory.getDefault(),
 ) : ReaderManager {
-    private lateinit var service: CardChannel
-    private lateinit var connectedReader: String
+    private var service: CardChannel? = null
+    private var connectedReader: String? = null
 
     override fun getReaderList(): List<String> =
         terminalFactory
@@ -58,21 +58,33 @@ internal class SmartCardIOReaderManager(
                 .getTerminal(reader),
         ) { "Card terminal '$reader' not found" }
 
-    override fun sendCommand(apdu: APDU) = service.transmit(CommandAPDU(apdu.bytes.toByteArray())).asAPDUResponse()
+    override fun sendCommand(apdu: APDU) =
+        service?.transmit(CommandAPDU(apdu.bytes.toByteArray()))?.asSendCommandResult() ?: SendCommandResult.NotConnected
 
-    private fun ResponseAPDU.asAPDUResponse() =
-        APDUResponse(
-            this.sw.toHexString(),
-            StatusWord.fromInt(this.sw),
-            ByteString(this.data),
-        )
+    private fun ResponseAPDU.asSendCommandResult(): SendCommandResult {
+        val statusWord = StatusWord.fromInt(sw)
+        return if (statusWord.isSuccess) {
+            SendCommandResult.Success(
+                sw.toHexString(),
+                statusWord,
+                ByteString(data),
+            )
+        } else {
+            SendCommandResult.Failure(
+                sw.toHexString(),
+                statusWord,
+                ByteString(data),
+            )
+        }
+    }
 
     override fun sendRawCommand(command: ByteString): ByteString =
-        ByteString(service.transmit(CommandAPDU(command.toByteArray())).bytes)
+        ByteString(service?.transmit(CommandAPDU(command.toByteArray()))?.bytes ?: TODO())
 
     override fun reset(): CardConnectionResult {
-        service.card.disconnect(true)
-        return connect(connectedReader)
+        service?.card?.disconnect(true)
+        val reader = connectedReader ?: return CardConnectionResult.NotConnected
+        return connect(reader)
     }
 
     private fun connect(terminal: CardTerminal): CardConnectionResult {

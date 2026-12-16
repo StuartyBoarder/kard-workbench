@@ -74,6 +74,8 @@ data class MessageContent(
 internal object UserMessages {
     private const val SEE_LOG = "See the live log for details."
 
+    private const val NOT_CONNECTED = "Not connected to reader, connect and try again."
+
     fun MessageId.genericFailure(): MessageContent =
         MessageContent(
             severity = MessageSeverity.ERROR,
@@ -116,6 +118,7 @@ internal object UserMessages {
                     message = "No card was detected on $readerName. Insert a card and try again.",
                 )
             }
+            CardConnectionResult.NotConnected -> notConnected()
         }
 
     fun ScriptRunResult.messageContent(): MessageContent? =
@@ -133,12 +136,9 @@ internal object UserMessages {
 
     fun SendApduResult.messageContent(): MessageContent? =
         when (this) {
-            is SendApduResult.Success -> {
-                null
-            }
-            is SendApduResult.Failure -> {
-                statusWord.failureMessage("send the APDU")
-            }
+            is SendApduResult.Success -> null
+            is SendApduResult.Failure -> statusWord.failureMessage("send the APDU")
+            SendApduResult.NotConnected -> notConnected()
         }
 
     fun SelectResult.messageContent(): MessageContent =
@@ -158,6 +158,7 @@ internal object UserMessages {
             is SelectResult.Failure -> {
                 status.failureMessage("select the file")
             }
+            SelectResult.NotConnected -> notConnected()
         }
 
     fun ReadBinaryResult.messageContent(): MessageContent =
@@ -186,6 +187,7 @@ internal object UserMessages {
             is ReadBinaryResult.Failure -> {
                 status.failureMessage("read binary data")
             }
+            ReadBinaryResult.NotConnected -> notConnected()
         }
 
     fun ReadRecordResult.messageContent(): MessageContent =
@@ -199,6 +201,7 @@ internal object UserMessages {
             is ReadRecordResult.Failure -> {
                 status.failureMessage("read the record")
             }
+            ReadRecordResult.NotConnected -> notConnected()
         }
 
     fun ReadRecordsResult.messageContent(): MessageContent =
@@ -218,6 +221,7 @@ internal object UserMessages {
             is ReadRecordsResult.Failure -> {
                 status.failureMessage("read the records")
             }
+            ReadRecordsResult.NotConnected -> notConnected()
         }
 
     fun ReadEmvCardResult.messageContent(): MessageContent =
@@ -249,6 +253,7 @@ internal object UserMessages {
             ReadItsoShellResult.NoItsoApplication -> "Card does not contain an ITSO application."
             is ReadItsoShellResult.ReadSectorFailed -> "Reading sector $sectorNumber failed."
             is ReadItsoShellResult.Success -> "ITSO shell read successfully."
+            ReadItsoShellResult.NotConnected -> NOT_CONNECTED
         }
 
     fun ReadStoredApduListResult.messageContent(): MessageContent? =
@@ -276,6 +281,12 @@ internal object UserMessages {
                 message = "Could not $operation: the card returned status 0x${this.sw.toHexString().takeLast(4)}.",
             )
         }
+
+    private fun notConnected() =
+        MessageContent(
+            severity = MessageSeverity.WARNING,
+            message = NOT_CONNECTED,
+        )
 }
 
 internal fun KardReaderUiState.showMessage(

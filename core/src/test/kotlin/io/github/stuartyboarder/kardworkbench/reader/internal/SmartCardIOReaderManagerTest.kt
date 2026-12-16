@@ -6,6 +6,7 @@ import io.github.stuartyboarder.kardworkbench.util.toHex
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeTypeOf
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
@@ -75,9 +76,28 @@ class SmartCardIOReaderManagerTest {
 
         val response = readerManager.sendCommand(APDU.buildSelectCommand("3F00"))
 
+        response.shouldBeTypeOf<SendCommandResult.Success>()
         response.status shouldBe StatusWord.Success
         response.data shouldBe ByteString()
         command.captured.bytes.toHex() shouldBe "00A40000023F0000"
+    }
+
+    @Test
+    fun `reports an error when sending a command and not connected to card channel`() {
+        // when
+        val response = readerManager.sendCommand(APDU.buildSelectCommand("3F00"))
+
+        // then
+        response.shouldBeTypeOf<SendCommandResult.NotConnected>()
+    }
+
+    @Test
+    fun `reports an error when resetting and not connected to card channel`() {
+        // when
+        val response = readerManager.reset()
+
+        // then
+        response.shouldBeTypeOf<CardConnectionResult.NotConnected>()
     }
 
     @Test

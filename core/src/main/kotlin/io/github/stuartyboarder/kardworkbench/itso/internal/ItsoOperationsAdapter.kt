@@ -7,9 +7,6 @@ import io.github.stuartyboarder.kardworkbench.api.types.StatusWord
 import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryDataGroup
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoOperations
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
-import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult.ReadSectorFailed
-import io.github.stuartyboarder.kardworkbench.itso.internal.ItsoOperationsAdapter.ReadSectorResult.Error
-import io.github.stuartyboarder.kardworkbench.itso.internal.ItsoOperationsAdapter.ReadSectorResult.Sector
 import io.github.stuartyboarder.kardworkbench.reader.internal.APDU
 import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManager
 import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManagerFactory
@@ -39,6 +36,8 @@ internal class ItsoOperationsAdapter(
         if (selectResponse is SendCommandResult.Failure) {
             logger.warn { "No ITSO application found, SELECT command failed: ${selectResponse.status}" }
             return ReadItsoShellResult.NoItsoApplication
+        } else if (selectResponse is SendCommandResult.NotConnected) {
+            return ReadItsoShellResult.NotConnected
         }
 
         val shellSector =
@@ -95,7 +94,7 @@ internal class ItsoOperationsAdapter(
             val sectorContent =
                 when (val sector = readSector(sectorNumber)) {
                     is ReadSectorResult.Sector -> sector.content
-                    is ReadSectorResult.Error -> return ReadSectorFailed(
+                    is ReadSectorResult.Error -> return ReadItsoShellResult.ReadSectorFailed(
                         sectorNumber,
                         sector.statusWord,
                     )
@@ -185,10 +184,10 @@ internal class ItsoOperationsAdapter(
             }
         return when (response) {
             is SendCommandResult.Success -> {
-                Sector(data)
+                ReadSectorResult.Sector(data)
             }
             is SendCommandResult.Failure -> {
-                Error(response.status)
+                ReadSectorResult.Error(response.status)
             }
             SendCommandResult.NotConnected -> ReadSectorResult.NotConnected
         }

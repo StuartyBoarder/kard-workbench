@@ -83,6 +83,7 @@ internal class SmartCardIOReaderManager(
 
     override fun reset(): CardConnectionResult {
         service?.card?.disconnect(true)
+        service = null
         val reader = connectedReader ?: return CardConnectionResult.NotConnected
         return connect(reader)
     }

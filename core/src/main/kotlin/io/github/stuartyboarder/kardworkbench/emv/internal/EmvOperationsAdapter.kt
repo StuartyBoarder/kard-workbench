@@ -41,5 +41,10 @@ internal class EmvOperationsAdapter(
             ReadEmvCardResult.Success(summary)
         }.getOrElse(::failure)
 
-    private fun failure(e: Throwable) = ReadEmvCardResult.Failure(e.message ?: "Error reading EMV card")
+    private fun failure(e: Throwable) =
+        if (e is NotConnectedException) {
+            ReadEmvCardResult.NotConnected
+        } else {
+            ReadEmvCardResult.Failure(e.message ?: "Error reading EMV card")
+        }
 }

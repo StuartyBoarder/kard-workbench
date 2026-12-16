@@ -21,4 +21,6 @@ sealed interface ReadItsoShellResult {
         val sectorNumber: Int,
         val statusWord: StatusWord,
     ) : ReadItsoShellResult
+
+    data object NotConnected : ReadItsoShellResult
 }

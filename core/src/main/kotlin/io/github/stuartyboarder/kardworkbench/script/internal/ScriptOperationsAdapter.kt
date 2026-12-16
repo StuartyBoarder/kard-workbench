@@ -139,16 +139,16 @@ internal class ScriptOperationsAdapter(
         get() =
             when (this) {
                 is ScriptStepOutcome.Reset -> {
-                    result is CardConnectionResult.NoCardPresent
+                    result !is CardConnectionResult.Connected
                 }
                 is ScriptStepOutcome.Apdu -> {
-                    result is SendApduResult.Failure
+                    result !is SendApduResult.Success
                 }
                 is ScriptStepOutcome.ReadRecords -> {
-                    result is ReadRecordsResult.Failure || result is ReadRecordsResult.FileNotFound
+                    result !is ReadRecordsResult.Success
                 }
                 is ScriptStepOutcome.ReadBinary -> {
-                    result is ReadBinaryResult.Failure || result is ReadBinaryResult.FileNotFound
+                    result !is ReadBinaryResult.Success
                 }
             }
 }

@@ -7,6 +7,7 @@ import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadBinaryResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadRecordResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadRecordsResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.RecordData
+import io.github.stuartyboarder.kardworkbench.iso7816.api.RecordData.Visible
 import io.github.stuartyboarder.kardworkbench.iso7816.api.SelectResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.SendApduResult
 import io.github.stuartyboarder.kardworkbench.reader.internal.APDU
@@ -15,6 +16,7 @@ import io.github.stuartyboarder.kardworkbench.reader.internal.APDU.Companion.bui
 import io.github.stuartyboarder.kardworkbench.reader.internal.APDU.Companion.buildSelectCommand
 import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManager
 import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManagerFactory
+import io.github.stuartyboarder.kardworkbench.reader.internal.SendCommandResult
 import io.github.stuartyboarder.kardworkbench.util.toHex
 import kotlinx.io.bytestring.append
 import kotlinx.io.bytestring.buildByteString
@@ -30,20 +32,26 @@ internal class Iso7816OperationsAdapter(
         p2: String,
         data: String?,
         le: String?,
-    ): SendApduResult =
-        readerManager.sendCommand(APDU.fromHex(cla, ins, p1, p2, data, le)).run {
-            when {
-                isSuccess -> SendApduResult.Success(status, this.data.toHex())
-                else -> SendApduResult.Failure(status)
-            }
-        }
+    ) = when (val response = readerManager.sendCommand(APDU.fromHex(cla, ins, p1, p2, data, le))) {
+        is SendCommandResult.Success -> SendApduResult.Success(response.status, response.data.toHex())
+        is SendCommandResult.Failure -> SendApduResult.Failure(response.status)
+        is SendCommandResult.NotConnected -> SendApduResult.NotConnected
+    }
 
     override fun selectFile(fid: String): SelectResult =
-        readerManager.sendCommand(buildSelectCommand(fid)).run {
-            when {
-                isSuccess -> SelectResult.Success
-                status == StatusWord.FileNotFound -> SelectResult.FileNotFound
-                else -> SelectResult.Failure(status)
+        when (val response = readerManager.sendCommand(buildSelectCommand(fid))) {
+            is SendCommandResult.Success -> {
+                SelectResult.Success
+            }
+            is SendCommandResult.Failure -> {
+                if (response.status == StatusWord.FileNotFound) {
+                    SelectResult.FileNotFound
+                } else {
+                    SelectResult.Failure(response.status)
+                }
+            }
+            SendCommandResult.NotConnected -> {
+                SelectResult.NotConnected
             }
         }
 
@@ -51,34 +59,57 @@ internal class Iso7816OperationsAdapter(
         offset: Int,
         length: Int,
     ): ReadBinaryResult =
-        readerManager.sendCommand(buildReadBinaryCommand(offset, length)).run {
-            when {
-                isSuccess -> ReadBinaryResult.Success(data.toHex())
-                else -> ReadBinaryResult.Failure(status)
+        when (val response = readerManager.sendCommand(buildReadBinaryCommand(offset, length))) {
+            is SendCommandResult.Success -> {
+                ReadBinaryResult.Success(response.data.toHex())
+            }
+            is SendCommandResult.Failure -> {
+                if (response.status == StatusWord.FileNotFound) {
+                    ReadBinaryResult.FileNotFound
+                } else {
+                    ReadBinaryResult.Failure(response.status)
+                }
+            }
+            SendCommandResult.NotConnected -> {
+                ReadBinaryResult.NotConnected
             }
         }
 
     override fun readBinaryFile(fid: String): ReadBinaryResult {
-        if (selectFile(fid) == SelectResult.FileNotFound) {
-            return ReadBinaryResult.FileNotFound
+        when (val selectResult = selectFile(fid)) {
+            is SelectResult.Failure -> return ReadBinaryResult.Failure(selectResult.status)
+            SelectResult.FileNotFound -> return ReadBinaryResult.FileNotFound
+            SelectResult.NotConnected -> return ReadBinaryResult.NotConnected
+            SelectResult.Success -> Unit
         }
 
         var truncated = false
         val data =
             buildByteString {
                 var offset = 0
-                do {
-                    val response = readerManager.sendCommand(buildReadBinaryCommand(offset, 0))
-                    append(response.data)
-                    truncated = !response.isSuccess && response.status != StatusWord.FileNotFound
-                    offset += 0x0100
-                } while (response.isSuccess)
+                while (true) {
+                    when (val response = readerManager.sendCommand(buildReadBinaryCommand(offset, 0))) {
+                        is SendCommandResult.Success -> {
+                            if (response.data.size == 0) break
+                            append(response.data)
+                            offset += response.data.size
+                        }
+                        is SendCommandResult.Failure -> {
+                            truncated = response.status != StatusWord.FileNotFound
+                            break
+                        }
+                        SendCommandResult.NotConnected -> {
+                            return ReadBinaryResult.NotConnected
+                        }
+                    }
+                }
             }
 
         log.log {
             line("FID: $fid")
             line(data.toHex())
         }
+
         return ReadBinaryResult.Success(data.toHex(), truncated)
     }
 
@@ -86,11 +117,10 @@ internal class Iso7816OperationsAdapter(
         record: Int,
         sfi: Int,
     ): ReadRecordResult =
-        readerManager.sendCommand(buildReadRecordCommand(record, sfi)).run {
-            when {
-                isSuccess -> ReadRecordResult.Success(data.toHex())
-                else -> ReadRecordResult.Failure(status)
-            }
+        when (val response = readerManager.sendCommand(buildReadRecordCommand(record, sfi))) {
+            is SendCommandResult.Success -> ReadRecordResult.Success(response.data.toHex())
+            is SendCommandResult.Failure -> ReadRecordResult.Failure(response.status)
+            is SendCommandResult.NotConnected -> ReadRecordResult.NotConnected
         }
 
     override fun readAllRecords(fid: String): ReadRecordsResult =
@@ -111,6 +141,9 @@ internal class Iso7816OperationsAdapter(
             is SelectResult.Failure -> {
                 ReadRecordsResult.Failure(selectResult.status)
             }
+            SelectResult.NotConnected -> {
+                ReadRecordsResult.NotConnected
+            }
         }
 
     override fun readAllRecords(sfi: Int) =
@@ -126,13 +159,24 @@ internal class Iso7816OperationsAdapter(
     private fun readAllRecordsInternal(sfi: Int = 0): ReadRecordsResult {
         val records = mutableListOf<RecordData>()
         for (i in 1..MAX_RECORDS) {
-            val response = readerManager.sendCommand(buildReadRecordCommand(i, sfi))
-            when {
-                response.isSuccess -> records.add(RecordData.Visible(response.data.toHex()))
-                response.status == StatusWord.FileNotFound -> return ReadRecordsResult.FileNotFound
-                response.status == StatusWord.RecordNotFound -> break
-                response.status == StatusWord.SecurityStatusNotSatisfied -> records.add(RecordData.Hidden)
-                else -> return ReadRecordsResult.Failure(response.status)
+            when (val response = readerManager.sendCommand(buildReadRecordCommand(i, sfi))) {
+                is SendCommandResult.Success -> {
+                    records.add(Visible(response.data.toHex()))
+                }
+                is SendCommandResult.Failure -> {
+                    if (response.status == StatusWord.FileNotFound) {
+                        return ReadRecordsResult.FileNotFound
+                    } else if (response.status == StatusWord.RecordNotFound) {
+                        break
+                    } else if (response.status == StatusWord.SecurityStatusNotSatisfied) {
+                        records.add(RecordData.Hidden)
+                    } else {
+                        return ReadRecordsResult.Failure(response.status)
+                    }
+                }
+                SendCommandResult.NotConnected -> {
+                    return ReadRecordsResult.NotConnected
+                }
             }
         }
         return ReadRecordsResult.Success(records)

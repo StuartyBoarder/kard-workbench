@@ -10,6 +10,7 @@ import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
 import io.github.stuartyboarder.kardworkbench.reader.internal.APDU
 import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManager
 import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManagerFactory
+import io.github.stuartyboarder.kardworkbench.reader.internal.SendCommandResult
 import kotlinx.io.bytestring.ByteString
 import kotlinx.io.bytestring.append
 import kotlinx.io.bytestring.buildByteString
@@ -32,15 +33,18 @@ internal class ItsoOperationsAdapter(
         maxSectors: Int,
     ): ReadItsoShellResult {
         val selectResponse = readerManager.sendCommand(select)
-        if (!selectResponse.isSuccess) {
+        if (selectResponse is SendCommandResult.Failure) {
             logger.warn { "No ITSO application found, SELECT command failed: ${selectResponse.status}" }
             return ReadItsoShellResult.NoItsoApplication
+        } else if (selectResponse is SendCommandResult.NotConnected) {
+            return ReadItsoShellResult.NotConnected
         }
 
         val shellSector =
             when (val result = readSector(0)) {
                 is ReadSectorResult.Sector -> result.content
                 is ReadSectorResult.Error -> return ReadItsoShellResult.ReadSectorFailed(0, result.statusWord)
+                is ReadSectorResult.NotConnected -> return ReadItsoShellResult.NotConnected
             }
 
         logger.debug { "sh=$shellSector" }
@@ -71,6 +75,7 @@ internal class ItsoOperationsAdapter(
                         sectorNumber,
                         sector.statusWord,
                     )
+                    ReadSectorResult.NotConnected -> return ReadItsoShellResult.NotConnected
                 }
 
             val parsed =
@@ -93,6 +98,7 @@ internal class ItsoOperationsAdapter(
                         sectorNumber,
                         sector.statusWord,
                     )
+                    ReadSectorResult.NotConnected -> return ReadItsoShellResult.NotConnected
                 }
             sectors[sectorNumber] = sectorContent
         }
@@ -116,6 +122,8 @@ internal class ItsoOperationsAdapter(
         data class Error(
             val statusWord: StatusWord,
         ) : ReadSectorResult
+
+        data object NotConnected : ReadSectorResult
     }
 
     private enum class DirectoryCopies {
@@ -137,13 +145,18 @@ internal class ItsoOperationsAdapter(
         val path = ByteString(0xDF.toByte(), 0x10, 0x01, sector.toByte())
         val selectPath = APDU.fromComponents(0x00, 0xA4, 0x08, 0x00, path, 0x00)
         val selectResponse = readerManager.sendCommand(selectPath)
-        if (!selectResponse.isSuccess) return ReadSectorResult.Error(selectResponse.status)
+        if (selectResponse is SendCommandResult.Failure) return ReadSectorResult.Error(selectResponse.status)
 
-        val readResponse = readerManager.sendCommand(READ_BINARY)
-        return if (readResponse.isSuccess) {
-            ReadSectorResult.Sector(readResponse.data)
-        } else {
-            ReadSectorResult.Error(readResponse.status)
+        return when (val readResponse = readerManager.sendCommand(READ_BINARY)) {
+            is SendCommandResult.Success -> {
+                ReadSectorResult.Sector(readResponse.data)
+            }
+            is SendCommandResult.Failure -> {
+                ReadSectorResult.Error(readResponse.status)
+            }
+            SendCommandResult.NotConnected -> {
+                ReadSectorResult.NotConnected
+            }
         }
     }
 
@@ -161,16 +174,26 @@ internal class ItsoOperationsAdapter(
         var response = readerManager.sendCommand(readData)
         val data =
             buildByteString {
-                append(response.data)
-                while (response.status == StatusWord.DesfireAdditionalFrame) {
-                    response = readerManager.sendCommand(ADDITIONAL_FRAME)
+                if (response is SendCommandResult.Success) {
                     append(response.data)
                 }
+                while (response is SendCommandResult.Success && response.status == StatusWord.DesfireAdditionalFrame) {
+                    response = readerManager.sendCommand(ADDITIONAL_FRAME)
+                    if (response is SendCommandResult.Success) {
+                        append(response.data)
+                    }
+                }
             }
-        return if (response.isSuccess) {
-            ReadSectorResult.Sector(data)
-        } else {
-            ReadSectorResult.Error(response.status)
+        return when (response) {
+            is SendCommandResult.Success -> {
+                ReadSectorResult.Sector(data)
+            }
+            is SendCommandResult.Failure -> {
+                ReadSectorResult.Error(response.status)
+            }
+            SendCommandResult.NotConnected -> {
+                ReadSectorResult.NotConnected
+            }
         }
     }
 

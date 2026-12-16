@@ -11,9 +11,9 @@ import io.github.stuartyboarder.kardworkbench.itso.api.ItsoOperations
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
 import io.github.stuartyboarder.kardworkbench.itso.api.ShellEnvironmentDataGroup
 import io.github.stuartyboarder.kardworkbench.reader.internal.APDU
-import io.github.stuartyboarder.kardworkbench.reader.internal.APDUResponse
 import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManager
 import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManagerFake
+import io.github.stuartyboarder.kardworkbench.reader.internal.SendCommandResult
 import io.github.stuartyboarder.kardworkbench.util.toHex
 import io.github.stuartyboarder.kardworkbench.util.toPaddedHex
 import io.kotest.assertions.assertSoftly
@@ -409,7 +409,7 @@ class ItsoOperationsTest {
         private val ADDITIONAL_FRAME = APDU.fromComponents(0x90, 0xAF, 0x00, 0x00, le = 0x00)
 
         private fun additionalFrame(dataHex: String) =
-            APDUResponse(
+            SendCommandResult.Success(
                 "91AF",
                 StatusWord.fromInt(0x91AF),
                 dataHex.hexToByteString(),
@@ -438,13 +438,13 @@ class ItsoOperationsTest {
         private const val DIRECTORY_WITHOUT_IPE_DATA = "0001048C459F3A002A53010203040011223344556677"
 
         private fun itsoOperations(
-            vararg responses: Pair<APDU, APDUResponse>,
+            vararg responses: Pair<APDU, SendCommandResult>,
             log: CardLog = KardReaderLogFake(),
             ipeDataProcessor: IpeDataProcessor = IpeDataProcessorAdapter(),
         ): ItsoOperations = itsoOperationsAndReader(*responses, log = log, ipeDataProcessor = ipeDataProcessor).first
 
         private fun itsoOperationsAndReader(
-            vararg responses: Pair<APDU, APDUResponse>,
+            vararg responses: Pair<APDU, SendCommandResult>,
             log: CardLog = KardReaderLogFake(),
             ipeDataProcessor: IpeDataProcessor = IpeDataProcessorAdapter(),
         ): Pair<ItsoOperations, ReaderManagerFake> {
@@ -458,7 +458,7 @@ class ItsoOperationsTest {
             val fake = ReaderManagerFake()
             val readerManager =
                 object : ReaderManager by fake {
-                    override fun sendCommand(apdu: APDU): APDUResponse {
+                    override fun sendCommand(apdu: APDU): SendCommandResult {
                         val hex = apdu.toHexString("")
                         fake.sentCommands.add(hex)
                         return remaining[hex]?.removeFirstOrNull()

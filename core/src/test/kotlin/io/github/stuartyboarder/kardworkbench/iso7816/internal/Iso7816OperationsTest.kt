@@ -8,8 +8,8 @@ import io.github.stuartyboarder.kardworkbench.iso7816.api.RecordData
 import io.github.stuartyboarder.kardworkbench.iso7816.api.SelectResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.SendApduResult
 import io.github.stuartyboarder.kardworkbench.reader.internal.APDU
-import io.github.stuartyboarder.kardworkbench.reader.internal.APDUResponse
 import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManagerFake
+import io.github.stuartyboarder.kardworkbench.reader.internal.SendCommandResult
 import io.kotest.assertions.assertSoftly
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
@@ -195,7 +195,7 @@ class Iso7816OperationsTest {
         private fun readerManagerReadingRecordFile(
             fid: String,
             records: List<String>,
-            selectResponse: APDUResponse = ReaderManagerFake.success(),
+            selectResponse: SendCommandResult = ReaderManagerFake.success(),
             lastRecordStatus: StatusWord = StatusWord.RecordNotFound,
         ) = ReaderManagerFake(
             commands =
@@ -278,8 +278,8 @@ class Iso7816OperationsTest {
                 listOf(
                     commandHex(APDU.buildSelectCommand("2F01")),
                     commandHex(APDU.buildReadBinaryCommand(0, 0)),
-                    commandHex(APDU.buildReadBinaryCommand(0x0100, 0)),
-                    commandHex(APDU.buildReadBinaryCommand(0x0200, 0)),
+                    commandHex(APDU.buildReadBinaryCommand(0x0002, 0)),
+                    commandHex(APDU.buildReadBinaryCommand(0x0004, 0)),
                 )
         }
 
@@ -317,15 +317,17 @@ class Iso7816OperationsTest {
         ) = ReaderManagerFake(
             commands =
                 buildMap {
+                    var offset = 0
                     put(commandHex(APDU.buildSelectCommand(fid)), ReaderManagerFake.success())
-                    chunks.forEachIndexed { index, chunk ->
+                    chunks.forEach { chunk ->
                         put(
-                            commandHex(APDU.buildReadBinaryCommand(index * 0x0100, 0)),
+                            commandHex(APDU.buildReadBinaryCommand(offset, 0)),
                             ReaderManagerFake.success(chunk),
                         )
+                        offset += chunk.length / 2
                     }
                     put(
-                        commandHex(APDU.buildReadBinaryCommand(chunks.size * 0x0100, 0)),
+                        commandHex(APDU.buildReadBinaryCommand(offset, 0)),
                         ReaderManagerFake.error(lastChunkStatus),
                     )
                 },

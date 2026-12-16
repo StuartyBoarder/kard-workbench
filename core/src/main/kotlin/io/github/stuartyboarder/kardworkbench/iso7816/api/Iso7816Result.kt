@@ -11,6 +11,8 @@ sealed interface SendApduResult {
     data class Failure(
         val statusWord: StatusWord,
     ) : SendApduResult
+
+    data object NotConnected : SendApduResult
 }
 
 sealed interface SelectResult {
@@ -21,6 +23,8 @@ sealed interface SelectResult {
     data class Failure(
         val status: StatusWord,
     ) : SelectResult
+
+    data object NotConnected : SelectResult
 }
 
 sealed interface ReadBinaryResult {
@@ -34,6 +38,8 @@ sealed interface ReadBinaryResult {
     data class Failure(
         val status: StatusWord,
     ) : ReadBinaryResult
+
+    data object NotConnected : ReadBinaryResult
 }
 
 sealed interface ReadRecordResult {
@@ -44,6 +50,8 @@ sealed interface ReadRecordResult {
     data class Failure(
         val status: StatusWord,
     ) : ReadRecordResult
+
+    data object NotConnected : ReadRecordResult
 }
 
 sealed interface ReadRecordsResult {
@@ -56,6 +64,8 @@ sealed interface ReadRecordsResult {
     data class Failure(
         val status: StatusWord,
     ) : ReadRecordsResult
+
+    data object NotConnected : ReadRecordsResult
 }
 
 sealed interface RecordData {

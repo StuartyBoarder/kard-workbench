@@ -11,4 +11,6 @@ sealed interface ReadEmvCardResult {
     data class Failure(
         val error: String,
     ) : ReadEmvCardResult
+
+    data object NotConnected : ReadEmvCardResult
 }

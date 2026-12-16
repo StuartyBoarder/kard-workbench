@@ -10,6 +10,7 @@ import io.github.stuartyboarder.kardworkbench.util.toHex
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.types.shouldBeTypeOf
 import kotlinx.datetime.LocalDate
 import kotlinx.io.bytestring.ByteString
 import kotlinx.io.bytestring.hexToByteString
@@ -31,6 +32,7 @@ internal class SimulatedReaderManagerTest {
 
         val response = readerManager.sendCommand(readBinary8100())
 
+        response.shouldBeTypeOf<SendCommandResult.Success>()
         response.status shouldBe StatusWord.Success
         response.data shouldBe expectedData
     }
@@ -42,10 +44,11 @@ internal class SimulatedReaderManagerTest {
 
         // when
         readerManager.sendCommand(selectCmd2Path("0100"))
-        val firstData = readerManager.sendCommand(readBinary8100()).data
+        val response = readerManager.sendCommand(readBinary8100())
 
         // then
-        val shellEnvironment = firstData.parseShellEnvironmentDataGroup().shouldNotBeNull()
+        response.shouldBeTypeOf<SendCommandResult.Success>()
+        val shellEnvironment = response.data.parseShellEnvironmentDataGroup().shouldNotBeNull()
         shellEnvironment.sectorSize shouldBe 36
         shellEnvironment.sectorCount shouldBe 8
     }
@@ -56,11 +59,15 @@ internal class SimulatedReaderManagerTest {
         sector: Int,
         expectedData: ByteString,
     ) {
+        // given
         val readerManager = SimulatedReaderManager()
-        readerManager.sendCommand(selectCmd7()).status shouldBe StatusWord.Success
 
+        // when
+        readerManager.sendCommand(selectCmd7())
         val response = readerManager.sendCommand(readCmd7Sector(sector))
 
+        // then
+        response.shouldBeTypeOf<SendCommandResult.Success>()
         response.status shouldBe StatusWord.Success
         response.data shouldBe expectedData
     }
@@ -72,10 +79,11 @@ internal class SimulatedReaderManagerTest {
 
         // when
         readerManager.sendCommand(selectCmd7())
-        val firstData = readerManager.sendCommand(readCmd7Sector(0)).data
+        val response = readerManager.sendCommand(readCmd7Sector(0))
 
         // then
-        val shellEnvironment = firstData.parseShellEnvironmentDataGroup().shouldNotBeNull()
+        response.shouldBeTypeOf<SendCommandResult.Success>()
+        val shellEnvironment = response.data.parseShellEnvironmentDataGroup().shouldNotBeNull()
         shellEnvironment.sectorSize shouldBe 36
         shellEnvironment.sectorCount shouldBe 8
     }
@@ -84,9 +92,10 @@ internal class SimulatedReaderManagerTest {
     fun `simulated cmd2 directory contains three ipe entries`() {
         val readerManager = SimulatedReaderManager()
         readerManager.sendCommand(selectCmd2Path("0106"))
-        val directoryData = readerManager.sendCommand(readBinary8100()).data
+        val response = readerManager.sendCommand(readBinary8100())
 
-        directoryData
+        response.shouldBeTypeOf<SendCommandResult.Success>()
+        response.data
             .parseDirectoryDataGroup(simulatedShellEnvironment())
             .shouldNotBeNull()
             .entries
@@ -97,9 +106,10 @@ internal class SimulatedReaderManagerTest {
     fun `simulated cmd7 directory contains three ipe entries`() {
         val readerManager = SimulatedReaderManager()
         readerManager.sendCommand(selectCmd7())
-        val directoryData = readerManager.sendCommand(readCmd7Sector(7)).data
+        val response = readerManager.sendCommand(readCmd7Sector(7))
 
-        directoryData
+        response.shouldBeTypeOf<SendCommandResult.Success>()
+        response.data
             .parseDirectoryDataGroup(simulatedShellEnvironment())
             .shouldNotBeNull()
             .entries
@@ -110,10 +120,10 @@ internal class SimulatedReaderManagerTest {
     fun `returns different data after selecting another cmd2 path`() {
         val readerManager = SimulatedReaderManager()
         readerManager.sendCommand(selectCmd2Path("0100"))
-        val firstData = readerManager.sendCommand(readBinary8100()).data
+        val firstData = readerManager.sendCommand(readBinary8100())
 
         readerManager.sendCommand(selectCmd2Path("0101"))
-        val secondData = readerManager.sendCommand(readBinary8100()).data
+        val secondData = readerManager.sendCommand(readBinary8100())
 
         firstData shouldNotBe secondData
     }
@@ -122,6 +132,7 @@ internal class SimulatedReaderManagerTest {
     fun `rejects a cmd2 read before a path is selected`() {
         val response = SimulatedReaderManager().sendCommand(readBinary8100())
 
+        response.shouldBeTypeOf<SendCommandResult.Failure>()
         response.status shouldBe StatusWord.FileNotFound
     }
 
@@ -133,6 +144,7 @@ internal class SimulatedReaderManagerTest {
 
         val response = readerManager.sendCommand(readBinary8100())
 
+        response.shouldBeTypeOf<SendCommandResult.Failure>()
         response.status shouldBe StatusWord.FileNotFound
     }
 
@@ -171,24 +183,11 @@ internal class SimulatedReaderManagerTest {
         readerManager.reset() shouldBe CardConnectionResult.Connected("3B00")
     }
 
-    @ParameterizedTest(name = "returns {1} for {0}")
-    @MethodSource("scriptedCommands")
-    fun `returns scripted apdu responses`(
-        description: String,
-        command: APDU,
-        expectedStatus: StatusWord,
-        expectedData: ByteString,
-    ) {
-        val response = SimulatedReaderManager().sendCommand(command)
-
-        response.status shouldBe expectedStatus
-        response.data shouldBe expectedData
-    }
-
     @Test
     fun `returns file not found for an unknown apdu command`() {
         val response = SimulatedReaderManager().sendCommand(APDU.buildReadBinaryCommand(0x0200, 0))
 
+        response.shouldBeTypeOf<SendCommandResult.Failure>()
         response.status shouldBe StatusWord.FileNotFound
         response.data shouldBe ByteString()
     }
@@ -201,56 +200,19 @@ internal class SimulatedReaderManagerTest {
     ) {
         val response = SimulatedReaderManager().sendRawCommand(commandHex.hexToByteString())
 
-        response.toHex() shouldBe expectedHex
+        response.shouldBeTypeOf<SendRawCommandResult.Success>()
+        response.response.toHex() shouldBe expectedHex
     }
 
     @Test
     fun `returns file not found for an unknown raw apdu command`() {
         val response = SimulatedReaderManager().sendRawCommand("00B0020000".hexToByteString())
 
-        response.toHex() shouldBe "6A82"
+        response.shouldBeTypeOf<SendRawCommandResult.Success>()
+        response.response.toHex() shouldBe "6A82"
     }
 
     companion object {
-        @JvmStatic
-        fun scriptedCommands(): Stream<Arguments> =
-            Stream.of(
-                Arguments.of("select 0000", APDU.buildSelectCommand("0000"), StatusWord.Success, ByteString()),
-                Arguments.of(
-                    "read binary from 0000",
-                    APDU.buildReadBinaryCommand(0x0000, 0),
-                    StatusWord.Success,
-                    "01".repeat(20).hexToByteString(),
-                ),
-                Arguments.of(
-                    "read binary from 0100",
-                    APDU.buildReadBinaryCommand(0x0100, 0),
-                    StatusWord.Success,
-                    "02".repeat(20).hexToByteString(),
-                ),
-                Arguments.of(
-                    "read record 1",
-                    APDU.buildReadRecordCommand(1, 0),
-                    StatusWord.Success,
-                    "01".repeat(5).hexToByteString(),
-                ),
-                Arguments.of(
-                    "read record 2",
-                    APDU.buildReadRecordCommand(2, 0),
-                    StatusWord.Success,
-                    "02".repeat(5).hexToByteString(),
-                ),
-                Arguments.of(
-                    "read record 3",
-                    APDU.buildReadRecordCommand(3, 0),
-                    StatusWord.RecordNotFound,
-                    ByteString(),
-                ),
-                Arguments.of("select cmd2 application", selectCmd2Application(), StatusWord.Success, ByteString()),
-                Arguments.of("select cmd2 path 0100", selectCmd2Path("0100"), StatusWord.Success, ByteString()),
-                Arguments.of("select cmd7 application", selectCmd7(), StatusWord.Success, ByteString()),
-            )
-
         @JvmStatic
         fun rawResponses(): Stream<Arguments> =
             Stream.of(

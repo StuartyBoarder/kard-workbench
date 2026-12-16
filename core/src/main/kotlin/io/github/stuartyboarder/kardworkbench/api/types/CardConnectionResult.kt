@@ -8,4 +8,6 @@ sealed interface CardConnectionResult {
     data class NoCardPresent(
         val reader: String,
     ) : CardConnectionResult
+
+    data object NotConnected : CardConnectionResult
 }

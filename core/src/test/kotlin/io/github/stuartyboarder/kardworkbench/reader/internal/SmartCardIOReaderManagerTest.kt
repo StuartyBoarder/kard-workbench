@@ -6,11 +6,13 @@ import io.github.stuartyboarder.kardworkbench.util.toHex
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeTypeOf
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
 import kotlinx.io.bytestring.ByteString
+import kotlinx.io.bytestring.hexToByteString
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import javax.smartcardio.ATR
@@ -28,11 +30,23 @@ private val SUCCESS_RESPONSE_BYTES = byteArrayOf(0x90.toByte(), 0x00)
 class SmartCardIOReaderManagerTest {
     private val terminalFactory = mockk<TerminalFactory>()
     private val terminals = mockk<CardTerminals>()
-    private val readerManager = SmartCardIOReaderManager(terminalFactory)
+    private val readerManager = SmartCardIOReaderManager { terminalFactory }
 
     @BeforeEach
     fun setUp() {
         every { terminalFactory.terminals() } returns terminals
+    }
+
+    @Test
+    fun `does not create the terminal factory on construction`() {
+        var created = false
+
+        SmartCardIOReaderManager {
+            created = true
+            terminalFactory
+        }
+
+        created shouldBe false
     }
 
     @Test
@@ -75,9 +89,28 @@ class SmartCardIOReaderManagerTest {
 
         val response = readerManager.sendCommand(APDU.buildSelectCommand("3F00"))
 
+        response.shouldBeTypeOf<SendCommandResult.Success>()
         response.status shouldBe StatusWord.Success
         response.data shouldBe ByteString()
         command.captured.bytes.toHex() shouldBe "00A40000023F0000"
+    }
+
+    @Test
+    fun `reports an error when sending a command and not connected to card channel`() {
+        // when
+        val response = readerManager.sendCommand(APDU.buildSelectCommand("3F00"))
+
+        // then
+        response.shouldBeTypeOf<SendCommandResult.NotConnected>()
+    }
+
+    @Test
+    fun `reports an error when resetting and not connected to card channel`() {
+        // when
+        val response = readerManager.reset()
+
+        // then
+        response.shouldBeTypeOf<CardConnectionResult.NotConnected>()
     }
 
     @Test
@@ -89,7 +122,8 @@ class SmartCardIOReaderManagerTest {
         every { connected.channel.transmit(capture(command)) } returns ResponseAPDU(SUCCESS_RESPONSE_BYTES)
         readerManager.connect("Fake Reader 1")
 
-        readerManager.sendRawCommand(ByteString(0x00, 0xA4.toByte(), 0x00, 0x00)).toHex() shouldBe "9000"
+        readerManager.sendRawCommand(ByteString(0x00, 0xA4.toByte(), 0x00, 0x00)) shouldBe
+            SendRawCommandResult.Success("9000".hexToByteString())
         command.captured.bytes.toHex() shouldBe "00A40000"
     }
 

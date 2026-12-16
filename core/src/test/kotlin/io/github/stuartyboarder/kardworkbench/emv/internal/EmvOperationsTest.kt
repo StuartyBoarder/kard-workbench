@@ -6,6 +6,7 @@ import io.github.stuartyboarder.kardworkbench.internal.CardLogAdapter
 import io.github.stuartyboarder.kardworkbench.internal.KardReaderLogFake
 import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManager
 import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManagerFake
+import io.github.stuartyboarder.kardworkbench.reader.internal.SendRawCommandResult
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainInOrder
@@ -122,6 +123,18 @@ class EmvOperationsTest {
         log.lines.shouldBeEmpty()
     }
 
+    @Test
+    fun `reports not connected when reading without a card connection`() {
+        val readerManager =
+            object : ReaderManager by ReaderManagerFake() {
+                override fun sendRawCommand(command: ByteString) = SendRawCommandResult.NotConnected
+            }
+
+        val result = EmvOperationsAdapter(KardReaderLogFake(), readerManager).readCard()
+
+        result shouldBe ReadEmvCardResult.NotConnected
+    }
+
     private fun visaReaderManager(): ReaderManagerFake =
         ReaderManagerFake(
             rawCommands =
@@ -141,6 +154,6 @@ class EmvOperationsTest {
 
     private fun failingReaderManager(exception: Exception): ReaderManager =
         object : ReaderManager by ReaderManagerFake() {
-            override fun sendRawCommand(command: ByteString): ByteString = throw exception
+            override fun sendRawCommand(command: ByteString): SendRawCommandResult = throw exception
         }
 }

@@ -10,14 +10,14 @@ import kotlinx.io.bytestring.hexToByteString
 internal class SimulatedReaderManager : ReaderManager {
     val readers: List<String> = listOf("Virtual Reader 1", "Virtual Reader 2")
     val atr = CardConnectionResult.Connected("3B00")
-    val commands: Map<String, APDUResponse> =
+    val commands: Map<String, SendCommandResult> =
         mapOf(
             // Select
             select("0000") to success(),
             select("0006") to success(),
             // Read Binary
             readBinary("0000") to success("01".repeat(20)),
-            readBinary("0100") to success("02".repeat(20)),
+            readBinary("0014") to success("02".repeat(20)),
             // Read Record
             readRecord(1) to success("01".repeat(5)),
             readRecord(2) to success("02".repeat(5)),
@@ -72,7 +72,7 @@ internal class SimulatedReaderManager : ReaderManager {
         timeout: Long,
     ) = atr
 
-    override fun sendCommand(apdu: APDU): APDUResponse =
+    override fun sendCommand(apdu: APDU) =
         when (val command = apdu.toHexString("")) {
             in cmd2SelectToSectorData -> {
                 selectedCmd2Path = command
@@ -89,11 +89,13 @@ internal class SimulatedReaderManager : ReaderManager {
             }
         }
 
-    override fun sendRawCommand(command: ByteString): ByteString =
-        command
-            .toHex()
-            .let { rawCommands[it] ?: "6A82" }
-            .hexToByteString()
+    override fun sendRawCommand(command: ByteString) =
+        SendRawCommandResult.Success(
+            command
+                .toHex()
+                .let { rawCommands[it] ?: "6A82" }
+                .hexToByteString(),
+        )
 
     override fun reset() =
         atr.also {
@@ -182,22 +184,17 @@ internal class SimulatedReaderManager : ReaderManager {
                 append("2953010203040011223344556677")
             }.hexToByteString()
 
-        private fun success(dataHex: String = "") =
-            APDUResponse(
-                "9000",
-                StatusWord.Success,
-                dataHex.hexToByteString(),
-            )
+        private fun success(dataHex: String = "") = success(dataHex.hexToByteString())
 
         private fun success(data: ByteString) =
-            APDUResponse(
+            SendCommandResult.Success(
                 "9000",
                 StatusWord.Success,
                 data,
             )
 
         private fun error(status: StatusWord = StatusWord.FileNotFound) =
-            APDUResponse(
+            SendCommandResult.Failure(
                 status.sw.toPaddedHex(4),
                 status,
                 ByteString(),

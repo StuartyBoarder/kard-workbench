@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.FrameWindowScope
+import io.github.stuartyboarder.kardworkbench.pcsc.api.smartCardIOReaderManager
 import io.github.stuartyboarder.kardworkbench.ui.card.apduCard
 import io.github.stuartyboarder.kardworkbench.ui.card.cardDetailsCard
 import io.github.stuartyboarder.kardworkbench.ui.card.logCard
@@ -38,7 +39,7 @@ import java.awt.Dimension
 
 @Composable
 fun FrameWindowScope.kardReaderApp() {
-    val viewModel = remember { KardReaderViewModel() }
+    val viewModel = remember { KardReaderViewModel(readerManager = smartCardIOReaderManager()) }
     val state by viewModel.uiState.collectAsState()
     var selectedSeverity by remember { mutableStateOf<MessageSeverity?>(null) }
 

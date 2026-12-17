@@ -7,7 +7,7 @@ import io.github.stuartyboarder.kardworkbench.iso7816.api.Iso7816Operations
 import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadBinaryResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadRecordsResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.SendApduResult
-import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManager
+import io.github.stuartyboarder.kardworkbench.reader.api.ReaderManager
 import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManagerFactory
 import io.github.stuartyboarder.kardworkbench.script.api.LoadScriptResult
 import io.github.stuartyboarder.kardworkbench.script.api.ScriptOperations

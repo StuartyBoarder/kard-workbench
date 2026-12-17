@@ -5,7 +5,7 @@ import io.github.stuartyboarder.kardworkbench.api.CardLog
 import io.github.stuartyboarder.kardworkbench.api.LogItem
 import io.github.stuartyboarder.kardworkbench.emv.api.EmvOperations
 import io.github.stuartyboarder.kardworkbench.emv.api.ReadEmvCardResult
-import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManager
+import io.github.stuartyboarder.kardworkbench.reader.api.ReaderManager
 import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManagerFactory
 
 internal class EmvOperationsAdapter(

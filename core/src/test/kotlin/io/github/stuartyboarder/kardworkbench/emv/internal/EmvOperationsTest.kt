@@ -4,9 +4,9 @@ import io.github.stuartyboarder.kardworkbench.api.LogItem
 import io.github.stuartyboarder.kardworkbench.emv.api.ReadEmvCardResult
 import io.github.stuartyboarder.kardworkbench.internal.CardLogAdapter
 import io.github.stuartyboarder.kardworkbench.internal.KardReaderLogFake
-import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManager
+import io.github.stuartyboarder.kardworkbench.reader.api.ReaderManager
+import io.github.stuartyboarder.kardworkbench.reader.api.SendRawCommandResult
 import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManagerFake
-import io.github.stuartyboarder.kardworkbench.reader.internal.SendRawCommandResult
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainInOrder

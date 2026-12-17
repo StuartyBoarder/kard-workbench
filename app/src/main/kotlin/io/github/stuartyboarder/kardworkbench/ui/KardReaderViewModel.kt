@@ -11,6 +11,7 @@ import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadRecordResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.SelectResult
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoOperations
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
+import io.github.stuartyboarder.kardworkbench.reader.api.ReaderManager
 import io.github.stuartyboarder.kardworkbench.script.api.LoadScriptResult
 import io.github.stuartyboarder.kardworkbench.script.api.ScriptOperations
 import io.github.stuartyboarder.kardworkbench.ui.UserMessages.genericFailure
@@ -38,6 +39,7 @@ import kotlinx.coroutines.launch
 class KardReaderViewModel(
     private val log: CardLog = CardLog(),
     mode: ReaderMode = ReaderMode.SIMULATED,
+    readerManager: ReaderManager? = null,
     readerOperations: ReaderOperations? = null,
     iso7816Operations: Iso7816Operations? = null,
     itsoOperations: ItsoOperations? = null,
@@ -67,11 +69,12 @@ class KardReaderViewModel(
     val uiState: StateFlow<KardReaderUiState> = _uiState.asStateFlow()
 
     private val modeProvider: () -> ReaderMode = { _uiState.value.readerState.mode }
-    private val readerOperations = readerOperations ?: ReaderOperations(log, modeProvider)
-    private val iso7816Operations = iso7816Operations ?: Iso7816Operations(log, modeProvider)
-    private val itsoOperations = itsoOperations ?: ItsoOperations(log, modeProvider)
-    private val emvOperations = emvOperations ?: EmvOperations(log, modeProvider)
-    private val scriptOperations = scriptOperations ?: ScriptOperations(this.iso7816Operations, log, modeProvider)
+    private val readerOperations = readerOperations ?: ReaderOperations(log, modeProvider, readerManager)
+    private val iso7816Operations = iso7816Operations ?: Iso7816Operations(log, modeProvider, readerManager)
+    private val itsoOperations = itsoOperations ?: ItsoOperations(log, modeProvider, readerManager)
+    private val emvOperations = emvOperations ?: EmvOperations(log, modeProvider, readerManager)
+    private val scriptOperations =
+        scriptOperations ?: ScriptOperations(this.iso7816Operations, log, modeProvider, readerManager)
 
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
 

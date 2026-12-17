@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test
 class ArchitectureKonsistTest {
     @Test
     fun `production code lives in the kardworkbench package`() {
-        listOf("core", "app")
+        listOf("core", "pcsc", "android", "app")
             .flatMap { Konsist.scopeFromProduction(moduleName = it).files }
             .assertTrue(strict = true) { it.hasPackage("io.github.stuartyboarder.kardworkbench..") }
     }
@@ -57,11 +57,38 @@ class ArchitectureKonsistTest {
     }
 
     @Test
-    fun `confines smartcardio to the reader internal package`() {
-        coreFiles
-            .filterNot { it.hasPackage("..reader.internal..") }
+    fun `library public types live only in api packages`() {
+        listOf("pcsc", "android")
+            .flatMap {
+                Konsist
+                    .scopeFromProduction(moduleName = it)
+                    .classesAndInterfacesAndObjects(includeNested = false, includeLocal = false)
+            }.filterNot { it.resideInPackage("..api..") }
+            .assertFalse(strict = true) { it.hasPublicOrDefaultModifier }
+    }
+
+    @Test
+    fun `confines smartcardio to the pcsc module`() {
+        listOf("core", "android", "app")
+            .flatMap { Konsist.scopeFromProduction(moduleName = it).files }
             .assertFalse(strict = true) { file ->
                 file.hasImport { it.hasNameStartingWith("javax.smartcardio") }
+            }
+        Konsist
+            .scopeFromProduction(moduleName = "pcsc")
+            .files
+            .filterNot { it.hasPackage("..pcsc.internal..") }
+            .assertFalse(strict = true) { file ->
+                file.hasImport { it.hasNameStartingWith("javax.smartcardio") }
+            }
+    }
+
+    @Test
+    fun `confines Android NFC APIs to the android module`() {
+        listOf("core", "pcsc", "app")
+            .flatMap { Konsist.scopeFromProduction(moduleName = it).files }
+            .assertFalse(strict = true) { file ->
+                file.hasImport { it.hasNameStartingWith("android.nfc") }
             }
     }
 

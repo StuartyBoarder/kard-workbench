@@ -2,8 +2,8 @@ package io.github.stuartyboarder.kardworkbench.emv.internal
 
 import com.github.devnied.emvnfccard.parser.IProvider
 import io.github.stuartyboarder.kardworkbench.api.types.CardConnectionResult
-import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManager
-import io.github.stuartyboarder.kardworkbench.reader.internal.SendRawCommandResult
+import io.github.stuartyboarder.kardworkbench.reader.api.ReaderManager
+import io.github.stuartyboarder.kardworkbench.reader.api.SendRawCommandResult
 import kotlinx.io.bytestring.ByteString
 
 internal class KardReaderProvider(

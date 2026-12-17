@@ -3,6 +3,10 @@ package io.github.stuartyboarder.kardworkbench.reader.internal
 import io.github.stuartyboarder.kardworkbench.api.CardLog
 import io.github.stuartyboarder.kardworkbench.api.LogItem
 import io.github.stuartyboarder.kardworkbench.api.types.CardConnectionResult
+import io.github.stuartyboarder.kardworkbench.reader.api.APDU
+import io.github.stuartyboarder.kardworkbench.reader.api.ReaderManager
+import io.github.stuartyboarder.kardworkbench.reader.api.SendCommandResult
+import io.github.stuartyboarder.kardworkbench.reader.api.SendRawCommandResult
 import io.github.stuartyboarder.kardworkbench.util.toHex
 import kotlinx.io.bytestring.ByteString
 

@@ -9,12 +9,6 @@ repositories {
     mavenCentral()
 }
 
-kotlin {
-    compilerOptions {
-        freeCompilerArgs.add("-Xadd-modules=java.smartcardio")
-    }
-}
-
 dependencies {
     // The public API exposes kotlinx-datetime, kotlinx-serialization and bytestring
     // types, so consumers need them on their compile classpath.

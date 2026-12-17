@@ -1,10 +1,13 @@
-package io.github.stuartyboarder.kardworkbench.reader.internal
+package io.github.stuartyboarder.kardworkbench.pcsc.internal
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.github.stuartyboarder.kardworkbench.api.types.CardConnectionResult
-import io.github.stuartyboarder.kardworkbench.api.types.StatusWord
-import io.github.stuartyboarder.kardworkbench.util.toHex
+import io.github.stuartyboarder.kardworkbench.reader.api.APDU
+import io.github.stuartyboarder.kardworkbench.reader.api.ReaderManager
+import io.github.stuartyboarder.kardworkbench.reader.api.SendCommandResult
+import io.github.stuartyboarder.kardworkbench.reader.api.SendRawCommandResult
 import kotlinx.io.bytestring.ByteString
+import java.util.HexFormat
 import javax.smartcardio.CardChannel
 import javax.smartcardio.CardTerminal
 import javax.smartcardio.CardTerminals
@@ -12,7 +15,7 @@ import javax.smartcardio.CommandAPDU
 import javax.smartcardio.ResponseAPDU
 import javax.smartcardio.TerminalFactory
 
-internal class SmartCardIOReaderManager(
+internal class SmartCardIOReaderManagerImpl(
     terminalFactoryProvider: () -> TerminalFactory = TerminalFactory::getDefault,
 ) : ReaderManager {
     private val terminalFactory by lazy(terminalFactoryProvider)
@@ -63,22 +66,7 @@ internal class SmartCardIOReaderManager(
         service?.transmit(CommandAPDU(apdu.bytes.toByteArray()))?.asSendCommandResult()
             ?: SendCommandResult.NotConnected
 
-    private fun ResponseAPDU.asSendCommandResult(): SendCommandResult {
-        val statusWord = StatusWord.fromInt(sw)
-        return if (statusWord.isSuccess) {
-            SendCommandResult.Success(
-                sw.toHexString(),
-                statusWord,
-                ByteString(data),
-            )
-        } else {
-            SendCommandResult.Failure(
-                sw.toHexString(),
-                statusWord,
-                ByteString(data),
-            )
-        }
-    }
+    private fun ResponseAPDU.asSendCommandResult(): SendCommandResult = SendCommandResult.from(ByteString(bytes))
 
     override fun sendRawCommand(command: ByteString): SendRawCommandResult {
         val channel = service ?: return SendRawCommandResult.NotConnected
@@ -95,7 +83,7 @@ internal class SmartCardIOReaderManager(
     private fun connect(terminal: CardTerminal): CardConnectionResult {
         val card = terminal.connect("*")
         service = card.basicChannel
-        val atr = CardConnectionResult.Connected(card.atr.bytes.toHex())
+        val atr = CardConnectionResult.Connected(HexFormat.of().withUpperCase().formatHex(card.atr.bytes))
         connectedReader = terminal.name
         logger.info { "Connected to reader $connectedReader" }
         logger.info { "ATR: ${atr.atr}" }

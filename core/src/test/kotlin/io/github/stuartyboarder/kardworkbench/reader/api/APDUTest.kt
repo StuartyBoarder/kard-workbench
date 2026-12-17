@@ -1,4 +1,4 @@
-package io.github.stuartyboarder.kardworkbench.reader.internal
+package io.github.stuartyboarder.kardworkbench.reader.api
 
 import io.github.stuartyboarder.kardworkbench.util.toHex
 import io.kotest.assertions.assertSoftly

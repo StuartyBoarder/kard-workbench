@@ -16,6 +16,7 @@ repositories {
 
 dependencies {
     implementation(project(":core"))
+    implementation(project(":pcsc"))
     implementation(libs.aboutlibraries.compose)
     implementation(libs.aboutlibraries.core)
     implementation(libs.kotlinx.collections.immutable)

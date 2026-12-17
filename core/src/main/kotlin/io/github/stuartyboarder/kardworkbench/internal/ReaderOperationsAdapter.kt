@@ -1,7 +1,7 @@
 package io.github.stuartyboarder.kardworkbench.internal
 
 import io.github.stuartyboarder.kardworkbench.api.ReaderOperations
-import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManager
+import io.github.stuartyboarder.kardworkbench.reader.api.ReaderManager
 
 internal class ReaderOperationsAdapter(
     private val readerManager: ReaderManager,

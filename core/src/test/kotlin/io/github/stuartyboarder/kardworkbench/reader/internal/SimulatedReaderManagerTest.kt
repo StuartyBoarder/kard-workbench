@@ -6,6 +6,9 @@ import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDate
 import io.github.stuartyboarder.kardworkbench.itso.internal.parseDirectoryDataGroup
 import io.github.stuartyboarder.kardworkbench.itso.internal.parseShellEnvironmentDataGroup
+import io.github.stuartyboarder.kardworkbench.reader.api.APDU
+import io.github.stuartyboarder.kardworkbench.reader.api.SendCommandResult
+import io.github.stuartyboarder.kardworkbench.reader.api.SendRawCommandResult
 import io.github.stuartyboarder.kardworkbench.util.toHex
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe

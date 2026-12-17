@@ -48,9 +48,11 @@ sending APDUs or running scripts against real hardware.
 ### Prerequisites
 
 - **JDK 25** (CI builds on Corretto 25).
-- That's it. The Gradle wrapper is included; no
-  separate Gradle install and **no extra local jars** are required. A PC/SC
-  smart-card reader is optional.
+- **Android SDK** with API 36 and build-tools 36.0.0, needed to build the
+  `:android` NFC library. Point `ANDROID_HOME` at it or put `sdk.dir=...` in
+  `local.properties` (gitignored).
+- The Gradle wrapper is included; no separate Gradle install and **no extra
+  local jars** are required. A PC/SC smart-card reader is optional.
 
 ### Build
 
@@ -61,6 +63,10 @@ git clone git@github.com:StuartyBoarder/kard-workbench.git
 cd kard-workbench
 ./gradlew build
 ```
+
+`:core` holds the platform-neutral card logic and reader SPI, `:pcsc` provides
+the desktop PC/SC reader, `:android` provides the NFC reader adapter, and
+`:app` is the desktop UI.
 
 ### Run
 

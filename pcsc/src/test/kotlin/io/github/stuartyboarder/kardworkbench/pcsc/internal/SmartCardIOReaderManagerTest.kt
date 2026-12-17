@@ -1,8 +1,10 @@
-package io.github.stuartyboarder.kardworkbench.reader.internal
+package io.github.stuartyboarder.kardworkbench.pcsc.internal
 
 import io.github.stuartyboarder.kardworkbench.api.types.CardConnectionResult
 import io.github.stuartyboarder.kardworkbench.api.types.StatusWord
-import io.github.stuartyboarder.kardworkbench.util.toHex
+import io.github.stuartyboarder.kardworkbench.reader.api.APDU
+import io.github.stuartyboarder.kardworkbench.reader.api.SendCommandResult
+import io.github.stuartyboarder.kardworkbench.reader.api.SendRawCommandResult
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
@@ -15,6 +17,7 @@ import kotlinx.io.bytestring.ByteString
 import kotlinx.io.bytestring.hexToByteString
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import java.util.HexFormat
 import javax.smartcardio.ATR
 import javax.smartcardio.Card
 import javax.smartcardio.CardChannel
@@ -30,7 +33,7 @@ private val SUCCESS_RESPONSE_BYTES = byteArrayOf(0x90.toByte(), 0x00)
 class SmartCardIOReaderManagerTest {
     private val terminalFactory = mockk<TerminalFactory>()
     private val terminals = mockk<CardTerminals>()
-    private val readerManager = SmartCardIOReaderManager { terminalFactory }
+    private val readerManager = SmartCardIOReaderManagerImpl { terminalFactory }
 
     @BeforeEach
     fun setUp() {
@@ -41,7 +44,7 @@ class SmartCardIOReaderManagerTest {
     fun `does not create the terminal factory on construction`() {
         var created = false
 
-        SmartCardIOReaderManager {
+        SmartCardIOReaderManagerImpl {
             created = true
             terminalFactory
         }
@@ -92,7 +95,7 @@ class SmartCardIOReaderManagerTest {
         response.shouldBeTypeOf<SendCommandResult.Success>()
         response.status shouldBe StatusWord.Success
         response.data shouldBe ByteString()
-        command.captured.bytes.toHex() shouldBe "00A40000023F0000"
+        HexFormat.of().withUpperCase().formatHex(command.captured.bytes) shouldBe "00A40000023F0000"
     }
 
     @Test
@@ -124,7 +127,7 @@ class SmartCardIOReaderManagerTest {
 
         readerManager.sendRawCommand(ByteString(0x00, 0xA4.toByte(), 0x00, 0x00)) shouldBe
             SendRawCommandResult.Success("9000".hexToByteString())
-        command.captured.bytes.toHex() shouldBe "00A40000"
+        HexFormat.of().withUpperCase().formatHex(command.captured.bytes) shouldBe "00A40000"
     }
 
     @Test

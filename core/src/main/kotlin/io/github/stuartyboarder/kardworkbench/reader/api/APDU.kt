@@ -1,4 +1,4 @@
-package io.github.stuartyboarder.kardworkbench.reader.internal
+package io.github.stuartyboarder.kardworkbench.reader.api
 
 import io.github.stuartyboarder.kardworkbench.util.toHex
 import kotlinx.io.bytestring.ByteString
@@ -7,7 +7,7 @@ import kotlinx.io.bytestring.buildByteString
 import kotlinx.io.bytestring.hexToByteString
 import kotlinx.io.bytestring.isNotEmpty
 
-internal data class APDU(
+data class APDU(
     val cla: UByte,
     val ins: UByte,
     val p1: UByte,

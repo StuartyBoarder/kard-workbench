@@ -10,10 +10,10 @@ import io.github.stuartyboarder.kardworkbench.itso.api.Isrn
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoOperations
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
 import io.github.stuartyboarder.kardworkbench.itso.api.ShellEnvironmentDataGroup
-import io.github.stuartyboarder.kardworkbench.reader.internal.APDU
-import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManager
+import io.github.stuartyboarder.kardworkbench.reader.api.APDU
+import io.github.stuartyboarder.kardworkbench.reader.api.ReaderManager
+import io.github.stuartyboarder.kardworkbench.reader.api.SendCommandResult
 import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManagerFake
-import io.github.stuartyboarder.kardworkbench.reader.internal.SendCommandResult
 import io.github.stuartyboarder.kardworkbench.util.toHex
 import io.github.stuartyboarder.kardworkbench.util.toPaddedHex
 import io.kotest.assertions.assertSoftly
@@ -34,7 +34,7 @@ class ItsoOperationsTest {
         @Test
         fun `returns the sector data from the cmd7 shell`() {
             // given
-            val operations = ItsoOperations(CardLog()) { ReaderMode.SIMULATED }
+            val operations = ItsoOperations(CardLog(), mode = { ReaderMode.SIMULATED })
 
             // when
             val result = operations.readShellCmd7()
@@ -214,7 +214,7 @@ class ItsoOperationsTest {
         @Test
         fun `returns the sector data from the cmd2 shell`() {
             // given
-            val operations = ItsoOperations(CardLog()) { ReaderMode.SIMULATED }
+            val operations = ItsoOperations(CardLog(), mode = { ReaderMode.SIMULATED })
 
             // when
             val result = operations.readShellCmd2()

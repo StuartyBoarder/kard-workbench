@@ -2,6 +2,8 @@ package io.github.stuartyboarder.kardworkbench.reader.internal
 
 import io.github.stuartyboarder.kardworkbench.api.ReaderMode
 import io.github.stuartyboarder.kardworkbench.api.types.CardConnectionResult
+import io.github.stuartyboarder.kardworkbench.reader.api.APDU
+import io.github.stuartyboarder.kardworkbench.reader.api.ReaderManager
 import kotlinx.io.bytestring.ByteString
 
 internal class ModeSelectingReaderManager(

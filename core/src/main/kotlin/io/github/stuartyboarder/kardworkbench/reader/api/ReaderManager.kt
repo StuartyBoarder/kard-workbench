@@ -1,10 +1,12 @@
-package io.github.stuartyboarder.kardworkbench.reader.internal
+package io.github.stuartyboarder.kardworkbench.reader.api
 
 import io.github.stuartyboarder.kardworkbench.api.types.CardConnectionResult
 import io.github.stuartyboarder.kardworkbench.api.types.StatusWord
+import io.github.stuartyboarder.kardworkbench.util.toPaddedHex
 import kotlinx.io.bytestring.ByteString
 
-internal interface ReaderManager {
+/** Platform reader SPI: desktop PC/SC and Android NFC provide implementations. */
+interface ReaderManager {
     fun getReaderList(): List<String>
 
     fun getReaderWithCard(): String?
@@ -23,7 +25,7 @@ internal interface ReaderManager {
     fun reset(): CardConnectionResult
 }
 
-internal sealed interface SendCommandResult {
+sealed interface SendCommandResult {
     data class Success(
         val hexSw: String,
         val status: StatusWord,
@@ -37,9 +39,25 @@ internal sealed interface SendCommandResult {
     ) : SendCommandResult
 
     data object NotConnected : SendCommandResult
+
+    companion object {
+        fun from(response: ByteString): SendCommandResult {
+            require(response.size >= 2) { "APDU response must contain SW1SW2" }
+            val sw =
+                ((response[response.size - 2].toInt() and 0xFF) shl 8) or
+                    (response[response.size - 1].toInt() and 0xFF)
+            val status = StatusWord.fromInt(sw)
+            val data = response.substring(0, response.size - 2)
+            return if (status.isSuccess) {
+                Success(sw.toPaddedHex(4), status, data)
+            } else {
+                Failure(sw.toPaddedHex(4), status, data)
+            }
+        }
+    }
 }
 
-internal sealed interface SendRawCommandResult {
+sealed interface SendRawCommandResult {
     data class Success(
         val response: ByteString,
     ) : SendRawCommandResult

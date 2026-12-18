@@ -1,23 +1,45 @@
 package io.github.stuartyboarder.kardworkbench.android.internal
 
+import android.app.Activity
+import android.content.Context
+import android.nfc.NfcAdapter
+import android.nfc.tech.IsoDep
+import io.github.oshai.kotlinlogging.KotlinLogging
+import io.github.stuartyboarder.kardworkbench.android.api.AndroidReaderManager
 import io.github.stuartyboarder.kardworkbench.api.types.CardConnectionResult
 import io.github.stuartyboarder.kardworkbench.reader.api.APDU
-import io.github.stuartyboarder.kardworkbench.reader.api.ReaderManager
 import io.github.stuartyboarder.kardworkbench.reader.api.SendCommandResult
 import io.github.stuartyboarder.kardworkbench.reader.api.SendRawCommandResult
 import kotlinx.io.bytestring.ByteString
 import java.io.IOException
 
-internal class NfcReaderManager(
-    private val connectionProvider: () -> NfcConnection?,
-) : ReaderManager {
-    private var connection: NfcConnection? = null
+internal class NfcReaderManager : AndroidReaderManager {
+    private var nfcAdapter: NfcAdapter? = null
+    private var isoDep: IsoDep? = null
 
-    override fun getReaderList(): List<String> =
-        (connection ?: connectionProvider())?.let { listOf(it.name) } ?: emptyList()
+    override fun onCreate(context: Context) {
+        nfcAdapter = NfcAdapter.getDefaultAdapter(context)
+    }
 
-    override fun getReaderWithCard(): String? =
-        connection?.takeIf { it.isConnected }?.name ?: connectionProvider()?.name
+    override fun onResume(activity: Activity) {
+        nfcAdapter?.enableReaderMode(
+            activity,
+            { tag ->
+                isoDep = IsoDep.get(tag)
+                isoDep?.connect() ?: logger.warn { "Tag does not support ISO-DEP" }
+            },
+            NfcAdapter.FLAG_READER_NFC_A or NfcAdapter.FLAG_READER_NFC_B or NfcAdapter.FLAG_READER_SKIP_NDEF_CHECK,
+            null,
+        )
+    }
+
+    override fun onPause(activity: Activity) {
+        nfcAdapter?.disableReaderMode(activity)
+    }
+
+    override fun getReaderList(): List<String> = listOf("NFC Adapter")
+
+    override fun getReaderWithCard(): String = "NFC Adapter"
 
     override fun connect(reader: String): CardConnectionResult = connectToTag()
 
@@ -37,28 +59,20 @@ internal class NfcReaderManager(
         }
 
     override fun sendRawCommand(command: ByteString): SendRawCommandResult {
-        val tag = connection?.takeIf { it.isConnected } ?: return SendRawCommandResult.NotConnected
-        return try {
-            SendRawCommandResult.Success(ByteString(tag.transceive(command.toByteArray())))
-        } catch (e: IOException) {
-            SendRawCommandResult.NotConnected
-        }
+        val dep = isoDep ?: return SendRawCommandResult.NotConnected
+        if (!dep.isConnected) return SendRawCommandResult.NotConnected
+        return SendRawCommandResult.Success(ByteString(dep.transceive(command.toByteArray())))
     }
 
-    override fun reset(): CardConnectionResult {
-        connection?.close()
-        connection = null
-        return connectToTag()
-    }
+    override fun reset() = connectToTag()
 
     private fun connectToTag(): CardConnectionResult {
-        val tag = connection ?: connectionProvider() ?: return CardConnectionResult.NotConnected
-        return try {
-            tag.connect()
-            connection = tag
-            CardConnectionResult.Connected(tag.atrHex)
-        } catch (e: IOException) {
-            CardConnectionResult.NotConnected
-        }
+        val dep = isoDep ?: return CardConnectionResult.NotConnected
+        val atr = dep.historicalBytes ?: dep.hiLayerResponse
+        return CardConnectionResult.Connected(atr.toHexString())
+    }
+
+    companion object {
+        val logger = KotlinLogging.logger { }
     }
 }

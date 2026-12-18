@@ -24,11 +24,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import io.github.stuartyboarder.kardworkbench.ui.KardReaderIntent
-import io.github.stuartyboarder.kardworkbench.ui.MessageSeverity
-import io.github.stuartyboarder.kardworkbench.ui.UserMessage
+import io.github.stuartyboarder.kardworkbench.app.common.KardReaderIntent
+import io.github.stuartyboarder.kardworkbench.app.common.MessageSeverity
+import io.github.stuartyboarder.kardworkbench.app.common.UserMessage
+import io.github.stuartyboarder.kardworkbench.app.common.sectionBadge
 import io.github.stuartyboarder.kardworkbench.ui.color
-import io.github.stuartyboarder.kardworkbench.ui.components.sectionBadge
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 

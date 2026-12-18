@@ -3,14 +3,10 @@ plugins {
     id("jacoco")
 }
 
-repositories {
-    google()
-    mavenCentral()
-}
-
 android {
     namespace = "io.github.stuartyboarder.kardworkbench.android"
-    compileSdk = 36
+    compileSdk = 37
+    compileSdkMinor = 2
 
     defaultConfig {
         minSdk = 24
@@ -19,6 +15,7 @@ android {
 
 dependencies {
     implementation(project(":core"))
+    implementation(libs.bundles.logging)
 
     testImplementation(libs.bundles.testing)
     testRuntimeOnly(libs.junit.platform.launcher)

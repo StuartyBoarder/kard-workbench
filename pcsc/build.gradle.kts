@@ -3,10 +3,6 @@ plugins {
     id("org.jetbrains.kotlin.jvm")
 }
 
-repositories {
-    mavenCentral()
-}
-
 kotlin {
     compilerOptions {
         freeCompilerArgs.add("-Xadd-modules=java.smartcardio")

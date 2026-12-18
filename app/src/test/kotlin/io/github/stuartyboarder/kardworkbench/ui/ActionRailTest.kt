@@ -8,6 +8,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import io.github.stuartyboarder.kardworkbench.api.CardLog
+import io.github.stuartyboarder.kardworkbench.app.common.KardReaderIntent
+import io.github.stuartyboarder.kardworkbench.app.common.ThemeMode
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 

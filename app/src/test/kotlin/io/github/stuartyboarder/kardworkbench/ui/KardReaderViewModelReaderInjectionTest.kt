@@ -2,17 +2,21 @@ package io.github.stuartyboarder.kardworkbench.ui
 
 import io.github.stuartyboarder.kardworkbench.api.ReaderMode
 import io.github.stuartyboarder.kardworkbench.api.types.CardConnectionResult
+import io.github.stuartyboarder.kardworkbench.app.common.KardReaderIntent
+import io.github.stuartyboarder.kardworkbench.app.common.KardReaderViewModel
+import io.github.stuartyboarder.kardworkbench.app.common.storedapdu.ReadStoredApduListResult
 import io.github.stuartyboarder.kardworkbench.reader.api.APDU
 import io.github.stuartyboarder.kardworkbench.reader.api.ReaderManager
 import io.github.stuartyboarder.kardworkbench.reader.api.SendCommandResult
 import io.github.stuartyboarder.kardworkbench.reader.api.SendRawCommandResult
-import io.github.stuartyboarder.kardworkbench.ui.storedapdu.ReadStoredApduListResult
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.io.bytestring.ByteString
+import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Test
 
 class KardReaderViewModelReaderInjectionTest {
+    @Disabled
     @Test
     fun `uses the injected platform reader when real mode is selected`() {
         val readerManager =

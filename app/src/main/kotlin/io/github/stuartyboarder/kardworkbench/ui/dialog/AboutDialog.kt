@@ -28,10 +28,10 @@ import com.mikepenz.aboutlibraries.ui.compose.m3.libraryColors
 import com.mikepenz.aboutlibraries.ui.compose.m3.style.m3VariantColors
 import com.mikepenz.aboutlibraries.ui.compose.produceLibraries
 import com.mikepenz.aboutlibraries.ui.compose.style.DefaultLibraryActionBadges
+import io.github.stuartyboarder.kardworkbench.app.common.KardReaderIntent
+import io.github.stuartyboarder.kardworkbench.app.common.primaryButton
+import io.github.stuartyboarder.kardworkbench.app.common.sectionBadge
 import io.github.stuartyboarder.kardworkbench.ui.AppVersion
-import io.github.stuartyboarder.kardworkbench.ui.KardReaderIntent
-import io.github.stuartyboarder.kardworkbench.ui.components.primaryButton
-import io.github.stuartyboarder.kardworkbench.ui.components.sectionBadge
 
 private const val OPEN_GOV_LICENCE = "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
 

@@ -1,6 +1,7 @@
 package io.github.stuartyboarder.kardworkbench.ui
 
-import io.github.stuartyboarder.kardworkbench.ui.storedapdu.ReadStoredApduListResult
+import io.github.stuartyboarder.kardworkbench.app.common.KardReaderViewModel
+import io.github.stuartyboarder.kardworkbench.app.common.storedapdu.ReadStoredApduListResult
 import io.kotest.matchers.shouldNotBe
 import kotlinx.coroutines.Dispatchers
 import org.junit.jupiter.api.Test

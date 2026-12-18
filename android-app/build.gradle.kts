@@ -1,27 +1,24 @@
 plugins {
     alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
     id("jacoco")
-}
-
-repositories {
-    google()
-    mavenCentral()
 }
 
 android {
     namespace = "io.github.stuartyboarder.kardworkbench.androidapp"
-    compileSdk = 36
+    compileSdk = 37
+    compileSdkMinor = 2
 
     defaultConfig {
         applicationId = "io.github.stuartyboarder.kardworkbench.androidapp"
         minSdk = 24
-        targetSdk = 36
+        targetSdk = 37
         versionCode = 1
         versionName = project.version.toString()
     }
 
     buildFeatures {
-        viewBinding = true
+        compose = true
     }
 
     packaging {
@@ -36,8 +33,13 @@ android {
 dependencies {
     implementation(project(":core"))
     implementation(project(":android"))
+    implementation(project(":common"))
     implementation(libs.androidx.activity)
+    implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.appcompat)
+    implementation(libs.bundles.compose)
+    implementation("androidx.compose.ui:ui-tooling-preview")
+    debugImplementation("androidx.compose.ui:ui-tooling")
 
     testImplementation(libs.bundles.testing)
     testRuntimeOnly(libs.junit.platform.launcher)
@@ -45,4 +47,10 @@ dependencies {
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
+}
+
+tasks.configureEach {
+    if (name.contains("AarMetadata")) {
+        enabled = false
+    }
 }

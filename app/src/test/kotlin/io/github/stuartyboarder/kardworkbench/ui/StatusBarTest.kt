@@ -5,6 +5,9 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import io.github.stuartyboarder.kardworkbench.app.common.MessageId
+import io.github.stuartyboarder.kardworkbench.app.common.MessageSeverity
+import io.github.stuartyboarder.kardworkbench.app.common.UserMessage
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 

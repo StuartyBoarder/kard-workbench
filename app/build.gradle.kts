@@ -1,6 +1,7 @@
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 
 plugins {
+    // TODO alias all
     alias(libs.plugins.about.libraries)
     id("jacoco")
     id("org.jetbrains.kotlin.jvm")
@@ -9,20 +10,17 @@ plugins {
     kotlin("plugin.serialization")
 }
 
-repositories {
-    google()
-    mavenCentral()
-}
-
 dependencies {
     implementation(project(":core"))
     implementation(project(":pcsc"))
+    implementation(project(":common"))
     implementation(libs.aboutlibraries.compose)
     implementation(libs.aboutlibraries.core)
     implementation(libs.kotlinx.collections.immutable)
     implementation(libs.kotlinx.datetime)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.bundles.compose)
+    implementation(libs.compose.runtime)
 
     testImplementation(libs.bundles.testing)
     testImplementation(libs.compose.ui.test)

@@ -4,11 +4,6 @@ plugins {
     kotlin("plugin.serialization")
 }
 
-repositories {
-    google()
-    mavenCentral()
-}
-
 dependencies {
     // The public API exposes kotlinx-datetime, kotlinx-serialization and bytestring
     // types, so consumers need them on their compile classpath.

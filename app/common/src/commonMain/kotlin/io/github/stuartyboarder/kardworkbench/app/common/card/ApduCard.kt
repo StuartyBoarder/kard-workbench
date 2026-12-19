@@ -9,10 +9,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.stuartyboarder.kardworkbench.app.common.ApduField
 import io.github.stuartyboarder.kardworkbench.app.common.ApduState
-import io.github.stuartyboarder.kardworkbench.app.common.KardReaderIntent
 import io.github.stuartyboarder.kardworkbench.app.common.CodeField
 import io.github.stuartyboarder.kardworkbench.app.common.DetailRow
 import io.github.stuartyboarder.kardworkbench.app.common.DropdownMenu
+import io.github.stuartyboarder.kardworkbench.app.common.KardReaderIntent
 import io.github.stuartyboarder.kardworkbench.app.common.OutlineButton
 import io.github.stuartyboarder.kardworkbench.app.common.PrimaryButton
 import io.github.stuartyboarder.kardworkbench.app.common.SectionCard

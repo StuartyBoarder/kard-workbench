@@ -26,11 +26,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.stuartyboarder.kardworkbench.api.ReaderMode
 import io.github.stuartyboarder.kardworkbench.app.common.AppTheme
-import io.github.stuartyboarder.kardworkbench.app.common.KardReaderIntent
-import io.github.stuartyboarder.kardworkbench.app.common.ReaderState
 import io.github.stuartyboarder.kardworkbench.app.common.DropdownMenu
+import io.github.stuartyboarder.kardworkbench.app.common.KardReaderIntent
 import io.github.stuartyboarder.kardworkbench.app.common.OutlineButton
 import io.github.stuartyboarder.kardworkbench.app.common.PrimaryButton
+import io.github.stuartyboarder.kardworkbench.app.common.ReaderState
 import io.github.stuartyboarder.kardworkbench.app.common.SectionCard
 
 @Composable

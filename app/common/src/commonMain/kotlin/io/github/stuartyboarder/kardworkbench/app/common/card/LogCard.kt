@@ -25,11 +25,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import io.github.stuartyboarder.kardworkbench.app.common.AppTheme
-import io.github.stuartyboarder.kardworkbench.app.common.KardReaderIntent
 import io.github.stuartyboarder.kardworkbench.app.common.CodeField
-import io.github.stuartyboarder.kardworkbench.app.common.monoStyle
+import io.github.stuartyboarder.kardworkbench.app.common.KardReaderIntent
 import io.github.stuartyboarder.kardworkbench.app.common.OutlineButton
 import io.github.stuartyboarder.kardworkbench.app.common.SectionCard
+import io.github.stuartyboarder.kardworkbench.app.common.monoStyle
 
 @Composable
 fun LogCard(

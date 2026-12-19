@@ -21,12 +21,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.stuartyboarder.kardworkbench.app.common.OutlineButton
+import io.github.stuartyboarder.kardworkbench.app.common.SectionCard
 import io.github.stuartyboarder.kardworkbench.app.common.dialog.EmvCardDetails
 import io.github.stuartyboarder.kardworkbench.app.common.dialog.ItsoShellDetails
 import io.github.stuartyboarder.kardworkbench.app.common.itso.itsoFvcLabel
 import io.github.stuartyboarder.kardworkbench.app.common.itso.itsoTypeLabel
-import io.github.stuartyboarder.kardworkbench.app.common.OutlineButton
-import io.github.stuartyboarder.kardworkbench.app.common.SectionCard
 import io.github.stuartyboarder.kardworkbench.emv.api.ReadEmvCardResult
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp16
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp23

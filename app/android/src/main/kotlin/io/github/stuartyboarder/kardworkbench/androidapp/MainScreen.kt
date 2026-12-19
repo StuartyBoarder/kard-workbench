@@ -30,6 +30,7 @@ import io.github.stuartyboarder.kardworkbench.android.api.AndroidReaderManager
 import io.github.stuartyboarder.kardworkbench.android.api.androidReaderManager
 import io.github.stuartyboarder.kardworkbench.app.common.KardReaderIntent
 import io.github.stuartyboarder.kardworkbench.app.common.KardReaderViewModel
+import io.github.stuartyboarder.kardworkbench.app.common.PrimaryButton
 import io.github.stuartyboarder.kardworkbench.app.common.appMaterial3Colors
 import io.github.stuartyboarder.kardworkbench.app.common.card.ApduCard
 import io.github.stuartyboarder.kardworkbench.app.common.card.CardDetailsCard
@@ -38,7 +39,6 @@ import io.github.stuartyboarder.kardworkbench.app.common.card.QuickApduCard
 import io.github.stuartyboarder.kardworkbench.app.common.card.ReaderCard
 import io.github.stuartyboarder.kardworkbench.app.common.card.ScriptCard
 import io.github.stuartyboarder.kardworkbench.app.common.paletteFor
-import io.github.stuartyboarder.kardworkbench.app.common.PrimaryButton
 import kotlinx.coroutines.launch
 
 @Composable

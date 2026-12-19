@@ -13,15 +13,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.github.stuartyboarder.kardworkbench.app.common.CodeField
 import io.github.stuartyboarder.kardworkbench.app.common.KardReaderIntent
+import io.github.stuartyboarder.kardworkbench.app.common.OutlineButton
 import io.github.stuartyboarder.kardworkbench.app.common.QuickFieldId
 import io.github.stuartyboarder.kardworkbench.app.common.ReadBinaryState
 import io.github.stuartyboarder.kardworkbench.app.common.ReadFileState
 import io.github.stuartyboarder.kardworkbench.app.common.ReadRecordState
-import io.github.stuartyboarder.kardworkbench.app.common.SelectFileState
-import io.github.stuartyboarder.kardworkbench.app.common.CodeField
-import io.github.stuartyboarder.kardworkbench.app.common.OutlineButton
 import io.github.stuartyboarder.kardworkbench.app.common.SectionCard
+import io.github.stuartyboarder.kardworkbench.app.common.SelectFileState
 
 private data class QuickField(
     val label: String,

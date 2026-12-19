@@ -1,0 +1,54 @@
+plugins {
+    alias(libs.plugins.kotlin.multiplatform)
+    alias(libs.plugins.android.kotlin.multiplatform.library)
+    alias(libs.plugins.compose.multiplatform)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
+}
+
+kotlin {
+    android {
+        namespace = "io.github.stuartyboarder.kardworkbench.app.common"
+        compileSdk {
+            version =
+                release(37) {
+                    minorApiLevel = 2
+                }
+        }
+        minSdk = 24
+        androidResources {
+            enable = true
+        }
+        withHostTest {}
+    }
+    jvm("desktop")
+
+    sourceSets {
+        commonMain.dependencies {
+            api(libs.bundles.compose)
+            api(libs.kotlinx.collections.immutable)
+            implementation(libs.kotlinx.serialization.json)
+            implementation(project(":core:core"))
+        }
+        commonTest.dependencies {
+            implementation(kotlin("test"))
+            implementation(libs.bundles.testing)
+            implementation(libs.compose.ui.test)
+        }
+
+        getByName("desktopTest") {
+            dependencies {
+                runtimeOnly(libs.junit.platform.launcher)
+            }
+        }
+    }
+}
+
+dependencies {
+    "androidRuntimeClasspath"(libs.compose.ui.tooling)
+}
+
+tasks.withType<Test>().configureEach {
+    useJUnitPlatform()
+    systemProperty("java.awt.headless", "true")
+}

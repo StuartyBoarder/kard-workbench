@@ -1,0 +1,225 @@
+package io.github.stuartyboarder.kardworkbench.app.common.card
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import io.github.stuartyboarder.kardworkbench.app.common.dialog.emvCardDetails
+import io.github.stuartyboarder.kardworkbench.app.common.dialog.itsoShellDetails
+import io.github.stuartyboarder.kardworkbench.app.common.itso.itsoFvcLabel
+import io.github.stuartyboarder.kardworkbench.app.common.itso.itsoTypeLabel
+import io.github.stuartyboarder.kardworkbench.app.common.outlineButton
+import io.github.stuartyboarder.kardworkbench.app.common.sectionCard
+import io.github.stuartyboarder.kardworkbench.emv.api.ReadEmvCardResult
+import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp16
+import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp23
+import io.github.stuartyboarder.kardworkbench.itso.api.Loc1
+import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Payload
+import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
+import kotlinx.io.bytestring.toHexString
+
+@Composable
+fun cardDetailsCard(
+    itsoShellResult: ReadItsoShellResult.Success? = null,
+    emvCardResult: ReadEmvCardResult.Success? = null,
+    modifier: Modifier = Modifier.Companion,
+) {
+    var showDetails by remember(itsoShellResult, emvCardResult) { mutableStateOf(false) }
+
+    if (showDetails) {
+        if (itsoShellResult != null) {
+            itsoShellDetails(itsoShellResult, onDismiss = { showDetails = false })
+        } else if (emvCardResult != null) {
+            emvCardDetails(emvCardResult, onDismiss = { showDetails = false })
+        }
+    }
+
+    sectionCard(
+        title = "Card Details",
+        badge = "D",
+        modifier = modifier,
+        action = { outlineButton("Details", itsoShellResult != null || emvCardResult != null) { showDetails = true } },
+    ) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (itsoShellResult != null) {
+                infoRow {
+                    val env = itsoShellResult.shellEnvironment
+                    row("ISRN", env.isrn.value)
+                    row("FVC", env.fvc.itsoFvcLabel())
+                    row("Expiry Date", env.expiryDate.toString())
+                }
+                val ipeEntries = itsoShellResult.ipes
+                if (ipeEntries.isEmpty()) {
+                    infoRow {
+                        row("IPE", "No IPEs")
+                    }
+                } else {
+                    ipeEntries.forEach { ipe ->
+                        infoRow {
+                            row("Type", ipe.entry.typ.itsoTypeLabel())
+                            pair(
+                                "OID",
+                                ipe.entry.oid.toString(),
+                                "PTYP",
+                                ipe.entry.typ.toString(),
+                            )
+                            row("Expiry Date", ipe.entry.expiryDate.toString())
+                            when (ipe) {
+                                is IpeTyp16 -> {
+                                    row("DOB", ipe.dateOfBirth?.localDate.toString())
+                                }
+                                is IpeTyp23 -> {
+                                    row(
+                                        "Trip",
+                                        "${ipe.origin1?.toDisplayString()} to ${ipe.destination1?.toDisplayString()}",
+                                    )
+                                }
+                                else -> {
+                                    Unit
+                                }
+                            }
+                        }
+                    }
+                }
+            } else if (emvCardResult != null) {
+                val card = emvCardResult.card
+                infoRow {
+                    row("PAN", card.maskedPan ?: "Unknown")
+                    row("Type", card.type ?: "Unknown")
+                    row("Expiry Date", card.expiryDate?.toString() ?: "Unknown")
+                }
+                card.applications.forEach { application ->
+                    infoRow {
+                        row("Application", application.label ?: "Unknown")
+                        row("AID", application.aid ?: "Unknown")
+                    }
+                }
+            }
+        }
+    }
+}
+
+@DslMarker
+annotation class InfoRowDsl
+
+data class InfoEntry(
+    val label: String,
+    val value: String,
+    val valueColor: Color? = null,
+)
+
+@InfoRowDsl
+class InfoRowScope {
+    internal val rows = mutableListOf<List<InfoEntry>>()
+
+    /** Full-width row (1 item) */
+    fun row(
+        label: String,
+        value: String,
+        valueColor: Color? = null,
+    ) {
+        rows.add(listOf(InfoEntry(label, value, valueColor)))
+    }
+
+    /** Two-column row (2 items side by side) */
+    fun pair(
+        firstLabel: String,
+        firstValue: String,
+        secondLabel: String,
+        secondValue: String,
+        firstColor: Color? = null,
+        secondColor: Color? = null,
+    ) {
+        rows.add(
+            listOf(
+                InfoEntry(firstLabel, firstValue, firstColor),
+                InfoEntry(secondLabel, secondValue, secondColor),
+            ),
+        )
+    }
+
+    /** Optional helper if you want to pass a single half-width item */
+    fun halfRow(
+        label: String,
+        value: String,
+        valueColor: Color? = null,
+    ) {
+        rows.add(listOf(InfoEntry(label, value, valueColor), InfoEntry("", "")))
+    }
+}
+
+@Composable
+internal fun infoRow(
+    modifier: Modifier = Modifier,
+    content: InfoRowScope.() -> Unit,
+) {
+    OutlinedCard(
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            InfoRowScope().apply(content).rows.forEach { rowItems ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    rowItems.forEach { (label, value, valueColor) ->
+                        if (label.isEmpty() && value.isEmpty()) {
+                            Spacer(Modifier.weight(1f))
+                        } else {
+                            Row(
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = value,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = valueColor ?: MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+internal fun Loc1.toDisplayString() =
+    when (val code = locationCode) {
+        is Loc1Payload.BusFareStageType1 -> "${code.stageNumber}/${code.machineNumber}"
+        is Loc1Payload.RawBytes -> code.bytes.toHexString()
+        is Loc1Payload.ShortRailNlc -> "${code.name} (${code.nlc})"
+    }

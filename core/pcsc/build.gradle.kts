@@ -1,6 +1,6 @@
 plugins {
-    id("jacoco")
-    id("org.jetbrains.kotlin.jvm")
+    alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.jacoco)
 }
 
 kotlin {
@@ -14,7 +14,6 @@ dependencies {
     implementation(libs.bundles.logging)
 
     testImplementation(libs.bundles.testing)
-    testImplementation(libs.mockk)
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 

@@ -1,7 +1,7 @@
 plugins {
-    id("jacoco")
-    id("org.jetbrains.kotlin.jvm")
-    kotlin("plugin.serialization")
+    alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.jacoco)
 }
 
 dependencies {
@@ -15,6 +15,7 @@ dependencies {
     implementation(libs.emvnfccard)
     implementation(libs.bundles.logging)
 
+    // TODO fork the lib and propose a fix
     constraints {
         implementation(libs.commons.lang3) {
             because("emvnfccard 3.2.0 pulls 3.17.0; 3.18.0 fixes CVE-2025-48924")
@@ -22,8 +23,6 @@ dependencies {
     }
 
     testImplementation(libs.bundles.testing)
-    testImplementation(libs.mockk)
-    testImplementation(libs.konsist)
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 

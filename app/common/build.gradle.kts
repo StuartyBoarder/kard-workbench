@@ -3,12 +3,12 @@ plugins {
     alias(libs.plugins.android.kotlin.multiplatform.library)
     alias(libs.plugins.compose.multiplatform)
     alias(libs.plugins.kotlin.compose)
-    kotlin("plugin.serialization")
+    alias(libs.plugins.kotlin.serialization)
 }
 
 kotlin {
     android {
-        namespace = "io.github.stuartyboarder.kardworkbench.common"
+        namespace = "io.github.stuartyboarder.kardworkbench.app.common"
         compileSdk {
             version =
                 release(37) {
@@ -25,23 +25,21 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            implementation(libs.compose.runtime)
-            implementation(libs.compose.foundation)
-            implementation(libs.compose.material3)
-            implementation(libs.compose.ui)
-            implementation(libs.compose.ui.tooling.preview)
-            implementation(libs.compose.components.resources)
+            api(libs.bundles.compose)
             api(libs.kotlinx.collections.immutable)
             implementation(libs.kotlinx.serialization.json)
             implementation(project(":core:core"))
         }
-        androidMain.dependencies {
-            implementation(libs.compose.ui.tooling)
-        }
         commonTest.dependencies {
+            implementation(kotlin("test"))
             implementation(libs.bundles.testing)
             implementation(libs.compose.ui.test)
-            runtimeOnly(libs.junit.platform.launcher)
+        }
+
+        getByName("desktopTest") {
+            dependencies {
+                runtimeOnly(libs.junit.platform.launcher)
+            }
         }
     }
 }
@@ -52,11 +50,5 @@ dependencies {
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
-}
-
-tasks.withType<Test>().configureEach {
-//    useJUnitPlatform()
-//    jvmArgs("--enable-native-access=ALL-UNNAMED")
     systemProperty("java.awt.headless", "true")
-//    systemProperty("kardWorkbench.expectedVersion", project.version.toString())
 }

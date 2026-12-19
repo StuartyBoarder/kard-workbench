@@ -1,7 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
-    id("jacoco")
+    alias(libs.plugins.jacoco)
 }
 
 android {
@@ -34,12 +34,7 @@ dependencies {
     implementation(project(":core:core"))
     implementation(project(":core:android"))
     implementation(project(":app:common"))
-    implementation(libs.androidx.activity)
-    implementation(libs.androidx.activity.compose)
-    implementation(libs.androidx.appcompat)
-    implementation(libs.bundles.compose)
-    implementation("androidx.compose.ui:ui-tooling-preview")
-    debugImplementation("androidx.compose.ui:ui-tooling")
+    implementation(libs.bundles.android)
 
     testImplementation(libs.bundles.testing)
     testRuntimeOnly(libs.junit.platform.launcher)

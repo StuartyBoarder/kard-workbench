@@ -1,10 +1,10 @@
 plugins {
     alias(libs.plugins.android.library)
-    id("jacoco")
+    alias(libs.plugins.jacoco)
 }
 
 android {
-    namespace = "io.github.stuartyboarder.kardworkbench.android"
+    namespace = "io.github.stuartyboarder.kardworkbench.core.android"
     compileSdk = 37
     compileSdkMinor = 2
 

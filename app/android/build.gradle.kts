@@ -1,7 +1,6 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
-    alias(libs.plugins.jacoco)
 }
 
 android {
@@ -19,6 +18,12 @@ android {
 
     buildFeatures {
         compose = true
+    }
+
+    buildTypes {
+        debug {
+            enableUnitTestCoverage = true
+        }
     }
 
     packaging {
@@ -42,6 +47,10 @@ dependencies {
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
+}
+
+tasks.matching { it.name == "createDebugUnitTestCoverageReport" }.configureEach {
+    onlyIf { !fileTree("src/test").isEmpty }
 }
 
 tasks.configureEach {

@@ -1,0 +1,38 @@
+[
+    {
+        "label": "SELECT",
+        "type": "apdu",
+        "cla": "00",
+        "ins": "A4",
+        "p1": "00",
+        "p2": "00",
+        "data": "3F00",
+        "le": "00"
+    },
+    {
+        "label": "READ BINARY",
+        "type": "apdu",
+        "cla": "00",
+        "ins": "B0",
+        "p1": "00",
+        "p2": "00",
+        "le": "00"
+    },
+    {
+        "label": "READ RECORD",
+        "type": "apdu",
+        "cla": "00",
+        "ins": "B2",
+        "p1": "01",
+        "p2": "04",
+        "le": "00"
+    },
+    {
+        "type": "readRecords",
+        "fid": "E000"
+    },
+    {
+        "type": "readRecords",
+        "sfi": 1
+    }
+]

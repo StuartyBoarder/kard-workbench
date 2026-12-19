@@ -6,6 +6,8 @@
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.5-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![JDK 25](https://img.shields.io/badge/JDK-25-orange?logo=openjdk&logoColor=white)](docs/building.md#prerequisites)
 [![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-blue)](https://github.com/StuartyBoarder/kard-workbench/releases/latest)
+[![ITSO](https://img.shields.io/badge/ITSO-CMD2%20%7C%20CMD7-00805e)](https://www.itso.org.uk)
+[![EMV](https://img.shields.io/badge/EMV-Payment%20Cards-d4380d)](https://www.emvco.com)
 
 **A desktop workbench for poking at smart cards.** Plug in any PC/SC reader,
 see what's on the card, send raw APDUs, run scripts, and read EMV and ITSO

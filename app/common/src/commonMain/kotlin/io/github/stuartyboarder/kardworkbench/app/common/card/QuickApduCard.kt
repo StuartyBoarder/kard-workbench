@@ -19,9 +19,9 @@ import io.github.stuartyboarder.kardworkbench.app.common.ReadBinaryState
 import io.github.stuartyboarder.kardworkbench.app.common.ReadFileState
 import io.github.stuartyboarder.kardworkbench.app.common.ReadRecordState
 import io.github.stuartyboarder.kardworkbench.app.common.SelectFileState
-import io.github.stuartyboarder.kardworkbench.app.common.codeField
-import io.github.stuartyboarder.kardworkbench.app.common.outlineButton
-import io.github.stuartyboarder.kardworkbench.app.common.sectionCard
+import io.github.stuartyboarder.kardworkbench.app.common.CodeField
+import io.github.stuartyboarder.kardworkbench.app.common.OutlineButton
+import io.github.stuartyboarder.kardworkbench.app.common.SectionCard
 
 private data class QuickField(
     val label: String,
@@ -30,7 +30,7 @@ private data class QuickField(
 )
 
 @Composable
-fun quickApduCard(
+fun QuickApduCard(
     selectFileState: SelectFileState,
     readBinaryState: ReadBinaryState,
     readRecordState: ReadRecordState,
@@ -39,12 +39,12 @@ fun quickApduCard(
     send: (KardReaderIntent) -> Unit,
     modifier: Modifier = Modifier.Companion,
 ) {
-    sectionCard("Quick APDUs", "Q", modifier = modifier) {
+    SectionCard("Quick APDUs", "Q", modifier = modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                quickTile(
+                QuickTile(
                     title = "Select File",
                     fields =
                         listOf(
@@ -58,7 +58,7 @@ fun quickApduCard(
                     onClick = { send(KardReaderIntent.SelectFile) },
                     modifier = Modifier.weight(1f),
                 )
-                quickTile(
+                QuickTile(
                     title = "Read Binary",
                     fields =
                         listOf(
@@ -80,7 +80,7 @@ fun quickApduCard(
             Row(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                quickTile(
+                QuickTile(
                     title = "Read Record",
                     fields =
                         listOf(
@@ -101,7 +101,7 @@ fun quickApduCard(
                     onClick = { send(KardReaderIntent.ReadRecord) },
                     modifier = Modifier.weight(1f),
                 )
-                quickTile(
+                QuickTile(
                     title = "Read File",
                     fields =
                         listOf(
@@ -119,8 +119,8 @@ fun quickApduCard(
                     onClick = { },
                     modifier = Modifier.weight(1f),
                     buttons = {
-                        outlineButton("Binary", enabled) { send(KardReaderIntent.ReadBinaryFile) }
-                        outlineButton("Record", enabled) { send(KardReaderIntent.ReadRecordFile) }
+                        OutlineButton("Binary", enabled) { send(KardReaderIntent.ReadBinaryFile) }
+                        OutlineButton("Record", enabled) { send(KardReaderIntent.ReadRecordFile) }
                     },
                 )
             }
@@ -129,7 +129,7 @@ fun quickApduCard(
 }
 
 @Composable
-private fun quickTile(
+private fun QuickTile(
     title: String,
     fields: List<QuickField>,
     actionLabel: String,
@@ -137,7 +137,7 @@ private fun quickTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     buttons: @Composable RowScope.() -> Unit = {
-        outlineButton(actionLabel, enabled, onClick = onClick)
+        OutlineButton(actionLabel, enabled, onClick = onClick)
     },
 ) {
     OutlinedCard(modifier = modifier) {
@@ -151,7 +151,7 @@ private fun quickTile(
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 fields.forEach { (label, value, onChange) ->
-                    codeField(label, value, onChange, Modifier.weight(1f))
+                    CodeField(label, value, onChange, Modifier.weight(1f))
                 }
             }
             Spacer(Modifier.height(8.dp))

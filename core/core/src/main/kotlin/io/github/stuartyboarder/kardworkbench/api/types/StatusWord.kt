@@ -21,9 +21,8 @@ sealed class StatusWord(
     ) : StatusWord(sw)
 
     companion object {
-        fun fromInt(sw: Int): StatusWord {
-            val value = sw and 0xFFFF
-            return when (value) {
+        fun fromInt(sw: Int): StatusWord =
+            when (val value = sw and 0xFFFF) {
                 0x9000 -> {
                     Success
                 }
@@ -46,6 +45,5 @@ sealed class StatusWord(
                     Unknown(value)
                 }
             }
-        }
     }
 }

@@ -1,7 +1,6 @@
 package io.github.stuartyboarder.kardworkbench.ui.notification
 
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -14,7 +13,6 @@ import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 class NotificationCenterTest {
-    @OptIn(ExperimentalTestApi::class)
     @Test
     fun `shows the latest message and dismisses it`() =
         runComposeUiTest {
@@ -47,7 +45,6 @@ class NotificationCenterTest {
             intents shouldBe listOf(KardReaderIntent.DismissMessage(0))
         }
 
-    @OptIn(ExperimentalTestApi::class)
     @Test
     fun `filters messages by selected severity`() =
         runComposeUiTest {

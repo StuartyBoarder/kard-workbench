@@ -1,7 +1,6 @@
 package io.github.stuartyboarder.kardworkbench.app.common.card
 
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithText
@@ -13,14 +12,13 @@ import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 class ScriptCardTest {
-    @OptIn(ExperimentalTestApi::class)
     @Test
     fun `disables step and run until a script is loaded`() =
         runComposeUiTest {
             // when
             setContent {
                 MaterialTheme {
-                    scriptCard(
+                    ScriptCard(
                         state = ScriptState(),
                         enabled = true,
                         send = {},
@@ -35,7 +33,6 @@ class ScriptCardTest {
             onNodeWithText("RUN").assertIsNotEnabled()
         }
 
-    @OptIn(ExperimentalTestApi::class)
     @Test
     fun `sends step and run intents when a script is loaded`() =
         runComposeUiTest {
@@ -45,7 +42,7 @@ class ScriptCardTest {
 
             setContent {
                 MaterialTheme {
-                    scriptCard(
+                    ScriptCard(
                         state = ScriptState(file = "script.json", line = "1: SELECT MF"),
                         enabled = true,
                         send = { intents += it },

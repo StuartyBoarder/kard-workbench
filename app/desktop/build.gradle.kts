@@ -62,6 +62,7 @@ val versionResource = generatedVersionResources.map { it.file("kard-workbench-ve
 
 val writeVersionResource =
     tasks.register("writeVersionResource") {
+        description = "Writes the project version to a resource file for use in About dialog."
         inputs.property("version", project.version)
         outputs.file(versionResource)
         doLast {
@@ -76,6 +77,7 @@ val generatedAboutResources = layout.buildDirectory.dir("generated/about-resourc
 
 val copyAppLicense =
     tasks.register<Copy>("copyAppLicense") {
+        description = "Copies the project LICENCE to a resource file for use in About dialog."
         from(rootProject.file("LICENSE"))
         into(generatedAboutResources)
         rename("LICENSE", "kard-workbench-license.txt")

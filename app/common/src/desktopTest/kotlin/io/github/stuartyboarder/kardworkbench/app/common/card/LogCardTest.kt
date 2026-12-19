@@ -1,7 +1,6 @@
 package io.github.stuartyboarder.kardworkbench.app.common.card
 
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -12,14 +11,13 @@ import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 class LogCardTest {
-    @OptIn(ExperimentalTestApi::class)
     @Test
     fun `shows empty state when there are no log lines`() =
         runComposeUiTest {
             // when
             setContent {
                 MaterialTheme {
-                    logCard(logMessages = emptyList(), send = {})
+                    LogCard(logMessages = emptyList(), send = {})
                 }
             }
 
@@ -27,7 +25,6 @@ class LogCardTest {
             onNodeWithText("Log output will appear here").assertIsDisplayed()
         }
 
-    @OptIn(ExperimentalTestApi::class)
     @Test
     fun `shows log lines`() =
         runComposeUiTest {
@@ -37,7 +34,7 @@ class LogCardTest {
             // when
             setContent {
                 MaterialTheme {
-                    logCard(logMessages = messages, send = {})
+                    LogCard(logMessages = messages, send = {})
                 }
             }
 
@@ -46,7 +43,6 @@ class LogCardTest {
             onNodeWithText("WARN: something odd").assertIsDisplayed()
         }
 
-    @OptIn(ExperimentalTestApi::class)
     @Test
     fun `filters log lines by the filter text`() =
         runComposeUiTest {
@@ -54,7 +50,7 @@ class LogCardTest {
             val messages = listOf("APDU: 00 A4", "WARN: something odd")
             setContent {
                 MaterialTheme {
-                    logCard(logMessages = messages, send = {})
+                    LogCard(logMessages = messages, send = {})
                 }
             }
 
@@ -66,7 +62,6 @@ class LogCardTest {
             onNodeWithText("APDU: 00 A4").assertDoesNotExist()
         }
 
-    @OptIn(ExperimentalTestApi::class)
     @Test
     fun `shows no-match state when filter excludes all lines`() =
         runComposeUiTest {
@@ -74,7 +69,7 @@ class LogCardTest {
             val messages = listOf("APDU: 00 A4")
             setContent {
                 MaterialTheme {
-                    logCard(logMessages = messages, send = {})
+                    LogCard(logMessages = messages, send = {})
                 }
             }
 
@@ -85,7 +80,6 @@ class LogCardTest {
             onNodeWithText("No matching log entries").assertIsDisplayed()
         }
 
-    @OptIn(ExperimentalTestApi::class)
     @Test
     fun `clear sends the clear log intent`() =
         runComposeUiTest {
@@ -94,7 +88,7 @@ class LogCardTest {
 
             setContent {
                 MaterialTheme {
-                    logCard(logMessages = listOf("hello"), send = { intents += it })
+                    LogCard(logMessages = listOf("hello"), send = { intents += it })
                 }
             }
 

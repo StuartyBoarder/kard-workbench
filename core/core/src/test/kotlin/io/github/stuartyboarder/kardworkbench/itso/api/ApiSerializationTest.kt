@@ -17,7 +17,7 @@ class ApiSerializationTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("serializableValues")
     fun `survives a JSON round trip`(
-        @Suppress("UNUSED_PARAMETER") label: String,
+        name: String,
         value: Any,
         valueSerializer: KSerializer<*>,
     ) {

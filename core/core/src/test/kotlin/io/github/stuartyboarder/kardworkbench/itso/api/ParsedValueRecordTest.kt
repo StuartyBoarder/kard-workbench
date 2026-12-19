@@ -19,7 +19,7 @@ class ParsedValueRecordTest {
                     isamIdModifier = "44444444".hexToByteString(),
                     actionSequenceNumber = 3,
                     numberRemainingPasses = 4,
-                    typ22ValueFlags = IpeTyp22ValueFlags(0, false, false),
+                    typ22ValueFlags = IpeTyp22ValueFlags(0, autoRenewEnabled = false, storedTicketsEnabled = false),
                     expiryDateSp = ItsoDate.Invalid(0),
                     expiryDateCurrent = ItsoDate.Invalid(0),
                 ),

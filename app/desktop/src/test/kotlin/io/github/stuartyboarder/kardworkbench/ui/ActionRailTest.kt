@@ -1,7 +1,6 @@
 package io.github.stuartyboarder.kardworkbench.ui
 
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithText
@@ -14,7 +13,6 @@ import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 class ActionRailTest {
-    @OptIn(ExperimentalTestApi::class)
     @Test
     fun `disables card actions when busy`() =
         runComposeUiTest {
@@ -37,7 +35,6 @@ class ActionRailTest {
             onNodeWithText("About").assertIsEnabled()
         }
 
-    @OptIn(ExperimentalTestApi::class)
     @Test
     fun `sends intents for rail actions`() =
         runComposeUiTest {

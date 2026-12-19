@@ -13,7 +13,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         readerManager.onCreate(this)
         setContent {
-            mainScreen(readerManager = readerManager)
+            MainScreen(readerManager = readerManager)
         }
     }
 

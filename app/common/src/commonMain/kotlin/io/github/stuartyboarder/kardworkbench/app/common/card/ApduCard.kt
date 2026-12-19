@@ -10,52 +10,52 @@ import androidx.compose.ui.unit.dp
 import io.github.stuartyboarder.kardworkbench.app.common.ApduField
 import io.github.stuartyboarder.kardworkbench.app.common.ApduState
 import io.github.stuartyboarder.kardworkbench.app.common.KardReaderIntent
-import io.github.stuartyboarder.kardworkbench.app.common.codeField
-import io.github.stuartyboarder.kardworkbench.app.common.detailRow
-import io.github.stuartyboarder.kardworkbench.app.common.dropdownMenu
-import io.github.stuartyboarder.kardworkbench.app.common.outlineButton
-import io.github.stuartyboarder.kardworkbench.app.common.primaryButton
-import io.github.stuartyboarder.kardworkbench.app.common.sectionCard
+import io.github.stuartyboarder.kardworkbench.app.common.CodeField
+import io.github.stuartyboarder.kardworkbench.app.common.DetailRow
+import io.github.stuartyboarder.kardworkbench.app.common.DropdownMenu
+import io.github.stuartyboarder.kardworkbench.app.common.OutlineButton
+import io.github.stuartyboarder.kardworkbench.app.common.PrimaryButton
+import io.github.stuartyboarder.kardworkbench.app.common.SectionCard
 
 @Composable
-fun apduCard(
+fun ApduCard(
     apduState: ApduState,
     enabled: Boolean,
     send: (KardReaderIntent) -> Unit,
-    modifier: Modifier = Modifier.Companion,
+    modifier: Modifier = Modifier,
 ) {
-    sectionCard(
+    SectionCard(
         title = "APDU",
         badge = "A",
         modifier = modifier,
-        action = { storedApduPicker(apduState, send) },
+        action = { StoredApduPicker(apduState, send) },
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            codeField(
+            CodeField(
                 "CLA",
                 apduState.cla,
                 { send(KardReaderIntent.SetApduField(ApduField.CLA, it)) },
                 Modifier.weight(1f),
             )
-            codeField(
+            CodeField(
                 "INS",
                 apduState.ins,
                 { send(KardReaderIntent.SetApduField(ApduField.INS, it)) },
                 Modifier.weight(1f),
             )
-            codeField(
+            CodeField(
                 "P1",
                 apduState.p1,
                 { send(KardReaderIntent.SetApduField(ApduField.P1, it)) },
                 Modifier.weight(1f),
             )
-            codeField(
+            CodeField(
                 "P2",
                 apduState.p2,
                 { send(KardReaderIntent.SetApduField(ApduField.P2, it)) },
                 Modifier.weight(1f),
             )
-            codeField(
+            CodeField(
                 "LE",
                 apduState.le,
                 { send(KardReaderIntent.SetApduField(ApduField.LE, it)) },
@@ -63,7 +63,7 @@ fun apduCard(
             )
         }
         Spacer(Modifier.height(8.dp))
-        codeField(
+        CodeField(
             "DATA (HEX)",
             apduState.data,
             { send(KardReaderIntent.SetApduField(ApduField.DATA, it)) },
@@ -78,23 +78,23 @@ fun apduCard(
                 .filter { it.isNotEmpty() }
                 .joinToString(" ")
                 .ifBlank { "Awaiting command…" }
-        detailRow("PREVIEW", preview)
+        DetailRow("PREVIEW", preview)
         Spacer(Modifier.height(8.dp))
-        primaryButton("SEND APDU", enabled) { send(KardReaderIntent.SendApdu) }
+        PrimaryButton("SEND APDU", enabled) { send(KardReaderIntent.SendApdu) }
     }
 }
 
 @Composable
-private fun storedApduPicker(
+private fun StoredApduPicker(
     state: ApduState,
     send: (KardReaderIntent) -> Unit,
 ) {
-    dropdownMenu(
+    DropdownMenu(
         items = state.storedApduNames,
         itemLabel = { it.ifBlank { "Clear selection" } },
         onSelect = { send(KardReaderIntent.ApplyStoredApdu(it)) },
     ) { expand ->
-        outlineButton(
+        OutlineButton(
             text = state.selectedStoredApdu.ifBlank { "STORED" },
             enabled = true,
             onClick = expand,

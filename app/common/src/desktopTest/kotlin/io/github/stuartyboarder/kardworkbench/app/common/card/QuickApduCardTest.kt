@@ -1,7 +1,6 @@
 package io.github.stuartyboarder.kardworkbench.app.common.card
 
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onAllNodesWithText
@@ -20,14 +19,13 @@ import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 class QuickApduCardTest {
-    @OptIn(ExperimentalTestApi::class)
     @Test
     fun `disables quick actions when not enabled`() =
         runComposeUiTest {
             // when
             setContent {
                 MaterialTheme {
-                    quickApduCard(
+                    QuickApduCard(
                         selectFileState = SelectFileState(),
                         readBinaryState = ReadBinaryState(),
                         readRecordState = ReadRecordState(),
@@ -45,7 +43,6 @@ class QuickApduCardTest {
             onNodeWithText("Record").assertIsNotEnabled()
         }
 
-    @OptIn(ExperimentalTestApi::class)
     @Test
     fun `sends field changes and quick actions`() =
         runComposeUiTest {
@@ -54,7 +51,7 @@ class QuickApduCardTest {
 
             setContent {
                 MaterialTheme {
-                    quickApduCard(
+                    QuickApduCard(
                         selectFileState = SelectFileState(fid = "0006"),
                         readBinaryState = ReadBinaryState(p1p2 = "0000", le = "00"),
                         readRecordState = ReadRecordState(record = "1", sfi = "1"),

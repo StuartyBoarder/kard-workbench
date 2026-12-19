@@ -106,12 +106,12 @@ Every step accepts an optional `"label"` string. It appears in the Script
 panel's **CURRENT** row and is written to the log as a comment when the step
 runs.
 
-| `"type"` | Fields | Effect |
-| --- | --- | --- |
-| `"apdu"` | `cla`, `ins`, `p1`, `p2` (one-byte hex strings), optional `data` (hex string), optional `le` (one-byte hex string) | send one APDU |
-| `"reset"` | — | reset the card/reader |
-| `"readRecords"` | exactly one of `fid` (hex string) or `sfi` (integer) | read all records of a file |
-| `"readBinary"` | `fid` (hex string) | read a whole binary file |
+| `"type"`        | Fields                                                                                                             | Effect                     |
+|-----------------|--------------------------------------------------------------------------------------------------------------------|----------------------------|
+| `"apdu"`        | `cla`, `ins`, `p1`, `p2` (one-byte hex strings), optional `data` (hex string), optional `le` (one-byte hex string) | send one APDU              |
+| `"reset"`       | —                                                                                                                  | reset the card/reader      |
+| `"readRecords"` | exactly one of `fid` (hex string) or `sfi` (integer)                                                               | read all records of a file |
+| `"readBinary"`  | `fid` (hex string)                                                                                                 | read a whole binary file   |
 
 All byte values are hex strings without `0x` (for example `"3F00"`); optional
 fields may be omitted when they have no value, and whitespace inside `data` is
@@ -142,13 +142,13 @@ missing or empty, the list is simply empty. If it contains invalid JSON, the
 list is empty and a warning appears in the notification centre; the parse error
 is written to the live log.
 
-| Field | Type | Notes |
-| --- | --- | --- |
-| `name` | string | label shown in the dropdown; required |
-| `cla`, `ins`, `p1`, `p2` | one-byte hex strings | required |
-| `data` | hex string | optional command data |
-| `le` | one-byte hex string | optional expected response length |
-| `lc` | hex string | accepted for compatibility but not applied; command length is derived from `data` |
+| Field                    | Type                 | Notes                                                                             |
+|--------------------------|----------------------|-----------------------------------------------------------------------------------|
+| `name`                   | string               | label shown in the dropdown; required                                             |
+| `cla`, `ins`, `p1`, `p2` | one-byte hex strings | required                                                                          |
+| `data`                   | hex string           | optional command data                                                             |
+| `le`                     | one-byte hex string  | optional expected response length                                                 |
+| `lc`                     | hex string           | accepted for compatibility but not applied; command length is derived from `data` |
 
 As with scripts, byte values are hex strings without `0x`, and whitespace
 inside `data` is ignored. Edit the repository file during development, or place

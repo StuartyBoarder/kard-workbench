@@ -55,6 +55,7 @@ tasks.withType<Test>().configureEach {
 }
 
 tasks.register<JacocoReport>("jacocoTestReport") {
+    description = "Generates the JaCoCo test coverage report"
     dependsOn(tasks.named("desktopTest"))
     reports {
         xml.required.set(true)

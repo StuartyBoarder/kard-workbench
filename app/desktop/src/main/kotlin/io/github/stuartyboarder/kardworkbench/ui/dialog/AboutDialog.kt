@@ -29,8 +29,8 @@ import com.mikepenz.aboutlibraries.ui.compose.m3.style.m3VariantColors
 import com.mikepenz.aboutlibraries.ui.compose.produceLibraries
 import com.mikepenz.aboutlibraries.ui.compose.style.DefaultLibraryActionBadges
 import io.github.stuartyboarder.kardworkbench.app.common.KardReaderIntent
-import io.github.stuartyboarder.kardworkbench.app.common.primaryButton
-import io.github.stuartyboarder.kardworkbench.app.common.sectionBadge
+import io.github.stuartyboarder.kardworkbench.app.common.PrimaryButton
+import io.github.stuartyboarder.kardworkbench.app.common.SectionBadge
 import io.github.stuartyboarder.kardworkbench.ui.AppVersion
 
 private const val OPEN_GOV_LICENCE = "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
@@ -58,11 +58,11 @@ internal fun aboutDialog(
                 Modifier.fillMaxSize().padding(20.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    sectionBadge("i")
+                    SectionBadge("i")
                     Spacer(Modifier.width(10.dp))
                     Text("About Kard Workbench", style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.weight(1f))
-                    primaryButton("Close", onClick = { send(KardReaderIntent.DismissAbout) })
+                    PrimaryButton("Close", onClick = { send(KardReaderIntent.DismissAbout) })
                 }
                 Spacer(Modifier.height(14.dp))
                 Card(

@@ -1,7 +1,6 @@
 package io.github.stuartyboarder.kardworkbench.app.common.card
 
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -16,14 +15,13 @@ import kotlinx.datetime.LocalDate
 import org.junit.jupiter.api.Test
 
 class CardDetailsCardTest {
-    @OptIn(ExperimentalTestApi::class)
     @Test
     fun `disables details when no card result is present`() =
         runComposeUiTest {
             // when
             setContent {
                 MaterialTheme {
-                    cardDetailsCard()
+                    CardDetailsCard()
                 }
             }
 
@@ -31,7 +29,6 @@ class CardDetailsCardTest {
             onNodeWithText("Details").assertIsNotEnabled()
         }
 
-    @OptIn(ExperimentalTestApi::class)
     @Test
     fun `renders itso shell details and opens the details dialog`() =
         runComposeUiTest {
@@ -41,7 +38,7 @@ class CardDetailsCardTest {
             // when
             setContent {
                 MaterialTheme {
-                    cardDetailsCard(itsoShellResult = result)
+                    CardDetailsCard(itsoShellResult = result)
                 }
             }
 
@@ -55,7 +52,6 @@ class CardDetailsCardTest {
             onNodeWithText("Close").performClick()
         }
 
-    @OptIn(ExperimentalTestApi::class)
     @Test
     fun `renders emv card details and opens the details dialog`() =
         runComposeUiTest {
@@ -65,7 +61,7 @@ class CardDetailsCardTest {
             // when
             setContent {
                 MaterialTheme {
-                    cardDetailsCard(emvCardResult = result)
+                    CardDetailsCard(emvCardResult = result)
                 }
             }
 
@@ -76,7 +72,6 @@ class CardDetailsCardTest {
             onNodeWithText("EMV Card").assertIsDisplayed()
         }
 
-    @OptIn(ExperimentalTestApi::class)
     @Test
     fun `shows itso details when both card results are present`() =
         runComposeUiTest {
@@ -87,7 +82,7 @@ class CardDetailsCardTest {
             // when
             setContent {
                 MaterialTheme {
-                    cardDetailsCard(itsoShellResult = itso, emvCardResult = emv)
+                    CardDetailsCard(itsoShellResult = itso, emvCardResult = emv)
                 }
             }
 

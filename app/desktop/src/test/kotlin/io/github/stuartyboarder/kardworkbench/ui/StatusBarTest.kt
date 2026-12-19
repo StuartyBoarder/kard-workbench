@@ -1,7 +1,6 @@
 package io.github.stuartyboarder.kardworkbench.ui
 
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -12,7 +11,6 @@ import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 class StatusBarTest {
-    @OptIn(ExperimentalTestApi::class)
     @Test
     fun `shows idle status and version`() =
         runComposeUiTest {
@@ -33,7 +31,6 @@ class StatusBarTest {
             onNodeWithText("IDLE").assertExists()
         }
 
-    @OptIn(ExperimentalTestApi::class)
     @Test
     fun `selects a severity and dismisses all messages`() =
         runComposeUiTest {

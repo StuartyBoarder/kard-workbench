@@ -21,12 +21,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import io.github.stuartyboarder.kardworkbench.app.common.dialog.emvCardDetails
-import io.github.stuartyboarder.kardworkbench.app.common.dialog.itsoShellDetails
+import io.github.stuartyboarder.kardworkbench.app.common.dialog.EmvCardDetails
+import io.github.stuartyboarder.kardworkbench.app.common.dialog.ItsoShellDetails
 import io.github.stuartyboarder.kardworkbench.app.common.itso.itsoFvcLabel
 import io.github.stuartyboarder.kardworkbench.app.common.itso.itsoTypeLabel
-import io.github.stuartyboarder.kardworkbench.app.common.outlineButton
-import io.github.stuartyboarder.kardworkbench.app.common.sectionCard
+import io.github.stuartyboarder.kardworkbench.app.common.OutlineButton
+import io.github.stuartyboarder.kardworkbench.app.common.SectionCard
 import io.github.stuartyboarder.kardworkbench.emv.api.ReadEmvCardResult
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp16
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp23
@@ -36,26 +36,26 @@ import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
 import kotlinx.io.bytestring.toHexString
 
 @Composable
-fun cardDetailsCard(
+fun CardDetailsCard(
     itsoShellResult: ReadItsoShellResult.Success? = null,
     emvCardResult: ReadEmvCardResult.Success? = null,
-    modifier: Modifier = Modifier.Companion,
+    modifier: Modifier = Modifier,
 ) {
     var showDetails by remember(itsoShellResult, emvCardResult) { mutableStateOf(false) }
 
     if (showDetails) {
         if (itsoShellResult != null) {
-            itsoShellDetails(itsoShellResult, onDismiss = { showDetails = false })
+            ItsoShellDetails(itsoShellResult, onDismiss = { showDetails = false })
         } else if (emvCardResult != null) {
-            emvCardDetails(emvCardResult, onDismiss = { showDetails = false })
+            EmvCardDetails(emvCardResult, onDismiss = { showDetails = false })
         }
     }
 
-    sectionCard(
+    SectionCard(
         title = "Card Details",
         badge = "D",
         modifier = modifier,
-        action = { outlineButton("Details", itsoShellResult != null || emvCardResult != null) { showDetails = true } },
+        action = { OutlineButton("Details", itsoShellResult != null || emvCardResult != null) { showDetails = true } },
     ) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
@@ -95,7 +95,6 @@ fun cardDetailsCard(
                                     )
                                 }
                                 else -> {
-                                    Unit
                                 }
                             }
                         }

@@ -11,7 +11,6 @@ import io.github.stuartyboarder.kardworkbench.reader.api.APDU
 import io.github.stuartyboarder.kardworkbench.reader.api.SendCommandResult
 import io.github.stuartyboarder.kardworkbench.reader.api.SendRawCommandResult
 import kotlinx.io.bytestring.ByteString
-import java.io.IOException
 
 internal class NfcReaderManager : AndroidReaderManager {
     private var nfcAdapter: NfcAdapter? = null

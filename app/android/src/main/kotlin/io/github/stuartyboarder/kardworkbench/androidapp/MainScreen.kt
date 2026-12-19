@@ -27,20 +27,20 @@ import io.github.stuartyboarder.kardworkbench.android.api.androidReaderManager
 import io.github.stuartyboarder.kardworkbench.app.common.KardReaderIntent
 import io.github.stuartyboarder.kardworkbench.app.common.KardReaderViewModel
 import io.github.stuartyboarder.kardworkbench.app.common.appMaterial3Colors
-import io.github.stuartyboarder.kardworkbench.app.common.card.apduCard
-import io.github.stuartyboarder.kardworkbench.app.common.card.cardDetailsCard
-import io.github.stuartyboarder.kardworkbench.app.common.card.logCard
-import io.github.stuartyboarder.kardworkbench.app.common.card.quickApduCard
-import io.github.stuartyboarder.kardworkbench.app.common.card.readerCard
-import io.github.stuartyboarder.kardworkbench.app.common.card.scriptCard
+import io.github.stuartyboarder.kardworkbench.app.common.card.ApduCard
+import io.github.stuartyboarder.kardworkbench.app.common.card.CardDetailsCard
+import io.github.stuartyboarder.kardworkbench.app.common.card.LogCard
+import io.github.stuartyboarder.kardworkbench.app.common.card.QuickApduCard
+import io.github.stuartyboarder.kardworkbench.app.common.card.ReaderCard
+import io.github.stuartyboarder.kardworkbench.app.common.card.ScriptCard
 import io.github.stuartyboarder.kardworkbench.app.common.paletteFor
-import io.github.stuartyboarder.kardworkbench.app.common.primaryButton
+import io.github.stuartyboarder.kardworkbench.app.common.PrimaryButton
 import kotlinx.coroutines.launch
 
 @Composable
-fun mainScreen(
-    context: Context = LocalContext.current,
+fun MainScreen(
     modifier: Modifier = Modifier,
+    context: Context = LocalContext.current,
     readerManager: AndroidReaderManager,
 ) {
     val viewModel = remember(readerManager) { KardReaderViewModel(readerManager = readerManager) }
@@ -93,13 +93,13 @@ fun mainScreen(
                 ) {
                     when (page) {
                         0 -> {
-                            readerCard(state.readerState, true, viewModel::onIntent)
+                            ReaderCard(state.readerState, true, viewModel::onIntent)
                         }
                         1 -> {
-                            apduCard(state.apduState, true, viewModel::onIntent)
+                            ApduCard(state.apduState, true, viewModel::onIntent)
                         }
                         2 -> {
-                            quickApduCard(
+                            QuickApduCard(
                                 state.selectFileState,
                                 state.readBinaryState,
                                 state.readRecordState,
@@ -109,15 +109,15 @@ fun mainScreen(
                             )
                         }
                         3 -> {
-                            scriptCard(state.scriptState, true, viewModel::onIntent, {})
+                            ScriptCard(state.scriptState, true, viewModel::onIntent, {})
                         }
                         4 -> {
-                            primaryButton("Read CMD2") { viewModel.onIntent(KardReaderIntent.ReadShellCmd2) }
-                            primaryButton("Read CMD7") { viewModel.onIntent(KardReaderIntent.ReadShellCmd7) }
-                            cardDetailsCard(state.itsoShellResult, state.emvCardResult)
+                            PrimaryButton("Read CMD2") { viewModel.onIntent(KardReaderIntent.ReadShellCmd2) }
+                            PrimaryButton("Read CMD7") { viewModel.onIntent(KardReaderIntent.ReadShellCmd7) }
+                            CardDetailsCard(state.itsoShellResult, state.emvCardResult)
                         }
                         5 -> {
-                            logCard(state.logMessages, viewModel::onIntent)
+                            LogCard(state.logMessages, viewModel::onIntent)
                         }
                     }
                 }
@@ -134,8 +134,8 @@ fun mainScreen(
 
 @Preview(showBackground = true)
 @Composable
-fun mainScreenPreview() {
-    mainScreen(
+fun MainScreenPreview() {
+    MainScreen(
         readerManager = androidReaderManager(),
     )
 }

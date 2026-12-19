@@ -40,7 +40,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun sectionCard(
+fun SectionCard(
     title: String,
     badge: String,
     modifier: Modifier = Modifier,
@@ -50,7 +50,7 @@ fun sectionCard(
     Card(modifier.fillMaxWidth()) {
         Column(Modifier.padding(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                sectionBadge(badge)
+                SectionBadge(badge)
                 Spacer(Modifier.width(10.dp))
                 Text(title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                 action?.invoke()
@@ -62,7 +62,7 @@ fun sectionCard(
 }
 
 @Composable
-fun sectionBadge(
+fun SectionBadge(
     badge: String,
     accent: Color = MaterialTheme.colorScheme.primary,
 ) {
@@ -79,7 +79,7 @@ fun sectionBadge(
 }
 
 @Composable
-fun primaryButton(
+fun PrimaryButton(
     text: String,
     enabled: Boolean = true,
     onClick: () -> Unit,
@@ -96,7 +96,7 @@ fun primaryButton(
 }
 
 @Composable
-fun outlineButton(
+fun OutlineButton(
     text: String,
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
@@ -118,7 +118,7 @@ fun outlineButton(
 }
 
 @Composable
-fun codeField(
+fun CodeField(
     label: String,
     value: String,
     onValueChange: (String) -> Unit,
@@ -198,7 +198,7 @@ fun codeField(
 }
 
 @Composable
-fun dropdownMenu(
+fun DropdownMenu(
     items: List<String>,
     itemLabel: (String) -> String,
     onSelect: (String) -> Unit,
@@ -222,7 +222,7 @@ fun dropdownMenu(
 }
 
 @Composable
-fun detailRow(
+fun DetailRow(
     label: String,
     value: String,
     wrapValue: Boolean = false,

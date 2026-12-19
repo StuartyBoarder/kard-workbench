@@ -31,12 +31,12 @@ import io.github.stuartyboarder.kardworkbench.app.common.KardReaderViewModel
 import io.github.stuartyboarder.kardworkbench.app.common.LocalAppColors
 import io.github.stuartyboarder.kardworkbench.app.common.MessageSeverity
 import io.github.stuartyboarder.kardworkbench.app.common.appMaterial3Colors
-import io.github.stuartyboarder.kardworkbench.app.common.card.apduCard
-import io.github.stuartyboarder.kardworkbench.app.common.card.cardDetailsCard
-import io.github.stuartyboarder.kardworkbench.app.common.card.logCard
-import io.github.stuartyboarder.kardworkbench.app.common.card.quickApduCard
-import io.github.stuartyboarder.kardworkbench.app.common.card.readerCard
-import io.github.stuartyboarder.kardworkbench.app.common.card.scriptCard
+import io.github.stuartyboarder.kardworkbench.app.common.card.ApduCard
+import io.github.stuartyboarder.kardworkbench.app.common.card.CardDetailsCard
+import io.github.stuartyboarder.kardworkbench.app.common.card.LogCard
+import io.github.stuartyboarder.kardworkbench.app.common.card.QuickApduCard
+import io.github.stuartyboarder.kardworkbench.app.common.card.ReaderCard
+import io.github.stuartyboarder.kardworkbench.app.common.card.ScriptCard
 import io.github.stuartyboarder.kardworkbench.app.common.paletteFor
 import io.github.stuartyboarder.kardworkbench.pcsc.api.smartCardIOReaderManager
 import io.github.stuartyboarder.kardworkbench.ui.components.pickScriptFile
@@ -136,9 +136,9 @@ private fun workspace(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            readerCard(state.readerState, !state.isBusy, send)
-            apduCard(state.apduState, !state.isBusy, send)
-            scriptCard(state.scriptState, !state.isBusy, send, loadScript)
+            ReaderCard(state.readerState, !state.isBusy, send)
+            ApduCard(state.apduState, !state.isBusy, send)
+            ScriptCard(state.scriptState, !state.isBusy, send, loadScript)
         }
         Column(
             Modifier
@@ -146,7 +146,7 @@ private fun workspace(
                 .fillMaxHeight(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            quickApduCard(
+            QuickApduCard(
                 selectFileState = state.selectFileState,
                 readBinaryState = state.readBinaryState,
                 readRecordState = state.readRecordState,
@@ -154,13 +154,13 @@ private fun workspace(
                 enabled = !state.isBusy,
                 send = send,
             )
-            cardDetailsCard(
+            CardDetailsCard(
                 state.itsoShellResult,
                 state.emvCardResult,
                 Modifier.weight(1f),
             )
         }
-        logCard(
+        LogCard(
             state.logMessages,
             send,
             Modifier

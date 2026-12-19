@@ -1,5 +1,12 @@
 # Kard Workbench
 
+[![Build](https://img.shields.io/github/actions/workflow/status/StuartyBoarder/kard-workbench/build.yml?branch=main&logo=github)](https://github.com/StuartyBoarder/kard-workbench/actions/workflows/build.yml)
+[![Release](https://img.shields.io/github/v/release/StuartyBoarder/kard-workbench?logo=github)](https://github.com/StuartyBoarder/kard-workbench/releases/latest)
+[![License: MIT](https://img.shields.io/github/license/StuartyBoarder/kard-workbench)](LICENSE)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.5-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
+[![JDK 25](https://img.shields.io/badge/JDK-25-orange?logo=openjdk&logoColor=white)](#prerequisites)
+[![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-blue)](https://github.com/StuartyBoarder/kard-workbench/releases/latest)
+
 Kard Workbench is a desktop app for working with smart cards. It is designed to work with any PC/SC compliant smart-card reader.
 
 Point it at a card reader, inspect what's on the card, build and send raw

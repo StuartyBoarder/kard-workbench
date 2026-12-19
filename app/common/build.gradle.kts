@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.compose.multiplatform)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.jacoco)
 }
 
 kotlin {
@@ -51,4 +52,23 @@ dependencies {
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
     systemProperty("java.awt.headless", "true")
+}
+
+tasks.register<JacocoReport>("jacocoTestReport") {
+    dependsOn(tasks.named("desktopTest"))
+    reports {
+        xml.required.set(true)
+        xml.outputLocation.set(layout.buildDirectory.file("reports/jacoco/test/jacocoTestReport.xml"))
+    }
+    sourceDirectories.setFrom(
+        files("src/commonMain/kotlin", "src/desktopMain/kotlin"),
+    )
+    classDirectories.setFrom(
+        fileTree(layout.buildDirectory.dir("classes/kotlin/desktop/main")) {
+            exclude("**/generated/**")
+        },
+    )
+    executionData.setFrom(
+        layout.buildDirectory.file("jacoco/desktopTest.exec"),
+    )
 }

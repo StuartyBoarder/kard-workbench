@@ -1,6 +1,5 @@
 plugins {
     alias(libs.plugins.android.library)
-    alias(libs.plugins.jacoco)
 }
 
 android {
@@ -10,6 +9,12 @@ android {
 
     defaultConfig {
         minSdk = 24
+    }
+
+    buildTypes {
+        debug {
+            enableUnitTestCoverage = true
+        }
     }
 }
 
@@ -23,4 +28,8 @@ dependencies {
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
+}
+
+tasks.matching { it.name == "createDebugUnitTestCoverageReport" }.configureEach {
+    onlyIf { !fileTree("src/test").isEmpty }
 }

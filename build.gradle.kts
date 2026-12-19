@@ -1,19 +1,25 @@
 plugins {
     alias(libs.plugins.about.libraries) apply false
+    alias(libs.plugins.android.application) apply false
+    alias(libs.plugins.android.library) apply false
     alias(libs.plugins.kotlin.jvm) apply false
     alias(libs.plugins.kotlin.serialization) apply false
     alias(libs.plugins.kotlin.compose) apply false
     alias(libs.plugins.compose.multiplatform) apply false
+    alias(libs.plugins.kotlin.multiplatform) apply false
+    alias(libs.plugins.android.kotlin.multiplatform.library) apply false
     alias(libs.plugins.spotless)
 }
 
 allprojects {
-    group = "io.github.stuartyboarder.kardworkbench"
+    val parentHierarchy =
+        generateSequence(parent) { it.parent }
+            .takeWhile { it != rootProject }
+            .map { it.name }
+            .toList()
+            .asReversed()
+    group = (listOf("io.github.stuartyboarder.kardworkbench") + parentHierarchy).joinToString(".")
     version = rootProject.version
-}
-
-repositories {
-    mavenCentral()
 }
 
 spotless {

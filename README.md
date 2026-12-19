@@ -14,7 +14,7 @@ cards, and watch every exchange in a live log.
   hex `DATA`, `LE`), preview the entered fields, and send them with
   **SEND APDU**. Responses and status words appear in the live log.
 - **Stored APDUs** — one-tap fill-ins loaded from a bundled `data/apdu.json`
-  (`app/appResources/common/data/apdu.json` in this repo); see [Stored APDUs](#stored-apdus).
+  (`desktop` in this repo); see [Stored APDUs](#stored-apdus).
 - **Quick commands** — one-tap `SELECT FILE`, `READ BINARY`, `READ RECORD`,
   and a file reader for whole binary or record files.
 - **APDU scripts** — load a JSON script and **RUN** it end to end or **STEP**
@@ -48,9 +48,11 @@ sending APDUs or running scripts against real hardware.
 ### Prerequisites
 
 - **JDK 25** (CI builds on Corretto 25).
-- That's it. The Gradle wrapper is included; no
-  separate Gradle install and **no extra local jars** are required. A PC/SC
-  smart-card reader is optional.
+- **Android SDK** with API 36 and build-tools 36.0.0, needed to build the
+  `:android` NFC library. Point `ANDROID_HOME` at it or put `sdk.dir=...` in
+  `local.properties` (gitignored).
+- The Gradle wrapper is included; no separate Gradle install and **no extra
+  local jars** are required. A PC/SC smart-card reader is optional.
 
 ### Build
 
@@ -62,18 +64,22 @@ cd kard-workbench
 ./gradlew build
 ```
 
+`:core` holds the platform-neutral card logic and reader SPI, `:pcsc` provides
+the desktop PC/SC reader, `:android` provides the NFC reader adapter, and
+`:app` is the desktop UI.
+
 ### Run
 
 Launch the app:
 
 ```sh
-./gradlew :app:run
+./gradlew :desktop:run
 ```
 
 Run from the repository root. The app loads a bundled `data/apdu.json` (stored
 APDUs) from its application resources. In the repo, both
-`app/appResources/common/data/apdu.json` and the example
-`app/appResources/common/data/script.json` are shipped this way. An optional
+`desktop` and the example
+`desktop` are shipped this way. An optional
 override at `~/.kardworkbench/apdu.json` takes precedence when present.
 
 Launching `MainKt` directly from an IDE does not set Compose's resources-dir
@@ -94,7 +100,7 @@ A script is a JSON array of steps. In the Script panel, **LOAD** opens a file
 chooser, **RUN** executes every step in order, and **STEP** executes the
 current step then advances to the next (wrapping back to the first after the
 last). **RUN** and **STEP** stay disabled until a script has loaded. A
-ready-made example lives at `app/appResources/common/data/script.json`.
+ready-made example lives at `desktop`.
 
 Every step accepts an optional `"label"` string. It appears in the Script
 panel's **CURRENT** row and is written to the log as a comment when the step
@@ -127,7 +133,7 @@ syntactically valid script may still return no data with it.
 ## Stored APDUs
 
 Stored APDUs are a JSON array loaded once at startup from a bundled
-`data/apdu.json` application resource (`app/appResources/common/data/apdu.json`
+`data/apdu.json` application resource (`desktop`
 in this repo). Packaged apps use that bundled copy automatically. If
 `~/.kardworkbench/apdu.json` exists, it is used instead, which lets installed
 apps be customised without editing the installation directory. Pick one from
@@ -178,8 +184,8 @@ The copied app can also be quarantined after you move it to `/Applications`.
 If macOS still blocks it, remove the app's quarantine attribute:
 
 ```sh
-xattr -d com.apple.quarantine /Applications/KardWorkbench.app
-open /Applications/KardWorkbench.app
+xattr -d com.apple.quarantine /Applications/KardWorkbench.desktop
+open /Applications/KardWorkbench.desktop
 ```
 
 Only bypass Gatekeeper for trusted release artifacts; verify `SHA256SUMS` from

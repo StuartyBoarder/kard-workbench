@@ -20,7 +20,6 @@ import io.github.stuartyboarder.kardworkbench.script.api.LoadScriptResult
 import io.github.stuartyboarder.kardworkbench.script.api.ScriptOperations
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -46,7 +45,6 @@ class KardReaderViewModel(
     emvOperations: EmvOperations? = null,
     scriptOperations: ScriptOperations? = null,
     storedApduResult: ReadStoredApduListResult? = null,
-    dispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : LogSink {
     private val storedApduLoadResult = storedApduResult ?: loadStoredApdus()
     private val storedApduList = (storedApduLoadResult as? ReadStoredApduListResult.Success)?.apdus.orEmpty()

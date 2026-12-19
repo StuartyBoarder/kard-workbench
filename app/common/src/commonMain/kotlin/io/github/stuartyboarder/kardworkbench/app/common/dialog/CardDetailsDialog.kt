@@ -33,7 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import io.github.stuartyboarder.kardworkbench.app.common.AppTheme
-import io.github.stuartyboarder.kardworkbench.app.common.primaryButton
+import io.github.stuartyboarder.kardworkbench.app.common.PrimaryButton
 import io.github.stuartyboarder.kardworkbench.emv.api.ReadEmvCardResult
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
 import kotlinx.datetime.LocalDate
@@ -100,23 +100,23 @@ internal fun TreeNode.expandablePaths(path: String = label): Set<String> =
     }
 
 @Composable
-internal fun emvCardDetails(
+internal fun EmvCardDetails(
     result: ReadEmvCardResult.Success,
     onDismiss: () -> Unit,
 ) {
-    cardDetails(result = result, rootLabel = "EMV Card", onDismiss = onDismiss)
+    CardDetails(result = result, rootLabel = "EMV Card", onDismiss = onDismiss)
 }
 
 @Composable
-internal fun itsoShellDetails(
+internal fun ItsoShellDetails(
     result: ReadItsoShellResult.Success,
     onDismiss: () -> Unit,
 ) {
-    cardDetails(result = result, rootLabel = "ITSO Shell", onDismiss = onDismiss)
+    CardDetails(result = result, rootLabel = "ITSO Shell", onDismiss = onDismiss)
 }
 
 @Composable
-private inline fun <reified T> cardDetails(
+private inline fun <reified T> CardDetails(
     result: T,
     rootLabel: String,
     noinline onDismiss: () -> Unit,
@@ -127,17 +127,17 @@ private inline fun <reified T> cardDetails(
         }
     var expanded by remember(tree) { mutableStateOf(setOf(tree.label)) }
 
-    detailsPanel(
+    DetailsPanel(
         onDismiss = onDismiss,
         actions = {
-            primaryButton("Expand", onClick = { expanded = tree.expandablePaths() })
-            primaryButton("Collapse", onClick = { expanded = setOf(tree.label) })
+            PrimaryButton("Expand", onClick = { expanded = tree.expandablePaths() })
+            PrimaryButton("Collapse", onClick = { expanded = setOf(tree.label) })
             Spacer(Modifier.weight(1f))
-            primaryButton("Close", onClick = { onDismiss.invoke() })
+            PrimaryButton("Close", onClick = { onDismiss.invoke() })
         },
     ) {
         SelectionContainer {
-            treeView(
+            TreeView(
                 node = tree,
                 expanded = expanded,
                 onToggle = { path ->
@@ -149,7 +149,7 @@ private inline fun <reified T> cardDetails(
 }
 
 @Composable
-internal fun detailsPanel(
+internal fun DetailsPanel(
     onDismiss: () -> Unit,
     actions: @Composable RowScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
@@ -206,7 +206,7 @@ private val acronyms =
     )
 
 @Composable
-internal fun treeView(
+internal fun TreeView(
     node: TreeNode,
     expanded: Set<String>,
     onToggle: (String) -> Unit,
@@ -246,7 +246,7 @@ internal fun treeView(
         }
         if (isExpanded) {
             node.children.forEach {
-                treeView(it, expanded, onToggle, "$path/${it.label}", depth + 1)
+                TreeView(it, expanded, onToggle, "$path/${it.label}", depth + 1)
             }
         }
     }

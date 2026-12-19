@@ -65,7 +65,7 @@ internal object UserMessages {
     fun MessageId.genericFailure(): MessageContent =
         MessageContent(
             severity = MessageSeverity.ERROR,
-            message = "Could not $description. ${SEE_LOG}",
+            message = "Could not $description. $SEE_LOG",
         )
 
     fun LoadScriptResult.messageContent(filename: String): MessageContent =

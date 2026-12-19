@@ -46,7 +46,7 @@ class IpeTyp22ValueRecordsTest {
             isamIdModifier = ByteString(0, 0, 0, 0),
             actionSequenceNumber = 0,
             numberRemainingPasses = 0,
-            typ22ValueFlags = IpeTyp22ValueFlags(0, false, false),
+            typ22ValueFlags = IpeTyp22ValueFlags(0, autoRenewEnabled = false, storedTicketsEnabled = false),
             expiryDateSp = ItsoDate.Invalid(0),
             expiryDateCurrent = ItsoDate.Invalid(0),
         )

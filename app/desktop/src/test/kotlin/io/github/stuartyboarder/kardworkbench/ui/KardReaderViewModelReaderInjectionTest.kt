@@ -10,7 +10,6 @@ import io.github.stuartyboarder.kardworkbench.reader.api.ReaderManager
 import io.github.stuartyboarder.kardworkbench.reader.api.SendCommandResult
 import io.github.stuartyboarder.kardworkbench.reader.api.SendRawCommandResult
 import io.kotest.matchers.shouldBe
-import kotlinx.coroutines.Dispatchers
 import kotlinx.io.bytestring.ByteString
 import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Test
@@ -44,7 +43,6 @@ class KardReaderViewModelReaderInjectionTest {
                 mode = ReaderMode.REAL,
                 readerManager = readerManager,
                 storedApduResult = ReadStoredApduListResult.Success(emptyList()),
-                dispatcher = Dispatchers.Unconfined,
             )
 
         viewModel.onIntent(KardReaderIntent.RefreshReaders)

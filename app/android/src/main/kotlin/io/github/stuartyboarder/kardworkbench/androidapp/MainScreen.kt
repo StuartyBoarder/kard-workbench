@@ -5,11 +5,15 @@ import android.widget.Toast
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,21 +30,21 @@ import io.github.stuartyboarder.kardworkbench.android.api.AndroidReaderManager
 import io.github.stuartyboarder.kardworkbench.android.api.androidReaderManager
 import io.github.stuartyboarder.kardworkbench.app.common.KardReaderIntent
 import io.github.stuartyboarder.kardworkbench.app.common.KardReaderViewModel
+import io.github.stuartyboarder.kardworkbench.app.common.PrimaryButton
 import io.github.stuartyboarder.kardworkbench.app.common.appMaterial3Colors
-import io.github.stuartyboarder.kardworkbench.app.common.card.apduCard
-import io.github.stuartyboarder.kardworkbench.app.common.card.cardDetailsCard
-import io.github.stuartyboarder.kardworkbench.app.common.card.logCard
-import io.github.stuartyboarder.kardworkbench.app.common.card.quickApduCard
-import io.github.stuartyboarder.kardworkbench.app.common.card.readerCard
-import io.github.stuartyboarder.kardworkbench.app.common.card.scriptCard
+import io.github.stuartyboarder.kardworkbench.app.common.card.ApduCard
+import io.github.stuartyboarder.kardworkbench.app.common.card.CardDetailsCard
+import io.github.stuartyboarder.kardworkbench.app.common.card.LogCard
+import io.github.stuartyboarder.kardworkbench.app.common.card.QuickApduCard
+import io.github.stuartyboarder.kardworkbench.app.common.card.ReaderCard
+import io.github.stuartyboarder.kardworkbench.app.common.card.ScriptCard
 import io.github.stuartyboarder.kardworkbench.app.common.paletteFor
-import io.github.stuartyboarder.kardworkbench.app.common.primaryButton
 import kotlinx.coroutines.launch
 
 @Composable
-fun mainScreen(
-    context: Context = LocalContext.current,
+fun MainScreen(
     modifier: Modifier = Modifier,
+    context: Context = LocalContext.current,
     readerManager: AndroidReaderManager,
 ) {
     val viewModel = remember(readerManager) { KardReaderViewModel(readerManager = readerManager) }
@@ -60,82 +64,104 @@ fun mainScreen(
     MaterialTheme(
         colorScheme = appMaterial3Colors(paletteFor(state.themeMode)),
     ) {
-        Column(
-            modifier =
-                modifier
-                    .fillMaxSize()
-                    .padding(16.dp),
-        ) {
-            // Visual indicator + tap-to-switch support
-            PrimaryScrollableTabRow(
-                selectedTabIndex = pagerState.currentPage,
-                edgePadding = 0.dp,
-                modifier = Modifier.padding(vertical = 8.dp),
-            ) {
-                tabs.forEachIndexed { index, title ->
-                    Tab(
-                        selected = pagerState.currentPage == index,
-                        onClick = { coroutineScope.launch { pagerState.animateScrollToPage(index) } },
-                        text = { Text(title) },
-                    )
-                }
-            }
-
-            HorizontalPager(
-                state = pagerState,
+        Surface(modifier = modifier.fillMaxSize()) {
+            Column(
                 modifier =
                     Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-            ) { page ->
-                Column(
-                    modifier = Modifier.fillMaxSize(),
+                        .fillMaxSize()
+                        .padding(16.dp),
+            ) {
+                // Visual indicator + tap-to-switch support
+                PrimaryScrollableTabRow(
+                    selectedTabIndex = pagerState.currentPage,
+                    edgePadding = 0.dp,
+                    modifier = Modifier.padding(vertical = 8.dp),
                 ) {
-                    when (page) {
-                        0 -> {
-                            readerCard(state.readerState, true, viewModel::onIntent)
-                        }
-                        1 -> {
-                            apduCard(state.apduState, true, viewModel::onIntent)
-                        }
-                        2 -> {
-                            quickApduCard(
-                                state.selectFileState,
-                                state.readBinaryState,
-                                state.readRecordState,
-                                state.readFileState,
-                                true,
-                                viewModel::onIntent,
-                            )
-                        }
-                        3 -> {
-                            scriptCard(state.scriptState, true, viewModel::onIntent, {})
-                        }
-                        4 -> {
-                            primaryButton("Read CMD2") { viewModel.onIntent(KardReaderIntent.ReadShellCmd2) }
-                            primaryButton("Read CMD7") { viewModel.onIntent(KardReaderIntent.ReadShellCmd7) }
-                            cardDetailsCard(state.itsoShellResult, state.emvCardResult)
-                        }
-                        5 -> {
-                            logCard(state.logMessages, viewModel::onIntent)
+                    tabs.forEachIndexed { index, title ->
+                        Tab(
+                            selected = pagerState.currentPage == index,
+                            onClick = { coroutineScope.launch { pagerState.animateScrollToPage(index) } },
+                            text = { Text(title) },
+                        )
+                    }
+                }
+
+                HorizontalPager(
+                    state = pagerState,
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                ) { page ->
+                    Column(
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        when (page) {
+                            0 -> {
+                                ReaderCard(state.readerState, true, viewModel::onIntent)
+                            }
+                            1 -> {
+                                ApduCard(state.apduState, true, viewModel::onIntent)
+                            }
+                            2 -> {
+                                QuickApduCard(
+                                    selectFileState = state.selectFileState,
+                                    readBinaryState = state.readBinaryState,
+                                    readRecordState = state.readRecordState,
+                                    readFileState = state.readFileState,
+                                    enabled = true,
+                                    send = viewModel::onIntent,
+                                    compact = true,
+                                )
+                            }
+                            3 -> {
+                                ScriptCard(state.scriptState, true, viewModel::onIntent, {})
+                            }
+                            4 -> {
+                                Button(
+                                    onClick = { viewModel.onIntent(KardReaderIntent.ReadShellCmd2) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text("Read ITSO CMD2")
+                                }
+                                Button(
+                                    onClick = { viewModel.onIntent(KardReaderIntent.ReadShellCmd7) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text("Read ITSO CMD7")
+                                }
+                                Button(
+                                    onClick = { viewModel.onIntent(KardReaderIntent.ReadEmvCard) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text("Read EMV Card")
+                                }
+                                CardDetailsCard(
+                                    itsoShellResult = state.itsoShellResult,
+                                    emvCardResult = state.emvCardResult,
+                                )
+                            }
+                            5 -> {
+                                LogCard(state.logMessages, viewModel::onIntent)
+                            }
                         }
                     }
                 }
-            }
 
-            Text(
-                text = state.messages.lastOrNull()?.message ?: "Placeholder",
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(top = 8.dp),
-            )
+                Text(
+                    text = state.messages.lastOrNull()?.message ?: "Placeholder",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
         }
     }
 }
 
 @Preview(showBackground = true)
 @Composable
-fun mainScreenPreview() {
-    mainScreen(
+fun MainScreenPreview() {
+    MainScreen(
         readerManager = androidReaderManager(),
     )
 }

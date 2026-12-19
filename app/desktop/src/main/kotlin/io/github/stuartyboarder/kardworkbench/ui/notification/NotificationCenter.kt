@@ -26,8 +26,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.stuartyboarder.kardworkbench.app.common.KardReaderIntent
 import io.github.stuartyboarder.kardworkbench.app.common.MessageSeverity
+import io.github.stuartyboarder.kardworkbench.app.common.SectionBadge
 import io.github.stuartyboarder.kardworkbench.app.common.UserMessage
-import io.github.stuartyboarder.kardworkbench.app.common.sectionBadge
 import io.github.stuartyboarder.kardworkbench.ui.color
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
@@ -96,7 +96,7 @@ private fun notificationCard(
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.Top) {
-            sectionBadge(message.severity.badge, accent)
+            SectionBadge(message.severity.badge, accent)
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(

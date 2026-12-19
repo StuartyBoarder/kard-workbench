@@ -185,7 +185,14 @@ class IpeTyp14ParserTest {
         @Test
         fun `decodes cleared rounding flags`() {
             // when
-            val result = parseTyp14(typ14WithRoundingFlags(false, false, false))
+            val result =
+                parseTyp14(
+                    typ14WithRoundingFlags(
+                        roundingFlagsEnable = false,
+                        roundingFlag = false,
+                        roundingValueFlag = false,
+                    ),
+                )
 
             // then
             result.shouldBeTypeOf<IpeTyp14>()

@@ -26,25 +26,25 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.stuartyboarder.kardworkbench.api.ReaderMode
 import io.github.stuartyboarder.kardworkbench.app.common.AppTheme
+import io.github.stuartyboarder.kardworkbench.app.common.DropdownMenu
 import io.github.stuartyboarder.kardworkbench.app.common.KardReaderIntent
+import io.github.stuartyboarder.kardworkbench.app.common.OutlineButton
+import io.github.stuartyboarder.kardworkbench.app.common.PrimaryButton
 import io.github.stuartyboarder.kardworkbench.app.common.ReaderState
-import io.github.stuartyboarder.kardworkbench.app.common.dropdownMenu
-import io.github.stuartyboarder.kardworkbench.app.common.outlineButton
-import io.github.stuartyboarder.kardworkbench.app.common.primaryButton
-import io.github.stuartyboarder.kardworkbench.app.common.sectionCard
+import io.github.stuartyboarder.kardworkbench.app.common.SectionCard
 
 @Composable
-fun readerCard(
+fun ReaderCard(
     state: ReaderState,
     enabled: Boolean,
     send: (KardReaderIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    sectionCard(
+    SectionCard(
         title = "Reader",
         badge = "R",
         modifier = modifier,
-        action = { readerModeToggle(state, enabled, send) },
+        action = { ReaderModeToggle(state, enabled, send) },
     ) {
         val connected = state.selectedName.isNotBlank()
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -70,7 +70,7 @@ fun readerCard(
             }
         }
         Spacer(Modifier.height(8.dp))
-        selectField(
+        SelectField(
             label = "AVAILABLE READERS",
             items = state.readers,
             selected = state.selectedName.takeIf { it.isNotBlank() },
@@ -79,12 +79,12 @@ fun readerCard(
             onSelect = { send(KardReaderIntent.SelectReader(it)) },
         )
         Spacer(Modifier.height(8.dp))
-        primaryButton("CONNECT READER", enabled && connected) { send(KardReaderIntent.Connect) }
+        PrimaryButton("CONNECT READER", enabled && connected) { send(KardReaderIntent.Connect) }
     }
 }
 
 @Composable
-private fun readerModeToggle(
+private fun ReaderModeToggle(
     state: ReaderState,
     enabled: Boolean,
     send: (KardReaderIntent) -> Unit,
@@ -124,7 +124,7 @@ private fun readerModeToggle(
 }
 
 @Composable
-private fun selectField(
+private fun SelectField(
     label: String,
     items: List<String>,
     selected: String?,
@@ -139,12 +139,12 @@ private fun selectField(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(4.dp))
-        dropdownMenu(
+        DropdownMenu(
             items = items,
             itemLabel = { it.ifBlank { placeholder } },
             onSelect = onSelect,
         ) { expand ->
-            outlineButton(
+            OutlineButton(
                 text = selected ?: placeholder,
                 enabled = enabled,
                 modifier = Modifier.fillMaxWidth(),

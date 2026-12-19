@@ -9,7 +9,6 @@ import io.kotest.assertions.assertSoftly
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
-import kotlinx.coroutines.Dispatchers
 import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -31,7 +30,6 @@ class KardReaderViewModelScriptTest {
         val viewModel =
             KardReaderViewModel(
                 storedApduResult = ReadStoredApduListResult.Success(emptyList()),
-                dispatcher = Dispatchers.Unconfined,
             )
         viewModel.onIntent(KardReaderIntent.SetLogSetting(LogItem.COMMENTS, true))
         viewModel.onIntent(KardReaderIntent.LoadScript(good))

@@ -20,49 +20,53 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import io.github.stuartyboarder.kardworkbench.app.common.dialog.emvCardDetails
-import io.github.stuartyboarder.kardworkbench.app.common.dialog.itsoShellDetails
+import io.github.stuartyboarder.kardworkbench.app.common.OutlineButton
+import io.github.stuartyboarder.kardworkbench.app.common.SectionCard
+import io.github.stuartyboarder.kardworkbench.app.common.dialog.EmvCardDetails
+import io.github.stuartyboarder.kardworkbench.app.common.dialog.ItsoShellDetails
 import io.github.stuartyboarder.kardworkbench.app.common.itso.itsoFvcLabel
 import io.github.stuartyboarder.kardworkbench.app.common.itso.itsoTypeLabel
-import io.github.stuartyboarder.kardworkbench.app.common.outlineButton
-import io.github.stuartyboarder.kardworkbench.app.common.sectionCard
+import io.github.stuartyboarder.kardworkbench.emv.api.EmvApplicationSummary
+import io.github.stuartyboarder.kardworkbench.emv.api.EmvCardSummary
 import io.github.stuartyboarder.kardworkbench.emv.api.ReadEmvCardResult
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp16
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp23
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Payload
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
+import kotlinx.datetime.LocalDate
 import kotlinx.io.bytestring.toHexString
 
 @Composable
-fun cardDetailsCard(
+fun CardDetailsCard(
+    modifier: Modifier = Modifier,
     itsoShellResult: ReadItsoShellResult.Success? = null,
     emvCardResult: ReadEmvCardResult.Success? = null,
-    modifier: Modifier = Modifier.Companion,
 ) {
     var showDetails by remember(itsoShellResult, emvCardResult) { mutableStateOf(false) }
 
     if (showDetails) {
         if (itsoShellResult != null) {
-            itsoShellDetails(itsoShellResult, onDismiss = { showDetails = false })
+            ItsoShellDetails(itsoShellResult, onDismiss = { showDetails = false })
         } else if (emvCardResult != null) {
-            emvCardDetails(emvCardResult, onDismiss = { showDetails = false })
+            EmvCardDetails(emvCardResult, onDismiss = { showDetails = false })
         }
     }
 
-    sectionCard(
+    SectionCard(
         title = "Card Details",
         badge = "D",
         modifier = modifier,
-        action = { outlineButton("Details", itsoShellResult != null || emvCardResult != null) { showDetails = true } },
+        action = { OutlineButton("Details", itsoShellResult != null || emvCardResult != null) { showDetails = true } },
     ) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (itsoShellResult != null) {
-                infoRow {
+                InfoRow {
                     val env = itsoShellResult.shellEnvironment
                     row("ISRN", env.isrn.value)
                     row("FVC", env.fvc.itsoFvcLabel())
@@ -70,12 +74,12 @@ fun cardDetailsCard(
                 }
                 val ipeEntries = itsoShellResult.ipes
                 if (ipeEntries.isEmpty()) {
-                    infoRow {
+                    InfoRow {
                         row("IPE", "No IPEs")
                     }
                 } else {
                     ipeEntries.forEach { ipe ->
-                        infoRow {
+                        InfoRow {
                             row("Type", ipe.entry.typ.itsoTypeLabel())
                             pair(
                                 "OID",
@@ -95,7 +99,6 @@ fun cardDetailsCard(
                                     )
                                 }
                                 else -> {
-                                    Unit
                                 }
                             }
                         }
@@ -103,13 +106,13 @@ fun cardDetailsCard(
                 }
             } else if (emvCardResult != null) {
                 val card = emvCardResult.card
-                infoRow {
+                InfoRow {
                     row("PAN", card.maskedPan ?: "Unknown")
                     row("Type", card.type ?: "Unknown")
                     row("Expiry Date", card.expiryDate?.toString() ?: "Unknown")
                 }
                 card.applications.forEach { application ->
-                    infoRow {
+                    InfoRow {
                         row("Application", application.label ?: "Unknown")
                         row("AID", application.aid ?: "Unknown")
                     }
@@ -157,19 +160,10 @@ class InfoRowScope {
             ),
         )
     }
-
-    /** Optional helper if you want to pass a single half-width item */
-    fun halfRow(
-        label: String,
-        value: String,
-        valueColor: Color? = null,
-    ) {
-        rows.add(listOf(InfoEntry(label, value, valueColor), InfoEntry("", "")))
-    }
 }
 
 @Composable
-internal fun infoRow(
+internal fun InfoRow(
     modifier: Modifier = Modifier,
     content: InfoRowScope.() -> Unit,
 ) {
@@ -223,3 +217,25 @@ internal fun Loc1.toDisplayString() =
         is Loc1Payload.RawBytes -> code.bytes.toHexString()
         is Loc1Payload.ShortRailNlc -> "${code.name} (${code.nlc})"
     }
+
+@Preview
+@Composable
+fun CardDetailsCardPreview() {
+    CardDetailsCard(
+        emvCardResult =
+            ReadEmvCardResult.Success(
+                EmvCardSummary(
+                    "411111111111111",
+                    "Visa",
+                    LocalDate(2030, 12, 31),
+                    listOf(
+                        EmvApplicationSummary(
+                            "Visa",
+                            "A0000000000001",
+                        ),
+                    ),
+                    readTimeMs = 200,
+                ),
+            ),
+    )
+}

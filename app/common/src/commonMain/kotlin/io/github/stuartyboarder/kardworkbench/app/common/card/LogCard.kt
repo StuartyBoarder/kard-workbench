@@ -25,14 +25,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import io.github.stuartyboarder.kardworkbench.app.common.AppTheme
+import io.github.stuartyboarder.kardworkbench.app.common.CodeField
 import io.github.stuartyboarder.kardworkbench.app.common.KardReaderIntent
-import io.github.stuartyboarder.kardworkbench.app.common.codeField
+import io.github.stuartyboarder.kardworkbench.app.common.OutlineButton
+import io.github.stuartyboarder.kardworkbench.app.common.SectionCard
 import io.github.stuartyboarder.kardworkbench.app.common.monoStyle
-import io.github.stuartyboarder.kardworkbench.app.common.outlineButton
-import io.github.stuartyboarder.kardworkbench.app.common.sectionCard
 
 @Composable
-fun logCard(
+fun LogCard(
     logMessages: List<String>,
     send: (KardReaderIntent) -> Unit,
     modifier: Modifier = Modifier.Companion,
@@ -59,15 +59,15 @@ fun logCard(
         }
     }
 
-    sectionCard(
+    SectionCard(
         "Live Log",
         "L",
         modifier,
         {
-            outlineButton("CLEAR") { send(KardReaderIntent.ClearLog) }
+            OutlineButton("CLEAR") { send(KardReaderIntent.ClearLog) }
         },
     ) {
-        codeField(
+        CodeField(
             "",
             query,
             { query = it },
@@ -86,7 +86,7 @@ fun logCard(
                 } else {
                     LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
                         itemsIndexed(visibleLines) { _, line ->
-                            logLine(line)
+                            LogLine(line)
                         }
                     }
                 }
@@ -96,7 +96,7 @@ fun logCard(
 }
 
 @Composable
-private fun logLine(line: String) {
+private fun LogLine(line: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
         Text("›", style = monoStyle(11, MaterialTheme.colorScheme.primary))
         Spacer(Modifier.width(6.dp))

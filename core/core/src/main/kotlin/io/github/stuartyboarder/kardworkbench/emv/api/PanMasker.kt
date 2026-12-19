@@ -47,32 +47,30 @@ object PanMasker {
             String(chars)
         }
 
-    private fun isPlausiblePan(digits: String): Boolean {
-        if (!luhnValid(digits)) return false
-
-        return when (digits.length) {
-            15 -> {
-                digits.startsWith("34") || digits.startsWith("37")
-            } // Amex
-            16 -> {
-                digits.startsWith("4") || // Visa
-                    digits.take(2).toIntOrNull() in 51..55 || // Mastercard
-                    digits.take(4).toIntOrNull() in 2221..2720 || // Mastercard
-                    digits.startsWith("6011") || // Discover
-                    digits.take(2).toIntOrNull() in 64..65 || // Discover
-                    digits.take(4).toIntOrNull() in 3528..3589
-            } // JCB
-            13, 19 -> {
-                digits.startsWith("4")
-            } // Visa 13/19-digit
-            14 -> {
-                digits.take(2).toIntOrNull() in listOf(30, 36, 38, 39)
-            } // Diners
-            else -> {
-                false
+    private fun isPlausiblePan(digits: String): Boolean =
+        luhnValid(digits) &&
+            when (digits.length) {
+                15 -> {
+                    digits.startsWith("34") || digits.startsWith("37")
+                } // Amex
+                16 -> {
+                    digits.startsWith("4") || // Visa
+                        digits.take(2).toIntOrNull() in 51..55 || // Mastercard
+                        digits.take(4).toIntOrNull() in 2221..2720 || // Mastercard
+                        digits.startsWith("6011") || // Discover
+                        digits.take(2).toIntOrNull() in 64..65 || // Discover
+                        digits.take(4).toIntOrNull() in 3528..3589
+                } // JCB
+                13, 19 -> {
+                    digits.startsWith("4")
+                } // Visa 13/19-digit
+                14 -> {
+                    digits.take(2).toIntOrNull() in listOf(30, 36, 38, 39)
+                } // Diners
+                else -> {
+                    false
+                }
             }
-        }
-    }
 
     // Keeps first 6 and last 4 digits, masks the rest, preserves separators
     private fun maskKeepingSeparators(raw: String): String {

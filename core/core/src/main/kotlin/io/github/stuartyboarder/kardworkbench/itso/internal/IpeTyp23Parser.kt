@@ -182,10 +182,6 @@ private fun Int.decodeIpeTyp23BitMap(ifr: Int) =
                 this and 0x02 != 0
             },
         routeCodePresent =
-            if (ifr == 1) {
-                false
-            } else {
-                this and 0x02 != 0
-            },
+            ifr != 1 && this and 0x02 != 0,
         optionalGroupPresent = this and 0x08 != 0,
     )

@@ -3,14 +3,6 @@ package io.github.stuartyboarder.kardworkbench.app.common
 import io.github.stuartyboarder.kardworkbench.api.LogItem
 import io.github.stuartyboarder.kardworkbench.api.ReaderMode
 
-/**
- * One entry per user interaction, handled by [io.github.stuartyboarder.kardworkbench.ui.KardReaderViewModel].
- *
- * Intents are split into [Action]s that run an operation and reduce the resulting
- * [io.github.stuartyboarder.kardworkbench.ui.ActionResult], and [Update]s that only change [KardReaderUiState]. Keeping the two
- * groups sealed lets the dispatchers stay exhaustive, so a new intent is a compile
- * error until it is handled.
- */
 sealed interface KardReaderIntent {
     /** Runs a side effect against the reader, then reduces the resulting [io.github.stuartyboarder.kardworkbench.ui.ActionResult]. */
     sealed interface Action : KardReaderIntent

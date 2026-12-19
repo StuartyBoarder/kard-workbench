@@ -40,6 +40,7 @@ dependencies {
     implementation(project(":core:android"))
     implementation(project(":app:common"))
     implementation(libs.bundles.android)
+    debugImplementation(libs.compose.ui.tooling)
 
     testImplementation(libs.bundles.testing)
     testRuntimeOnly(libs.junit.platform.launcher)

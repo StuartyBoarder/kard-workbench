@@ -16,5 +16,9 @@ dependencyResolutionManagement {
 
 rootProject.name = "Kard Workbench"
 
-include(":core", ":pcsc", ":android", ":android-app", ":app")
-include(":common")
+include(":core:core")
+include(":core:pcsc")
+include(":core:android")
+include(":app:android")
+include(":app:desktop")
+include(":app:common")

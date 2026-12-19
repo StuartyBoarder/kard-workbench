@@ -12,7 +12,13 @@ plugins {
 }
 
 allprojects {
-    group = "io.github.stuartyboarder.kardworkbench"
+    val parentHierarchy =
+        generateSequence(parent) { it.parent }
+            .takeWhile { it != rootProject }
+            .map { it.name }
+            .toList()
+            .asReversed()
+    group = (listOf("io.github.stuartyboarder.kardworkbench") + parentHierarchy).joinToString(".")
     version = rootProject.version
 }
 

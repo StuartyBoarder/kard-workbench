@@ -34,23 +34,23 @@ develop.
 
 ## Project layout
 
-The app lives in `app/` under `io.github.stuartyboarder.kardworkbench.ui`,
+The app lives in `desktop` under `io.github.stuartyboarder.kardworkbench.ui`,
 including stored-APDU loading. It follows MVI: the view sends `KardReaderIntent`s
 to `KardReaderViewModel`, which drives the card operations and exposes a single
 immutable `KardReaderUiState` for rendering. Smart-card behaviour itself is
 kept out of the UI. Keep changes focused and match surrounding style.
 
-`core/` owns the reader SPI and the simulated reader. Platform readers are
+`coretemp` owns the reader SPI and the simulated reader. Platform readers are
 injected into the public operation factories through their `readerManager`
-parameter: `pcsc/` supplies `smartCardIOReaderManager()` for desktop and
-`android/` supplies `androidNfcReaderManager(tag)` for NFC. Without an injected
+parameter: `core/pcsc` supplies `smartCardIOReaderManager()` for desktop and
+`core/android` supplies `androidNfcReaderManager(tag)` for NFC. Without an injected
 reader, `ReaderMode.REAL` has no available readers.
 
 ## User-facing messages
 
 Failures and warnings are shown as dismissible notifications in the bottom-right
 notification centre. Add a `MessageId` for each operation or condition, then map
-the result in `UserMessages` (`app/.../ui/UserMessage.kt`) rather than deciding
+the result in `UserMessages` (`desktop`) rather than deciding
 wording in a view model or composable. Every message has a `MessageId`, a
 `MessageSeverity` and human-readable text.
 

@@ -15,6 +15,7 @@ import io.github.stuartyboarder.kardworkbench.app.common.ReadFileState
 import io.github.stuartyboarder.kardworkbench.app.common.ReadRecordState
 import io.github.stuartyboarder.kardworkbench.app.common.SelectFileState
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.comparables.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
@@ -77,5 +78,34 @@ class QuickApduCardTest {
             intents shouldContain KardReaderIntent.SetQuickField(QuickFieldId.RECORD_NUM, "2")
             intents shouldContain KardReaderIntent.ReadBinaryFile
             intents shouldContain KardReaderIntent.ReadRecordFile
+        }
+
+    @Test
+    fun `sends quick actions in compact layout`() =
+        runComposeUiTest {
+            // given
+            val intents = mutableListOf<KardReaderIntent>()
+
+            setContent {
+                MaterialTheme {
+                    QuickApduCard(
+                        selectFileState = SelectFileState(),
+                        readBinaryState = ReadBinaryState(),
+                        readRecordState = ReadRecordState(),
+                        readFileState = ReadFileState(),
+                        enabled = true,
+                        send = { intents += it },
+                        compact = true,
+                    )
+                }
+            }
+
+            // when
+            onNodeWithText("Select").performClick()
+            onNodeWithText("Binary").performClick()
+
+            // then
+            intents shouldContain KardReaderIntent.SelectFile
+            intents shouldContain KardReaderIntent.ReadBinaryFile
         }
 }

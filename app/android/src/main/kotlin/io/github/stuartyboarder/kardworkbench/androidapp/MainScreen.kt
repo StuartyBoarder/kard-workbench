@@ -105,12 +105,13 @@ fun MainScreen(
                             }
                             2 -> {
                                 QuickApduCard(
-                                    state.selectFileState,
-                                    state.readBinaryState,
-                                    state.readRecordState,
-                                    state.readFileState,
-                                    true,
-                                    viewModel::onIntent,
+                                    selectFileState = state.selectFileState,
+                                    readBinaryState = state.readBinaryState,
+                                    readRecordState = state.readRecordState,
+                                    readFileState = state.readFileState,
+                                    enabled = true,
+                                    send = viewModel::onIntent,
+                                    compact = true,
                                 )
                             }
                             3 -> {
@@ -135,7 +136,10 @@ fun MainScreen(
                                 ) {
                                     Text("Read EMV Card")
                                 }
-                                CardDetailsCard(state.itsoShellResult, state.emvCardResult)
+                                CardDetailsCard(
+                                    itsoShellResult = state.itsoShellResult,
+                                    emvCardResult = state.emvCardResult,
+                                )
                             }
                             5 -> {
                                 LogCard(state.logMessages, viewModel::onIntent)

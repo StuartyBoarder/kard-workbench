@@ -155,9 +155,9 @@ private fun workspace(
                 send = send,
             )
             CardDetailsCard(
-                state.itsoShellResult,
-                state.emvCardResult,
-                Modifier.weight(1f),
+                modifier = Modifier.weight(1f),
+                itsoShellResult = state.itsoShellResult,
+                emvCardResult = state.emvCardResult,
             )
         }
         LogCard(

@@ -74,7 +74,7 @@ fun LogCard(
             placeholder = "Filter…",
         )
         Spacer(Modifier.height(10.dp))
-        OutlinedCard(modifier = modifier) {
+        OutlinedCard(modifier = Modifier.fillMaxWidth().weight(1f)) {
             Box(Modifier.fillMaxSize()) {
                 if (visibleLines.isEmpty()) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

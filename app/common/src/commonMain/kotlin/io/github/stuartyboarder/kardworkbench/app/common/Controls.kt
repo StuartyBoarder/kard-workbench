@@ -25,6 +25,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -146,7 +147,7 @@ fun CodeField(
         }
         if (usePad && focused) {
             // Keep the pad bound to the latest value while this field is active.
-            androidx.compose.runtime.SideEffect {
+            SideEffect {
                 hexPadState.bind(
                     value = { value },
                     mode = keypadMode,
@@ -158,9 +159,7 @@ fun CodeField(
 
         BasicTextField(
             value = value,
-            onValueChange = { newValue ->
-                onValueChange(newValue)
-            },
+            onValueChange = onValueChange,
             modifier =
                 Modifier
                     .fillMaxWidth()

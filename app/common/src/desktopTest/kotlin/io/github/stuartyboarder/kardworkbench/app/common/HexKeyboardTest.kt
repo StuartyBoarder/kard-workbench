@@ -25,7 +25,7 @@ class HexKeyboardTest {
             setContent {
                 MaterialTheme {
                     state.bind(
-                        value = value,
+                        value = { value },
                         mode = KeypadMode.HEX,
                         enabled = true,
                         onValueChange = { value = it },
@@ -149,7 +149,7 @@ class HexKeyboardTest {
             setContent {
                 MaterialTheme {
                     state.bind(
-                        value = value,
+                        value = { value },
                         mode = KeypadMode.HEX,
                         enabled = true,
                         onValueChange = { value = it },
@@ -177,7 +177,7 @@ class HexKeyboardTest {
             setContent {
                 MaterialTheme {
                     state.bind(
-                        value = value,
+                        value = { value },
                         mode = KeypadMode.HEX,
                         enabled = true,
                         onValueChange = { value = it },
@@ -220,7 +220,7 @@ class HexKeyboardTest {
             setContent {
                 MaterialTheme {
                     state.bind(
-                        value = value,
+                        value = { value },
                         mode = KeypadMode.DECIMAL,
                         enabled = true,
                         onValueChange = { value = it },

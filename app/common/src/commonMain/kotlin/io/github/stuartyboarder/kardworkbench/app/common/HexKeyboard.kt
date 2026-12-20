@@ -65,15 +65,6 @@ class HexPadState {
         active = true
     }
 
-    fun bind(
-        value: String,
-        mode: KeypadMode,
-        enabled: Boolean,
-        onValueChange: (String) -> Unit,
-    ) {
-        bind(value = { value }, mode = mode, enabled = enabled, onValueChange = onValueChange)
-    }
-
     fun clear() {
         active = false
     }

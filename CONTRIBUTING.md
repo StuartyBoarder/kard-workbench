@@ -101,8 +101,8 @@ release. The first release is pinned to `1.0.0` by `initial-version` in
 3. Review the proposed version and changelog, then merge the release PR.
 4. release-please creates the matching `vX.Y.Z` tag and GitHub Release. The same
    workflow verifies the tag against `gradle.properties`, runs the full checks,
-   smoke-checks the distributable's bundled data files, builds Windows and macOS
-   packages, and attaches the artifacts plus `SHA256SUMS` to that release.
+   smoke-checks the distributable's bundled data files, builds Windows, macOS and
+   Android packages, and attaches the artifacts plus `SHA256SUMS` to that release.
 5. Download each artifact and confirm it launches. The automated smoke check
    verifies packaged resources; GUI verification is still manual.
 

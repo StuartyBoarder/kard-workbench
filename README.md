@@ -5,7 +5,7 @@
 [![License: MIT](https://img.shields.io/github/license/StuartyBoarder/kard-workbench)](LICENSE)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.5-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![JDK 25](https://img.shields.io/badge/JDK-25-orange?logo=openjdk&logoColor=white)](docs/building.md#prerequisites)
-[![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-blue)](https://github.com/StuartyBoarder/kard-workbench/releases/latest)
+[![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Android-blue)](https://github.com/StuartyBoarder/kard-workbench/releases/latest)
 [![ITSO](https://img.shields.io/badge/ITSO-CMD2%20%7C%20CMD7-00805e)](https://www.itso.org.uk)
 [![EMV](https://img.shields.io/badge/EMV-Payment%20Cards-d4380d)](https://www.emvco.com)
 
@@ -38,9 +38,11 @@ Grab the latest build from the
 | --- | --- |
 | Windows | `.exe` installer |
 | macOS (Apple Silicon) | `.dmg` |
+| Android | `.apk` |
 
-The packages are unsigned for now, so Windows may show a SmartScreen warning and
-macOS needs an extra step to open the app. See the
+The packages are unsigned for now, so Windows may show a SmartScreen warning,
+macOS needs an extra step to open the app, and Android may require allowing
+installs from your browser or file manager. See the
 [install notes](docs/installing.md).
 
 ## Quick start

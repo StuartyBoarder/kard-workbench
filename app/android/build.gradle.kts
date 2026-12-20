@@ -24,6 +24,12 @@ android {
         debug {
             enableUnitTestCoverage = true
         }
+        release {
+            // Release APK is signed with the debug key so it can be installed
+            // without an extra signing setup. Replace with a real release key
+            // before distributing widely.
+            signingConfig = signingConfigs.getByName("debug")
+        }
     }
 
     packaging {

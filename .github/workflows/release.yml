@@ -100,9 +100,9 @@ jobs:
       - name: Smoke-test distributable resources
         shell: bash
         run: |
-          ./gradlew :app:createDistributable >/dev/null
-          find app/build/compose/binaries/main -path '*/resources/data/apdu.json' -print -quit | grep -q .
-          find app/build/compose/binaries/main -path '*/resources/data/script.json' -print -quit | grep -q .
+          ./gradlew :app:desktop:createDistributable >/dev/null
+          find app/desktop/build/compose/binaries/main -path '*/resources/data/apdu.json' -print -quit | grep -q .
+          find app/desktop/build/compose/binaries/main -path '*/resources/data/script.json' -print -quit | grep -q .
 
   windows:
     name: Package Windows
@@ -131,13 +131,13 @@ jobs:
 
       - name: Package
         shell: pwsh
-        run: .\gradlew.bat :app:packageExe
+        run: .\gradlew.bat :app:desktop:packageExe
 
       - name: Upload package
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: windows
-          path: app/build/compose/binaries/main/exe/*.exe
+          path: app/desktop/build/compose/binaries/main/exe/*.exe
           if-no-files-found: error
 
   macos:
@@ -166,13 +166,13 @@ jobs:
           packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
 
       - name: Package
-        run: ./gradlew :app:packageDmg
+        run: ./gradlew :app:desktop:packageDmg
 
       - name: Upload package
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: macos
-          path: app/build/compose/binaries/main/dmg/*.dmg
+          path: app/desktop/build/compose/binaries/main/dmg/*.dmg
           if-no-files-found: error
 
   android:

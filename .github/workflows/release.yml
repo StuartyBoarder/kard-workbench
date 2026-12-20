@@ -181,7 +181,7 @@ jobs:
     if: needs.release_please.outputs.release_created == 'true'
     runs-on: ubuntu-latest
     env:
-        ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -205,18 +205,18 @@ jobs:
       - name: Prepare signing keystore
         shell: bash
         run: |
-            if [[ -z "$ANDROID_KEYSTORE_BASE64" ]]; then
-                echo "::error::ANDROID_KEYSTORE_BASE64 is not set. Refusing to publish an unsigned Android APK (Android cannot install it). Add the ANDROID_KEYSTORE_* secrets and re-run."
-                exit 1
-            fi
-            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release-signing.jks"
-            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release-signing.jks" >> "$GITHUB_ENV" | base64 --decode > "$RUNNER_TEMP/release-signing.jks"
+          if [[ -z "$ANDROID_KEYSTORE_BASE64" ]]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 is not set. Refusing to publish an unsigned Android APK (Android cannot install it). Add the ANDROID_KEYSTORE_* secrets and re-run."
+            exit 1
+          fi
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release-signing.jks"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release-signing.jks" >> "$GITHUB_ENV"
 
       - name: Package
         env:
-            ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-            ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-            ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew :app:android:assembleRelease
 
       - name: Name APK with version

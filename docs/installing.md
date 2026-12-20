@@ -6,12 +6,12 @@ Each release includes:
 
 - Windows: an unsigned `.exe` installer
 - macOS: an unsigned Apple Silicon `.dmg`
-- Android: a debug-signed `.apk`
+- Android: a signed `.apk`
 
 The Windows and macOS packages are unsigned, and macOS is not notarized. The
-Android APK is signed with a debug key so it can be installed, but it is not a
-release-signed app. Only bypass the warnings below for trusted release
-artifacts, and verify `SHA256SUMS` from the release first.
+Android APK is signed so it can be installed and upgraded across releases, but
+it is not a Play Store release key. Only bypass the warnings below for trusted
+release artifacts, and verify `SHA256SUMS` from the release first.
 
 ## Windows
 
@@ -38,7 +38,7 @@ open /Applications/KardWorkbench.desktop
 
 Download the `.apk` and open it on your device. Android may ask you to allow
 installs from your browser or file manager, and may show a Play Protect warning
-because the app is debug-signed rather than signed with a release key.
+because the app is sideloaded rather than installed from the Play Store.
 
 For the release checklist and signing notes, see
 [CONTRIBUTING.md](../CONTRIBUTING.md#versioning-and-releases).

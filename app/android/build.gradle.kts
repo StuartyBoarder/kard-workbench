@@ -3,6 +3,17 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+val releaseVersion = project.version.toString()
+val releaseVersionParts = releaseVersion.split(".").map(String::toInt)
+require(releaseVersionParts.size == 3) { "Version must be X.Y.Z but was '$releaseVersion'" }
+val releaseVersionCode =
+    releaseVersionParts[0] * 10_000 + releaseVersionParts[1] * 100 + releaseVersionParts[2]
+
+fun signingValue(
+    name: String,
+    default: String,
+): String = providers.environmentVariable(name).orNull?.takeIf { it.isNotBlank() } ?: default
+
 android {
     namespace = "io.github.stuartyboarder.kardworkbench.androidapp"
     compileSdk = 37
@@ -12,8 +23,17 @@ android {
         applicationId = "io.github.stuartyboarder.kardworkbench.androidapp"
         minSdk = 24
         targetSdk = 37
-        versionCode = 1
-        versionName = project.version.toString()
+        versionCode = releaseVersionCode
+        versionName = releaseVersion
+    }
+
+    signingConfigs {
+        create("release") {
+            storeFile = rootProject.file(signingValue("ANDROID_KEYSTORE_PATH", "app/android/release-signing.jks"))
+            storePassword = signingValue("ANDROID_KEYSTORE_PASSWORD", "kardworkbench")
+            keyAlias = signingValue("ANDROID_KEY_ALIAS", "kardworkbench")
+            keyPassword = signingValue("ANDROID_KEY_PASSWORD", "kardworkbench")
+        }
     }
 
     buildFeatures {
@@ -25,10 +45,10 @@ android {
             enableUnitTestCoverage = true
         }
         release {
-            // Release APK is signed with the debug key so it can be installed
-            // without an extra signing setup. Replace with a real release key
-            // before distributing widely.
-            signingConfig = signingConfigs.getByName("debug")
+            // Uses a stable committed keystore by default so release APKs remain
+            // upgradable across CI runs. Provide ANDROID_KEYSTORE_* secrets/env vars
+            // to use a real release key instead.
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 

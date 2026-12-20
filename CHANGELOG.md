@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.7.0](https://github.com/StuartyBoarder/kard-workbench/compare/v1.6.1...v1.7.0) (2026-12-20)
+
+
+### Features
+
+* **android:** add a hex keypad to simplify input ([#160](https://github.com/StuartyBoarder/kard-workbench/issues/160)) ([4e4fed6](https://github.com/StuartyBoarder/kard-workbench/commit/4e4fed6b5df1e5076e2ba172d95c77d44e8f8d75))
+* **android:** add an Android variant ([#154](https://github.com/StuartyBoarder/kard-workbench/issues/154)) ([b845146](https://github.com/StuartyBoarder/kard-workbench/commit/b845146216b3b76bcb88db023bc364220c403a9e))
+* **release:** build Android APK in release workflow ([#164](https://github.com/StuartyBoarder/kard-workbench/issues/164)) ([8bbeb1a](https://github.com/StuartyBoarder/kard-workbench/commit/8bbeb1a657996eb58078629a74d098f4edbf77ba))
+
+
+### Bug Fixes
+
+* **coverage:** add coverage reporting for common and android modules ([#156](https://github.com/StuartyBoarder/kard-workbench/issues/156)) ([809b87c](https://github.com/StuartyBoarder/kard-workbench/commit/809b87cfba098ac7063cf44dd95dfbbec264bfd2))
+* **reader:** remove use of lateinit in SmartCardIOReaderManager ([#150](https://github.com/StuartyBoarder/kard-workbench/issues/150)) ([31835ae](https://github.com/StuartyBoarder/kard-workbench/commit/31835ae09d46220239199cb841de2b05c2a54a78))
+
 ## [1.6.1](https://github.com/StuartyBoarder/kard-workbench/compare/v1.6.0...v1.6.1) (2026-12-15)
 
 

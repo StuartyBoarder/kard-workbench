@@ -101,8 +101,8 @@ release. The first release is pinned to `1.0.0` by `initial-version` in
 3. Review the proposed version and changelog, then merge the release PR.
 4. release-please creates the matching `vX.Y.Z` tag and GitHub Release. The same
    workflow verifies the tag against `gradle.properties`, runs the full checks,
-   smoke-checks the distributable's bundled data files, builds Windows and macOS
-   packages, and attaches the artifacts plus `SHA256SUMS` to that release.
+   smoke-checks the distributable's bundled data files, builds Windows, macOS and
+   Android packages, and attaches the artifacts plus `SHA256SUMS` to that release.
 5. Download each artifact and confirm it launches. The automated smoke check
    verifies packaged resources; GUI verification is still manual.
 
@@ -115,12 +115,16 @@ attaches the packages without creating another release.
 
 ### Signing and notarization
 
-The first release packages are unsigned. Windows users may see SmartScreen, and
+The desktop release packages are unsigned. Windows users may see SmartScreen, and
 macOS users must open the DMG via right-click → Open or clear the quarantine
-attribute. Publishing signed or notarized builds later needs a code-signing
-certificate for Windows and Apple Developer ID credentials for macOS; configure
-those in Compose's native distribution settings and add the corresponding secrets
-before enabling signing. Notarization is macOS-only.
+attribute. The Android release APK is signed when the
+`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and
+`ANDROID_KEY_PASSWORD` secrets are configured (the release workflow decodes the
+keystore and passes the `ANDROID_KEYSTORE_*` env vars). Without them the build
+produces an unsigned APK. Publishing signed or notarized desktop builds later
+needs a code-signing certificate for Windows and Apple Developer ID credentials
+for macOS; configure those in Compose's native distribution settings and add the
+corresponding secrets before enabling signing. Notarization is macOS-only.
 
 ## Tests
 

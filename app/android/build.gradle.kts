@@ -3,6 +3,13 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+val releaseVersion = project.version.toString()
+val releaseVersionParts = releaseVersion.split(".").map(String::toInt)
+require(releaseVersionParts.size == 3) { "Version must be X.Y.Z but was '$releaseVersion'" }
+val releaseVersionCode =
+    releaseVersionParts[0] * 10_000 + releaseVersionParts[1] * 100 + releaseVersionParts[2]
+val releaseKeystorePath = providers.environmentVariable("ANDROID_KEYSTORE_PATH").orNull?.takeIf { it.isNotBlank() }
+
 android {
     namespace = "io.github.stuartyboarder.kardworkbench.androidapp"
     compileSdk = 37
@@ -12,8 +19,19 @@ android {
         applicationId = "io.github.stuartyboarder.kardworkbench.androidapp"
         minSdk = 24
         targetSdk = 37
-        versionCode = 1
-        versionName = project.version.toString()
+        versionCode = releaseVersionCode
+        versionName = releaseVersion
+    }
+
+    signingConfigs {
+        if (releaseKeystorePath != null) {
+            create("release") {
+                storeFile = rootProject.file(releaseKeystorePath)
+                storePassword = providers.environmentVariable("ANDROID_KEYSTORE_PASSWORD").get()
+                keyAlias = providers.environmentVariable("ANDROID_KEY_ALIAS").get()
+                keyPassword = providers.environmentVariable("ANDROID_KEY_PASSWORD").get()
+            }
+        }
     }
 
     buildFeatures {
@@ -23,6 +41,13 @@ android {
     buildTypes {
         debug {
             enableUnitTestCoverage = true
+        }
+        release {
+            // Signed when ANDROID_KEYSTORE_* env vars are provided (release CI).
+            // Without them the APK is unsigned; local/PR builds still assemble.
+            if (releaseKeystorePath != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 

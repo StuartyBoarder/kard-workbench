@@ -100,9 +100,9 @@ jobs:
       - name: Smoke-test distributable resources
         shell: bash
         run: |
-          ./gradlew :app:createDistributable >/dev/null
-          find app/build/compose/binaries/main -path '*/resources/data/apdu.json' -print -quit | grep -q .
-          find app/build/compose/binaries/main -path '*/resources/data/script.json' -print -quit | grep -q .
+          ./gradlew :app:desktop:createDistributable >/dev/null
+          find app/desktop/build/compose/binaries/main -path '*/resources/data/apdu.json' -print -quit | grep -q .
+          find app/desktop/build/compose/binaries/main -path '*/resources/data/script.json' -print -quit | grep -q .
 
   windows:
     name: Package Windows
@@ -131,13 +131,13 @@ jobs:
 
       - name: Package
         shell: pwsh
-        run: .\gradlew.bat :app:packageExe
+        run: .\gradlew.bat :app:desktop:packageExe
 
       - name: Upload package
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: windows
-          path: app/build/compose/binaries/main/exe/*.exe
+          path: app/desktop/build/compose/binaries/main/exe/*.exe
           if-no-files-found: error
 
   macos:
@@ -166,18 +166,75 @@ jobs:
           packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
 
       - name: Package
-        run: ./gradlew :app:packageDmg
+        run: ./gradlew :app:desktop:packageDmg
 
       - name: Upload package
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: macos
-          path: app/build/compose/binaries/main/dmg/*.dmg
+          path: app/desktop/build/compose/binaries/main/dmg/*.dmg
+          if-no-files-found: error
+
+  android:
+    name: Package Android
+    needs: [release_please, verify]
+    if: needs.release_please.outputs.release_created == 'true'
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ needs.release_please.outputs.tag_name }}
+
+      - name: Set up JDK
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: corretto
+          java-version: '25'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+
+      - name: Prepare signing keystore
+        shell: bash
+        run: |
+          if [[ -z "$ANDROID_KEYSTORE_BASE64" ]]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 is not set. Refusing to publish an unsigned Android APK (Android cannot install it). Add the ANDROID_KEYSTORE_* secrets and re-run."
+            exit 1
+          fi
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release-signing.jks"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release-signing.jks" >> "$GITHUB_ENV"
+
+      - name: Package
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew :app:android:assembleRelease
+
+      - name: Name APK with version
+        shell: bash
+        run: |
+          apk="$(find app/android/build/outputs/apk/release -maxdepth 1 -name '*.apk' -print -quit)"
+          mv "$apk" "app/android/build/outputs/apk/release/KardWorkbench-${{ needs.release_please.outputs.version }}.apk"
+
+      - name: Upload package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: android
+          path: app/android/build/outputs/apk/release/*.apk
           if-no-files-found: error
 
   publish:
     name: Attach packages to release
-    needs: [release_please, windows, macos]
+    needs: [release_please, windows, macos, android]
     if: needs.release_please.outputs.release_created == 'true'
     runs-on: ubuntu-latest
     permissions:

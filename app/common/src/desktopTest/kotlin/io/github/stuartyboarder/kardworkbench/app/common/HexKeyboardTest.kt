@@ -106,6 +106,7 @@ class HexKeyboardTest {
             onNodeWithText("B1").performClick()
 
             // then
+            state.active shouldBe true
             state.mode shouldBe KeypadMode.DECIMAL
         }
 

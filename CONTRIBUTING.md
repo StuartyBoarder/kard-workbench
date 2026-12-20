@@ -115,12 +115,15 @@ attaches the packages without creating another release.
 
 ### Signing and notarization
 
-The first release packages are unsigned. Windows users may see SmartScreen, and
+The desktop release packages are unsigned. Windows users may see SmartScreen, and
 macOS users must open the DMG via right-click → Open or clear the quarantine
-attribute. Publishing signed or notarized builds later needs a code-signing
-certificate for Windows and Apple Developer ID credentials for macOS; configure
-those in Compose's native distribution settings and add the corresponding secrets
-before enabling signing. Notarization is macOS-only.
+attribute. The Android release APK is signed with a stable committed keystore
+(overridable via `ANDROID_KEYSTORE_*` env vars/secrets) so it remains upgradable
+across releases, but it is not a Play Store release key. Publishing signed or
+notarized desktop builds later needs a code-signing certificate for Windows and
+Apple Developer ID credentials for macOS; configure those in Compose's native
+distribution settings and add the corresponding secrets before enabling signing.
+Notarization is macOS-only.
 
 ## Tests
 

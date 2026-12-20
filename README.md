@@ -40,9 +40,10 @@ Grab the latest build from the
 | macOS (Apple Silicon) | `.dmg` |
 | Android | `.apk` |
 
-The packages are unsigned for now, so Windows may show a SmartScreen warning,
-macOS needs an extra step to open the app, and Android may require allowing
-installs from your browser or file manager. See the
+The desktop packages are unsigned for now, so Windows may show a SmartScreen
+warning and macOS needs an extra step to open the app. The Android APK is
+signed for sideloaded installs (not a Play Store release key) and may require
+allowing installs from your browser or file manager. See the
 [install notes](docs/installing.md).
 
 ## Quick start

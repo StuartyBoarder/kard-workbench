@@ -117,13 +117,14 @@ attaches the packages without creating another release.
 
 The desktop release packages are unsigned. Windows users may see SmartScreen, and
 macOS users must open the DMG via right-click → Open or clear the quarantine
-attribute. The Android release APK is signed with a stable committed keystore
-(overridable via `ANDROID_KEYSTORE_*` env vars/secrets) so it remains upgradable
-across releases, but it is not a Play Store release key. Publishing signed or
-notarized desktop builds later needs a code-signing certificate for Windows and
-Apple Developer ID credentials for macOS; configure those in Compose's native
-distribution settings and add the corresponding secrets before enabling signing.
-Notarization is macOS-only.
+attribute. The Android release APK is signed when the
+`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and
+`ANDROID_KEY_PASSWORD` secrets are configured (the release workflow decodes the
+keystore and passes the `ANDROID_KEYSTORE_*` env vars). Without them the build
+produces an unsigned APK. Publishing signed or notarized desktop builds later
+needs a code-signing certificate for Windows and Apple Developer ID credentials
+for macOS; configure those in Compose's native distribution settings and add the
+corresponding secrets before enabling signing. Notarization is macOS-only.
 
 ## Tests
 

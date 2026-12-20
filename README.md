@@ -41,9 +41,9 @@ Grab the latest build from the
 | Android | `.apk` |
 
 The desktop packages are unsigned for now, so Windows may show a SmartScreen
-warning and macOS needs an extra step to open the app. The Android APK is
-signed for sideloaded installs (not a Play Store release key) and may require
-allowing installs from your browser or file manager. See the
+warning and macOS needs an extra step to open the app. The Android APK is signed
+when release signing secrets are configured and may require allowing installs
+from your browser or file manager. See the
 [install notes](docs/installing.md).
 
 ## Quick start

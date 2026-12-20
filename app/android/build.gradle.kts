@@ -8,11 +8,7 @@ val releaseVersionParts = releaseVersion.split(".").map(String::toInt)
 require(releaseVersionParts.size == 3) { "Version must be X.Y.Z but was '$releaseVersion'" }
 val releaseVersionCode =
     releaseVersionParts[0] * 10_000 + releaseVersionParts[1] * 100 + releaseVersionParts[2]
-
-fun signingValue(
-    name: String,
-    default: String,
-): String = providers.environmentVariable(name).orNull?.takeIf { it.isNotBlank() } ?: default
+val releaseKeystorePath = providers.environmentVariable("ANDROID_KEYSTORE_PATH").orNull?.takeIf { it.isNotBlank() }
 
 android {
     namespace = "io.github.stuartyboarder.kardworkbench.androidapp"
@@ -28,11 +24,13 @@ android {
     }
 
     signingConfigs {
-        create("release") {
-            storeFile = rootProject.file(signingValue("ANDROID_KEYSTORE_PATH", "app/android/release-signing.jks"))
-            storePassword = signingValue("ANDROID_KEYSTORE_PASSWORD", "kardworkbench")
-            keyAlias = signingValue("ANDROID_KEY_ALIAS", "kardworkbench")
-            keyPassword = signingValue("ANDROID_KEY_PASSWORD", "kardworkbench")
+        if (releaseKeystorePath != null) {
+            create("release") {
+                storeFile = rootProject.file(releaseKeystorePath)
+                storePassword = providers.environmentVariable("ANDROID_KEYSTORE_PASSWORD").get()
+                keyAlias = providers.environmentVariable("ANDROID_KEY_ALIAS").get()
+                keyPassword = providers.environmentVariable("ANDROID_KEY_PASSWORD").get()
+            }
         }
     }
 
@@ -45,10 +43,11 @@ android {
             enableUnitTestCoverage = true
         }
         release {
-            // Uses a stable committed keystore by default so release APKs remain
-            // upgradable across CI runs. Provide ANDROID_KEYSTORE_* secrets/env vars
-            // to use a real release key instead.
-            signingConfig = signingConfigs.getByName("release")
+            // Signed when ANDROID_KEYSTORE_* env vars are provided (release CI).
+            // Without them the APK is unsigned; local/PR builds still assemble.
+            if (releaseKeystorePath != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 

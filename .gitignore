@@ -12,6 +12,3 @@ local.properties
 
 ### Mac OS ###
 .DS_Store
-
-# Android signing keystore (public release stopgap; override via ANDROID_KEYSTORE_* env vars)
-!app/android/release-signing.jks

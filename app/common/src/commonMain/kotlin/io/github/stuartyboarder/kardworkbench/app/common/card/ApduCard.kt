@@ -12,7 +12,9 @@ import io.github.stuartyboarder.kardworkbench.app.common.ApduState
 import io.github.stuartyboarder.kardworkbench.app.common.CodeField
 import io.github.stuartyboarder.kardworkbench.app.common.DetailRow
 import io.github.stuartyboarder.kardworkbench.app.common.DropdownMenu
+import io.github.stuartyboarder.kardworkbench.app.common.HexPadState
 import io.github.stuartyboarder.kardworkbench.app.common.KardReaderIntent
+import io.github.stuartyboarder.kardworkbench.app.common.KeypadMode
 import io.github.stuartyboarder.kardworkbench.app.common.OutlineButton
 import io.github.stuartyboarder.kardworkbench.app.common.PrimaryButton
 import io.github.stuartyboarder.kardworkbench.app.common.SectionCard
@@ -23,6 +25,7 @@ fun ApduCard(
     enabled: Boolean,
     send: (KardReaderIntent) -> Unit,
     modifier: Modifier = Modifier,
+    hexPadState: HexPadState? = null,
 ) {
     SectionCard(
         title = "APDU",
@@ -36,30 +39,40 @@ fun ApduCard(
                 apduState.cla,
                 { send(KardReaderIntent.SetApduField(ApduField.CLA, it)) },
                 Modifier.weight(1f),
+                keypadMode = KeypadMode.HEX,
+                hexPadState = hexPadState,
             )
             CodeField(
                 "INS",
                 apduState.ins,
                 { send(KardReaderIntent.SetApduField(ApduField.INS, it)) },
                 Modifier.weight(1f),
+                keypadMode = KeypadMode.HEX,
+                hexPadState = hexPadState,
             )
             CodeField(
                 "P1",
                 apduState.p1,
                 { send(KardReaderIntent.SetApduField(ApduField.P1, it)) },
                 Modifier.weight(1f),
+                keypadMode = KeypadMode.HEX,
+                hexPadState = hexPadState,
             )
             CodeField(
                 "P2",
                 apduState.p2,
                 { send(KardReaderIntent.SetApduField(ApduField.P2, it)) },
                 Modifier.weight(1f),
+                keypadMode = KeypadMode.HEX,
+                hexPadState = hexPadState,
             )
             CodeField(
                 "LE",
                 apduState.le,
                 { send(KardReaderIntent.SetApduField(ApduField.LE, it)) },
                 Modifier.weight(1f),
+                keypadMode = KeypadMode.HEX,
+                hexPadState = hexPadState,
             )
         }
         Spacer(Modifier.height(8.dp))
@@ -70,6 +83,8 @@ fun ApduCard(
             height = 56.dp,
             singleLine = false,
             maxLines = 3,
+            keypadMode = KeypadMode.HEX,
+            hexPadState = hexPadState,
         )
         Spacer(Modifier.height(8.dp))
         val preview =

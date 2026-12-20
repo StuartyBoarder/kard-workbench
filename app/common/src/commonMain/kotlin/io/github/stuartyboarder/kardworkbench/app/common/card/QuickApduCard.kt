@@ -16,7 +16,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.stuartyboarder.kardworkbench.app.common.CodeField
+import io.github.stuartyboarder.kardworkbench.app.common.HexPadState
 import io.github.stuartyboarder.kardworkbench.app.common.KardReaderIntent
+import io.github.stuartyboarder.kardworkbench.app.common.KeypadMode
 import io.github.stuartyboarder.kardworkbench.app.common.OutlineButton
 import io.github.stuartyboarder.kardworkbench.app.common.QuickFieldId
 import io.github.stuartyboarder.kardworkbench.app.common.ReadBinaryState
@@ -28,6 +30,7 @@ import io.github.stuartyboarder.kardworkbench.app.common.SelectFileState
 private data class QuickField(
     val label: String,
     val value: String,
+    val mode: KeypadMode,
     val onChange: (String) -> Unit,
 )
 
@@ -41,6 +44,7 @@ fun QuickApduCard(
     send: (KardReaderIntent) -> Unit,
     modifier: Modifier = Modifier,
     compact: Boolean = false,
+    hexPadState: HexPadState? = null,
 ) {
     SectionCard("Quick APDUs", "Q", modifier = modifier) {
         val tiles =
@@ -53,12 +57,14 @@ fun QuickApduCard(
                                 QuickField(
                                     "FID",
                                     selectFileState.fid,
+                                    KeypadMode.HEX,
                                 ) { send(KardReaderIntent.SetQuickField(QuickFieldId.SELECT_FID, it)) },
                             ),
                         actionLabel = "Select",
                         enabled = enabled,
                         onClick = { send(KardReaderIntent.SelectFile) },
                         modifier = tileModifier,
+                        hexPadState = hexPadState,
                     )
                 },
                 { tileModifier ->
@@ -69,16 +75,19 @@ fun QuickApduCard(
                                 QuickField(
                                     "P1P2",
                                     readBinaryState.p1p2,
+                                    KeypadMode.HEX,
                                 ) { send(KardReaderIntent.SetQuickField(QuickFieldId.BINARY_P1P2, it)) },
                                 QuickField(
                                     "LE",
                                     readBinaryState.le,
+                                    KeypadMode.HEX,
                                 ) { send(KardReaderIntent.SetQuickField(QuickFieldId.BINARY_LE, it)) },
                             ),
                         actionLabel = "Read",
                         enabled = enabled,
                         onClick = { send(KardReaderIntent.ReadBinary) },
                         modifier = tileModifier,
+                        hexPadState = hexPadState,
                     )
                 },
                 { tileModifier ->
@@ -86,7 +95,11 @@ fun QuickApduCard(
                         title = "Read Record",
                         fields =
                             listOf(
-                                QuickField("RECORD", readRecordState.record) {
+                                QuickField(
+                                    "RECORD",
+                                    readRecordState.record,
+                                    KeypadMode.DECIMAL,
+                                ) {
                                     send(
                                         KardReaderIntent.SetQuickField(
                                             QuickFieldId.RECORD_NUM,
@@ -94,7 +107,11 @@ fun QuickApduCard(
                                         ),
                                     )
                                 },
-                                QuickField("SFI", readRecordState.sfi) {
+                                QuickField(
+                                    "SFI",
+                                    readRecordState.sfi,
+                                    KeypadMode.DECIMAL,
+                                ) {
                                     send(KardReaderIntent.SetQuickField(QuickFieldId.RECORD_SFI, it))
                                 },
                             ),
@@ -102,6 +119,7 @@ fun QuickApduCard(
                         enabled = enabled,
                         onClick = { send(KardReaderIntent.ReadRecord) },
                         modifier = tileModifier,
+                        hexPadState = hexPadState,
                     )
                 },
                 { tileModifier ->
@@ -112,16 +130,19 @@ fun QuickApduCard(
                                 QuickField(
                                     "FID",
                                     readFileState.fileId,
+                                    KeypadMode.HEX,
                                 ) { send(KardReaderIntent.SetQuickField(QuickFieldId.READ_FILE_FID, it)) },
                                 QuickField(
                                     "SFI",
                                     readFileState.sfi,
+                                    KeypadMode.DECIMAL,
                                 ) { send(KardReaderIntent.SetQuickField(QuickFieldId.READ_FILE_SFI, it)) },
                             ),
                         actionLabel = "READ",
                         enabled = enabled,
                         onClick = { },
                         modifier = tileModifier,
+                        hexPadState = hexPadState,
                         buttons = {
                             OutlineButton("Binary", enabled) { send(KardReaderIntent.ReadBinaryFile) }
                             OutlineButton("Record", enabled) { send(KardReaderIntent.ReadRecordFile) }
@@ -154,6 +175,7 @@ private fun QuickTile(
     enabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    hexPadState: HexPadState? = null,
     buttons: @Composable RowScope.() -> Unit = {
         OutlineButton(actionLabel, enabled, onClick = onClick)
     },
@@ -168,8 +190,15 @@ private fun QuickTile(
             )
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                fields.forEach { (label, value, onChange) ->
-                    CodeField(label, value, onChange, Modifier.weight(1f))
+                fields.forEach { (label, value, mode, onChange) ->
+                    CodeField(
+                        label = label,
+                        value = value,
+                        onValueChange = onChange,
+                        modifier = Modifier.weight(1f),
+                        keypadMode = mode,
+                        hexPadState = hexPadState,
+                    )
                 }
             }
             Spacer(Modifier.height(8.dp))

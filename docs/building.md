@@ -3,7 +3,7 @@
 ## Prerequisites
 
 - **JDK 25** (CI builds on Corretto 25).
-- **Android SDK** with API 36 and build-tools 36.0.0, needed to build the
+- **Android SDK** with API 37 and build-tools 37.0.0, needed to build the
   Android modules. Point `ANDROID_HOME` at it or put `sdk.dir=...` in
   `local.properties` (gitignored).
 - The Gradle wrapper is included; no separate Gradle install and **no extra

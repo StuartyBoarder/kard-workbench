@@ -102,9 +102,13 @@ release. The first release is pinned to `1.0.0` by `initial-version` in
 4. release-please creates the matching `vX.Y.Z` tag and GitHub Release. The same
    workflow verifies the tag against `gradle.properties`, runs the full checks,
    smoke-checks the distributable's bundled data files, builds Windows, macOS and
-   Android packages, and attaches the artifacts plus `SHA256SUMS` to that release.
+   Android packages, publishes the core libraries to Maven Central, and attaches
+   the artifacts plus `SHA256SUMS` to that release.
 5. Download each artifact and confirm it launches. The automated smoke check
    verifies packaged resources; GUI verification is still manual.
+
+The Maven Central coordinates, required secrets and local publication check are
+documented in [docs/publishing.md](docs/publishing.md).
 
 Do not create release tags manually; let release-please do it so the tag,
 `gradle.properties`, package metadata and UI version stay in sync.

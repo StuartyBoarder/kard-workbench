@@ -10,6 +10,7 @@ plugins {
     alias(libs.plugins.compose.multiplatform) apply false
     alias(libs.plugins.kotlin.multiplatform) apply false
     alias(libs.plugins.android.kotlin.multiplatform.library) apply false
+    alias(libs.plugins.maven.publish) apply false
     alias(libs.plugins.spotless)
 }
 
@@ -29,6 +30,12 @@ allprojects {
         compilerOptions {
             allWarningsAsErrors.set(true)
         }
+    }
+}
+
+subprojects {
+    if (path.startsWith(":core:")) {
+        apply(plugin = "com.vanniktech.maven.publish")
     }
 }
 

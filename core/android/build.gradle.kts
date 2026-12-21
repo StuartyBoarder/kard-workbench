@@ -19,7 +19,7 @@ android {
 }
 
 dependencies {
-    implementation(project(":core:core"))
+    api(project(":core:core"))
     implementation(libs.bundles.logging)
 
     testImplementation(libs.bundles.testing)

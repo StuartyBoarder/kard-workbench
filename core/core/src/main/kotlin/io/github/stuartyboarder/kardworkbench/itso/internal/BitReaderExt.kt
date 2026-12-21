@@ -42,12 +42,15 @@ internal fun BitReader.readDateOfBirth(): DateOfBirth? {
     val raw = readBcdDigits(8)
     if (raw.all { it == '0' }) return null
 
-    val year = raw.substring(0, 4).toInt()
-    val month = raw.substring(4, 6).toInt()
-    val day = raw.substring(6, 8).toInt()
-    runCatching { LocalDate(year, month, day) }
-        .getOrElse { throw IllegalArgumentException("invalid DateOfBirth $raw") }
-    return DateOfBirth(year = year, month = month, day = day, rawBcd = raw)
+    return runCatching {
+        val year = raw.substring(0, 4).toInt()
+        val month = raw.substring(4, 6).toInt()
+        val day = raw.substring(6, 8).toInt()
+        LocalDate(year, month, day)
+        DateOfBirth(year = year, month = month, day = day, rawBcd = raw)
+    }.getOrElse { e ->
+        throw IllegalArgumentException("invalid DateOfBirth $raw", e)
+    }
 }
 
 // ITSO TS 1000-2:2025-03, Table 45 / TS 1000-5:2025-03, Table 24/24a: flag ID N maps to bit N.

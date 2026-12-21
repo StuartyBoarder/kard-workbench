@@ -1,7 +1,6 @@
 package io.github.stuartyboarder.kardworkbench.androidapp
 
-import android.content.Context
-import android.widget.Toast
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,19 +13,23 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -36,7 +39,7 @@ import io.github.stuartyboarder.kardworkbench.app.common.HexKeyboard
 import io.github.stuartyboarder.kardworkbench.app.common.HexPadState
 import io.github.stuartyboarder.kardworkbench.app.common.KardReaderIntent
 import io.github.stuartyboarder.kardworkbench.app.common.KardReaderViewModel
-import io.github.stuartyboarder.kardworkbench.app.common.PrimaryButton
+import io.github.stuartyboarder.kardworkbench.app.common.MessageSeverity
 import io.github.stuartyboarder.kardworkbench.app.common.appMaterial3Colors
 import io.github.stuartyboarder.kardworkbench.app.common.card.ApduCard
 import io.github.stuartyboarder.kardworkbench.app.common.card.CardDetailsCard
@@ -44,13 +47,15 @@ import io.github.stuartyboarder.kardworkbench.app.common.card.LogCard
 import io.github.stuartyboarder.kardworkbench.app.common.card.QuickApduCard
 import io.github.stuartyboarder.kardworkbench.app.common.card.ReaderCard
 import io.github.stuartyboarder.kardworkbench.app.common.card.ScriptCard
+import io.github.stuartyboarder.kardworkbench.app.common.notification.NotificationCenter
+import io.github.stuartyboarder.kardworkbench.app.common.notification.NotificationSummaryRow
 import io.github.stuartyboarder.kardworkbench.app.common.paletteFor
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainScreen(
     modifier: Modifier = Modifier,
-    context: Context = LocalContext.current,
     readerManager: AndroidReaderManager,
 ) {
     val viewModel = remember(readerManager) { KardReaderViewModel(readerManager = readerManager) }
@@ -60,14 +65,7 @@ fun MainScreen(
     val coroutineScope = rememberCoroutineScope()
     val hexPadState = remember { HexPadState() }
     val focusManager = LocalFocusManager.current
-
-    val latestMessage = state.messages.lastOrNull()
-
-    LaunchedEffect(latestMessage) {
-        if (latestMessage != null) {
-            Toast.makeText(context, latestMessage.message, Toast.LENGTH_SHORT).show()
-        }
-    }
+    var selectedSeverity by remember { mutableStateOf<MessageSeverity?>(null) }
 
     // Swiping to another page should dismiss the keypad with the field that owned it.
     LaunchedEffect(pagerState.currentPage) {
@@ -80,6 +78,21 @@ fun MainScreen(
     ) {
         Scaffold(
             modifier = modifier.fillMaxSize(),
+            topBar = {
+                TopAppBar(
+                    title = { Text("Kard Workbench") },
+                    actions = {
+                        NotificationSummaryRow(
+                            messages = state.messages,
+                            onSelectSeverity = { severity ->
+                                selectedSeverity = if (selectedSeverity == severity) null else severity
+                            },
+                            onDismissAll = { viewModel.onIntent(KardReaderIntent.DismissAllMessages) },
+                            modifier = Modifier.padding(end = 8.dp),
+                        )
+                    },
+                )
+            },
             bottomBar = {
                 if (hexPadState.active) {
                     HexKeyboard(
@@ -95,13 +108,13 @@ fun MainScreen(
                     Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
-                        .padding(horizontal = 16.dp, vertical = 16.dp),
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
             ) {
                 // Visual indicator + tap-to-switch support
                 PrimaryScrollableTabRow(
                     selectedTabIndex = pagerState.currentPage,
                     edgePadding = 0.dp,
-                    modifier = Modifier.padding(vertical = 8.dp),
+                    modifier = Modifier.padding(bottom = 8.dp),
                 ) {
                     tabs.forEachIndexed { index, title ->
                         Tab(
@@ -112,103 +125,109 @@ fun MainScreen(
                     }
                 }
 
-                HorizontalPager(
-                    state = pagerState,
+                Box(
                     modifier =
                         Modifier
                             .weight(1f)
                             .fillMaxWidth(),
-                ) { page ->
-                    Column(Modifier.fillMaxSize()) {
-                        when (page) {
-                            0 -> {
-                                ReaderCard(state.readerState, true, viewModel::onIntent)
-                            }
-                            1 -> {
-                                ApduCard(
-                                    apduState = state.apduState,
-                                    enabled = true,
-                                    send = viewModel::onIntent,
-                                    hexPadState = hexPadState,
-                                )
-                                Spacer(Modifier.height(10.dp))
-                                LogCard(
-                                    logMessages = state.logMessages,
-                                    send = viewModel::onIntent,
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
-                            2 -> {
-                                Column(Modifier.verticalScroll(rememberScrollState())) {
-                                    QuickApduCard(
-                                        selectFileState = state.selectFileState,
-                                        readBinaryState = state.readBinaryState,
-                                        readRecordState = state.readRecordState,
-                                        readFileState = state.readFileState,
+                ) {
+                    HorizontalPager(
+                        state = pagerState,
+                        modifier = Modifier.fillMaxSize(),
+                    ) { page ->
+                        Column(Modifier.fillMaxSize()) {
+                            when (page) {
+                                0 -> {
+                                    ReaderCard(state.readerState, true, viewModel::onIntent)
+                                }
+                                1 -> {
+                                    ApduCard(
+                                        apduState = state.apduState,
                                         enabled = true,
                                         send = viewModel::onIntent,
-                                        compact = true,
                                         hexPadState = hexPadState,
                                     )
                                     Spacer(Modifier.height(10.dp))
                                     LogCard(
                                         logMessages = state.logMessages,
                                         send = viewModel::onIntent,
-                                        modifier = Modifier.height(500.dp),
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                                2 -> {
+                                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                                        QuickApduCard(
+                                            selectFileState = state.selectFileState,
+                                            readBinaryState = state.readBinaryState,
+                                            readRecordState = state.readRecordState,
+                                            readFileState = state.readFileState,
+                                            enabled = true,
+                                            send = viewModel::onIntent,
+                                            compact = true,
+                                            hexPadState = hexPadState,
+                                        )
+                                        Spacer(Modifier.height(10.dp))
+                                        LogCard(
+                                            logMessages = state.logMessages,
+                                            send = viewModel::onIntent,
+                                            modifier = Modifier.height(500.dp),
+                                        )
+                                    }
+                                }
+                                3 -> {
+                                    ScriptCard(state.scriptState, true, viewModel::onIntent, {})
+                                    Spacer(Modifier.height(10.dp))
+                                    LogCard(
+                                        logMessages = state.logMessages,
+                                        send = viewModel::onIntent,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                                4 -> {
+                                    Button(
+                                        onClick = { viewModel.onIntent(KardReaderIntent.ReadShellCmd2) },
+                                        modifier = Modifier.fillMaxWidth(),
+                                    ) {
+                                        Text("Read ITSO CMD2")
+                                    }
+                                    Button(
+                                        onClick = { viewModel.onIntent(KardReaderIntent.ReadShellCmd7) },
+                                        modifier = Modifier.fillMaxWidth(),
+                                    ) {
+                                        Text("Read ITSO CMD7")
+                                    }
+                                    Button(
+                                        onClick = { viewModel.onIntent(KardReaderIntent.ReadEmvCard) },
+                                        modifier = Modifier.fillMaxWidth(),
+                                    ) {
+                                        Text("Read EMV Card")
+                                    }
+                                    Spacer(Modifier.height(10.dp))
+                                    CardDetailsCard(
+                                        modifier = Modifier.weight(1f),
+                                        itsoShellResult = state.itsoShellResult,
+                                        emvCardResult = state.emvCardResult,
+                                    )
+                                }
+                                5 -> {
+                                    LogCard(
+                                        logMessages = state.logMessages,
+                                        send = viewModel::onIntent,
+                                        modifier = Modifier.fillMaxSize(),
                                     )
                                 }
                             }
-                            3 -> {
-                                ScriptCard(state.scriptState, true, viewModel::onIntent, {})
-                                Spacer(Modifier.height(10.dp))
-                                LogCard(
-                                    logMessages = state.logMessages,
-                                    send = viewModel::onIntent,
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
-                            4 -> {
-                                Button(
-                                    onClick = { viewModel.onIntent(KardReaderIntent.ReadShellCmd2) },
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Text("Read ITSO CMD2")
-                                }
-                                Button(
-                                    onClick = { viewModel.onIntent(KardReaderIntent.ReadShellCmd7) },
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Text("Read ITSO CMD7")
-                                }
-                                Button(
-                                    onClick = { viewModel.onIntent(KardReaderIntent.ReadEmvCard) },
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Text("Read EMV Card")
-                                }
-                                Spacer(Modifier.height(10.dp))
-                                CardDetailsCard(
-                                    modifier = Modifier.weight(1f),
-                                    itsoShellResult = state.itsoShellResult,
-                                    emvCardResult = state.emvCardResult,
-                                )
-                            }
-                            5 -> {
-                                LogCard(
-                                    logMessages = state.logMessages,
-                                    send = viewModel::onIntent,
-                                    modifier = Modifier.fillMaxSize(),
-                                )
-                            }
                         }
                     }
-                }
 
-                Text(
-                    text = state.messages.lastOrNull()?.message ?: "Placeholder",
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
+                    NotificationCenter(
+                        messages = state.messages,
+                        selectedSeverity = selectedSeverity,
+                        send = viewModel::onIntent,
+                        onNewNotification = { selectedSeverity = null },
+                        modifier = Modifier.align(Alignment.TopEnd).padding(top = 8.dp),
+                    )
+                }
             }
         }
     }

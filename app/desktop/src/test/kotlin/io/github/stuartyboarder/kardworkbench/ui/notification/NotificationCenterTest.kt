@@ -42,7 +42,7 @@ class NotificationCenterTest {
             onNodeWithText("DISMISS").performClick()
 
             // then
-            intents shouldBe listOf(KardReaderIntent.DismissMessage(0))
+            intents shouldBe listOf(KardReaderIntent.DismissMessage(1))
         }
 
     @Test

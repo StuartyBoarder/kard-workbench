@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -25,11 +27,14 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -135,6 +140,24 @@ fun CodeField(
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(8.dp)
     val usePad = keypadMode != null && hexPadState != null
+    val latestOnValueChange by rememberUpdatedState(onValueChange)
+    val textFieldState = rememberTextFieldState(value)
+
+    LaunchedEffect(value) {
+        if (textFieldState.text.toString() != value) {
+            textFieldState.edit {
+                replace(0, length, value)
+            }
+        }
+    }
+
+    LaunchedEffect(textFieldState) {
+        snapshotFlow { textFieldState.text.toString() }.collect { text ->
+            if (text != value) {
+                latestOnValueChange(text)
+            }
+        }
+    }
 
     Column(modifier) {
         if (label.isNotBlank()) {
@@ -158,8 +181,7 @@ fun CodeField(
         }
 
         BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
+            state = textFieldState,
             modifier =
                 Modifier
                     .fillMaxWidth()
@@ -181,8 +203,12 @@ fun CodeField(
                     },
             enabled = enabled,
             readOnly = usePad,
-            singleLine = singleLine,
-            maxLines = maxLines,
+            lineLimits =
+                if (singleLine) {
+                    TextFieldLineLimits.SingleLine
+                } else {
+                    TextFieldLineLimits.MultiLine(maxHeightInLines = maxLines)
+                },
             textStyle =
                 monoStyle(
                     color =
@@ -193,7 +219,7 @@ fun CodeField(
                         },
                 ),
             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-            decorationBox = { innerTextField ->
+            decorator = { innerTextField ->
                 Box(
                     Modifier
                         .fillMaxSize()
@@ -214,7 +240,7 @@ fun CodeField(
                         ),
                     contentAlignment = if (singleLine) Alignment.CenterStart else Alignment.TopStart,
                 ) {
-                    if (value.isEmpty() && placeholder.isNotEmpty()) {
+                    if (textFieldState.text.isEmpty() && placeholder.isNotEmpty()) {
                         Text(
                             text = placeholder,
                             style = monoStyle(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)),

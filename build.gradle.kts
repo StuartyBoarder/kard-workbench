@@ -1,3 +1,5 @@
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
+
 plugins {
     alias(libs.plugins.about.libraries) apply false
     alias(libs.plugins.android.application) apply false
@@ -20,6 +22,14 @@ allprojects {
             .asReversed()
     group = (listOf("io.github.stuartyboarder.kardworkbench") + parentHierarchy).joinToString(".")
     version = rootProject.version
+}
+
+allprojects {
+    tasks.withType<KotlinCompilationTask<*>>().configureEach {
+        compilerOptions {
+            allWarningsAsErrors.set(true)
+        }
+    }
 }
 
 spotless {

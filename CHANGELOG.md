@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.8.0](https://github.com/StuartyBoarder/kard-workbench/compare/v1.7.0...v1.8.0) (2026-12-21)
+
+
+### Features
+
+* **android:** add notification center ([#166](https://github.com/StuartyBoarder/kard-workbench/issues/166)) ([d5e2be7](https://github.com/StuartyBoarder/kard-workbench/commit/d5e2be73efd23564123bb8b8629c7d2a7525e346))
+* **ci:** publish libs to maven central ([#168](https://github.com/StuartyBoarder/kard-workbench/issues/168)) ([a963416](https://github.com/StuartyBoarder/kard-workbench/commit/a963416ec8056a0d5813451936a84f29a8d1bf43))
+
 ## [1.7.0](https://github.com/StuartyBoarder/kard-workbench/compare/v1.6.1...v1.7.0) (2026-12-20)
 
 

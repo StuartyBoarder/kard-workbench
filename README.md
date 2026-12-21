@@ -2,6 +2,7 @@
 
 [![Build](https://img.shields.io/github/actions/workflow/status/StuartyBoarder/kard-workbench/build.yml?branch=main&logo=github)](https://github.com/StuartyBoarder/kard-workbench/actions/workflows/build.yml)
 [![Release](https://img.shields.io/github/v/release/StuartyBoarder/kard-workbench?logo=github)](https://github.com/StuartyBoarder/kard-workbench/releases/latest)
+[![Maven Central](https://img.shields.io/maven-central/v/io.github.stuartyboarder.kardworkbench/kard-workbench-core.svg)](https://central.sonatype.com/artifact/io.github.stuartyboarder.kardworkbench/kard-workbench-core)
 [![License: MIT](https://img.shields.io/github/license/StuartyBoarder/kard-workbench)](LICENSE)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.5-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![JDK 25](https://img.shields.io/badge/JDK-25-orange?logo=openjdk&logoColor=white)](docs/building.md#prerequisites)
@@ -45,6 +46,21 @@ warning and macOS needs an extra step to open the app. The Android APK is signed
 when release signing secrets are configured and may require allowing installs
 from your browser or file manager. See the
 [install notes](docs/installing.md).
+
+## Use the library
+
+The card-reading logic behind the app is published on Maven Central. To build
+your own ISO 7816, EMV or ITSO card application:
+
+```kotlin
+dependencies {
+    implementation("io.github.stuartyboarder.kardworkbench:kard-workbench-core:1.7.0")
+    // Add kard-workbench-pcsc or kard-workbench-android for a platform reader.
+}
+```
+
+Replace `1.7.0` with the latest release, and see
+[Library usage](docs/library.md) for reader setup and examples.
 
 ## Quick start
 

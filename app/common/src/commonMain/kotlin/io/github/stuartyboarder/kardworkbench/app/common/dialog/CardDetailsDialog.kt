@@ -5,12 +5,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -29,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -129,13 +133,15 @@ private inline fun <reified T> CardDetails(
 
     DetailsPanel(
         onDismiss = onDismiss,
-        actions = {
+        actions = { compact ->
             PrimaryButton("Expand", onClick = { expanded = tree.expandablePaths() })
             PrimaryButton("Collapse", onClick = { expanded = setOf(tree.label) })
-            Spacer(Modifier.weight(1f))
-            PrimaryButton("Close", onClick = { onDismiss.invoke() })
+            if (!compact) {
+                Spacer(Modifier.weight(1f))
+            }
+            PrimaryButton("Close", onClick = onDismiss)
         },
-    ) {
+    ) { compact ->
         SelectionContainer {
             TreeView(
                 node = tree,
@@ -143,44 +149,82 @@ private inline fun <reified T> CardDetails(
                 onToggle = { path ->
                     expanded = if (path in expanded) expanded - path else expanded + path
                 },
+                compact = compact,
             )
         }
     }
 }
 
+internal val CompactWidthThreshold = 600.dp
+
+internal data class DetailsDialogSize(
+    val width: Dp,
+    val height: Dp,
+)
+
+internal fun detailsDialogSize(
+    windowWidth: Dp,
+    windowHeight: Dp,
+): DetailsDialogSize =
+    if (windowWidth < CompactWidthThreshold) {
+        DetailsDialogSize(windowWidth, windowHeight)
+    } else {
+        DetailsDialogSize(windowWidth * 0.6f, windowHeight * 0.9f)
+    }
+
 @Composable
 internal fun DetailsPanel(
     onDismiss: () -> Unit,
-    actions: @Composable RowScope.() -> Unit = {},
-    content: @Composable ColumnScope.() -> Unit,
+    actions: @Composable FlowRowScope.(compact: Boolean) -> Unit = {},
+    content: @Composable ColumnScope.(compact: Boolean) -> Unit,
 ) {
     val windowSize = LocalWindowInfo.current.containerSize // pixels
-    val (width, height) =
+    val (windowWidth, windowHeight) =
         with(LocalDensity.current) {
-            (windowSize.width * 0.6f).toDp() to (windowSize.height * 0.9f).toDp()
+            windowSize.width.toDp() to windowSize.height.toDp()
         }
+    val compact = windowWidth < CompactWidthThreshold
+    val size = detailsDialogSize(windowWidth, windowHeight)
 
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        Surface(
-            modifier = Modifier.width(width).height(height),
-            shape = AlertDialogDefaults.shape,
-            color = AlertDialogDefaults.containerColor,
-            tonalElevation = AlertDialogDefaults.TonalElevation,
+        Box(
+            Modifier
+                .then(if (compact) Modifier.fillMaxSize() else Modifier)
+                .safeDrawingPadding()
+                .padding(if (compact) 16.dp else 0.dp),
         ) {
-            Column(
-                Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+            Surface(
+                modifier =
+                    if (compact) {
+                        Modifier.fillMaxSize()
+                    } else {
+                        Modifier.width(size.width).height(size.height)
+                    },
+                shape = AlertDialogDefaults.shape,
+                color = AlertDialogDefaults.containerColor,
+                tonalElevation = AlertDialogDefaults.TonalElevation,
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), content = actions)
                 Column(
-                    Modifier
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState()),
+                    Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    content()
+                    FlowRow(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        actions(compact)
+                    }
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .verticalScroll(rememberScrollState()),
+                    ) {
+                        content(compact)
+                    }
                 }
             }
         }
@@ -212,41 +256,61 @@ internal fun TreeView(
     onToggle: (String) -> Unit,
     path: String = node.label,
     depth: Int = 0,
+    compact: Boolean = false,
 ) {
     val isExpanded = path in expanded
+    val indent = (16.dp * depth).coerceAtMost(if (compact) 48.dp else 96.dp)
 
     Column {
         Row(
             Modifier
                 .fillMaxWidth()
                 .clickable(enabled = node.hasChildren) { onToggle(path) }
-                .padding(start = 16.dp * depth, top = 3.dp, bottom = 3.dp),
+                .padding(start = indent, top = 3.dp, bottom = 3.dp),
         ) {
             Box(Modifier.width(20.dp).alignByBaseline()) {
                 if (node.hasChildren) {
                     Text(if (isExpanded) "▾" else "▸", color = MaterialTheme.colorScheme.primary)
                 }
             }
-            Text(
-                node.prettyLabel,
-                modifier =
-                    Modifier
-                        .width((300.dp - 16.dp * depth).coerceAtLeast(160.dp))
-                        .padding(end = 12.dp),
-                style = node.style,
-            )
-            node.value?.let {
+            if (compact) {
+                Row(Modifier.weight(1f)) {
+                    Text(
+                        node.prettyLabel,
+                        modifier = Modifier.weight(1f).padding(end = 8.dp),
+                        style = node.style,
+                    )
+                    node.value?.let {
+                        Text(
+                            it,
+                            modifier = Modifier.weight(1f),
+                            style = node.style,
+                            color = if (node.expired) AppTheme.colors.error else Color.Unspecified,
+                        )
+                    }
+                }
+            } else {
                 Text(
-                    it,
-                    modifier = Modifier.weight(1f),
+                    node.prettyLabel,
+                    modifier =
+                        Modifier
+                            .width((300.dp - 16.dp * depth).coerceAtLeast(160.dp))
+                            .padding(end = 12.dp),
                     style = node.style,
-                    color = if (node.expired) AppTheme.colors.error else Color.Unspecified,
                 )
+                node.value?.let {
+                    Text(
+                        it,
+                        modifier = Modifier.weight(1f),
+                        style = node.style,
+                        color = if (node.expired) AppTheme.colors.error else Color.Unspecified,
+                    )
+                }
             }
         }
         if (isExpanded) {
             node.children.forEach {
-                TreeView(it, expanded, onToggle, "$path/${it.label}", depth + 1)
+                TreeView(it, expanded, onToggle, "$path/${it.label}", depth + 1, compact)
             }
         }
     }

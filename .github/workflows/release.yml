@@ -228,7 +228,7 @@ jobs:
       - name: Name AAB with version
         shell: bash
         run: |
-          apk="$(find app/android/build/outputs/bundle/release -maxdepth 1 -name '*.aab' -print -quit)"
+          aab="$(find app/android/build/outputs/bundle/release -maxdepth 1 -name '*.aab' -print -quit)"
           mv "$aab" "app/android/build/outputs/bundle/release/KardWorkbench-${{ needs.release_please.outputs.version }}.aab"
 
       - name: Upload APK

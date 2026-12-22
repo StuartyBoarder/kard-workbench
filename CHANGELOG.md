@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.9.0](https://github.com/StuartyBoarder/kard-workbench/compare/v1.8.0...v1.9.0) (2026-12-22)
+
+
+### Features
+
+* **android:** add about dialog ([#174](https://github.com/StuartyBoarder/kard-workbench/issues/174)) ([283fdac](https://github.com/StuartyBoarder/kard-workbench/commit/283fdac9d3b09a78f8e1974dd11961feadfe4a36))
+
+
+### Bug Fixes
+
+* **android:** add an app icon ([#172](https://github.com/StuartyBoarder/kard-workbench/issues/172)) ([e000a1f](https://github.com/StuartyBoarder/kard-workbench/commit/e000a1fa1ab877e5ca26383628352fee8e36c3b2))
+* **android:** fix details display on Android devices ([#173](https://github.com/StuartyBoarder/kard-workbench/issues/173)) ([4bf9000](https://github.com/StuartyBoarder/kard-workbench/commit/4bf900058f0ba57ffd537c0b6c5524c263462574))
+* **ci:** produce app bundle release artifact ([#169](https://github.com/StuartyBoarder/kard-workbench/issues/169)) ([ad2c3a0](https://github.com/StuartyBoarder/kard-workbench/commit/ad2c3a035345d070adf5d90819f697b6b3f1defb))
+
 ## [1.8.0](https://github.com/StuartyBoarder/kard-workbench/compare/v1.7.0...v1.8.0) (2026-12-21)
 
 

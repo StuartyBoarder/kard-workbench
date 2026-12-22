@@ -102,10 +102,13 @@ release. The first release is pinned to `1.0.0` by `initial-version` in
 4. release-please creates the matching `vX.Y.Z` tag and GitHub Release. The same
    workflow verifies the tag against `gradle.properties`, runs the full checks,
    smoke-checks the distributable's bundled data files, builds Windows, macOS and
-   Android packages, publishes the core libraries to Maven Central, and attaches
-   the artifacts plus `SHA256SUMS` to that release.
+   Android packages, publishes the core libraries to Maven Central, attaches
+   the desktop packages and Android APK plus `SHA256SUMS` to that release, and
+   uploads a draft Android release (AAB and R8 deobfuscation mapping) to the
+   `internal` track in Google Play.
 5. Download each artifact and confirm it launches. The automated smoke check
-   verifies packaged resources; GUI verification is still manual.
+   verifies packaged resources; GUI verification is still manual. Review and
+   roll out the draft in Google Play Console when ready.
 
 The Maven Central coordinates, required secrets and local publication check are
 documented in [docs/publishing.md](docs/publishing.md).
@@ -129,6 +132,16 @@ produces an unsigned APK. Publishing signed or notarized desktop builds later
 needs a code-signing certificate for Windows and Apple Developer ID credentials
 for macOS; configure those in Compose's native distribution settings and add the
 corresponding secrets before enabling signing. Notarization is macOS-only.
+
+### Google Play upload
+
+The `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` secret (service account JSON key with
+access to the Play Developer API and release-manager permission in Play Console)
+enables the `upload_google_play` job to create a **draft** release on the
+`internal` track with the signed AAB and the R8 `mapping.txt` deobfuscation
+file. Both files are kept as workflow artifacts only and are not attached to
+the public GitHub Release. If the secret is missing, the release workflow fails
+this job rather than silently skipping the Play upload.
 
 ## Tests
 

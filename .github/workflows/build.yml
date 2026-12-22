@@ -106,8 +106,11 @@ jobs:
                 uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
                 with:
                     path: play-artifacts
-                    pattern: '{android-aab}'
+                    pattern: android-aab
                     merge-multiple: true
+
+            -   name: List downloaded files
+                run: find play-artifacts -type f -print
 
             -   name: Upload draft release to internal track
                 uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5

@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.1](https://github.com/StuartyBoarder/kard-workbench/compare/v1.9.0...v1.9.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **android:** add obfuscation ([#175](https://github.com/StuartyBoarder/kard-workbench/issues/175)) ([514b71b](https://github.com/StuartyBoarder/kard-workbench/commit/514b71b8bfbe04f5c9c03664ae7872ce0dc887ca))
+
 ## [1.9.0](https://github.com/StuartyBoarder/kard-workbench/compare/v1.8.0...v1.9.0) (2026-12-22)
 
 

@@ -20,6 +20,8 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+    // MockK/Byte Buddy still use sun.misc.Unsafe and append to the bootstrap classpath.
+    jvmArgs("--sun-misc-unsafe-memory-access=allow", "-Xshare:off")
 }
 
 tasks.jacocoTestReport {

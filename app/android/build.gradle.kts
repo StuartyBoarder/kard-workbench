@@ -39,7 +39,7 @@ android {
         buildConfig = true
     }
 
-    sourceSets["main"].assets.srcDir("build/generated/about-assets")
+    sourceSets["main"].assets.directories.add("build/generated/about-assets")
 
     buildTypes {
         debug {
@@ -61,6 +61,10 @@ android {
     }
 
     packaging {
+        // Ships prebuilt and already stripped; skips the "Unable to strip" notice.
+        jniLibs {
+            keepDebugSymbols += "**/libandroidx.graphics.path.so"
+        }
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
             excludes += "META-INF/INDEX.LIST"

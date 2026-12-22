@@ -13,11 +13,6 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    env:
-        ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-        ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-        ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-        ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -36,34 +31,14 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
 
-      - name: Prepare signing keystore
-        shell: bash
-        run: |
-            if [[ -z "$ANDROID_KEYSTORE_BASE64" ]]; then
-              echo "::error::ANDROID_KEYSTORE_BASE64 is not set. Refusing to publish an unsigned Android APK (Android cannot install it). Add the ANDROID_KEYSTORE_* secrets and re-run."
-              exit 1
-            fi
-            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release-signing.jks"
-            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release-signing.jks" >> "$GITHUB_ENV"
-
       - name: Check formatting
         run: ./gradlew spotlessCheck
 
       - name: Build
         run: ./gradlew build -x test
 
-      - name: Assemble Android release APK
-        run: ./gradlew :app:android:assembleRelease
-
-      - name: Assemble Android release AAB
-        run: ./gradlew :app:android:bundleRelease
-
-      -   name: Upload AAB
-          uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-          with:
-              name: android-aab
-              path: app/android/build/outputs/bundle/release/*.aab
-              if-no-files-found: error
+      - name: Package
+        run: ./gradlew :app:android:assembleRelease :app:android:bundleRelease
 
       - name: Test
         run: xvfb-run -a ./gradlew test jacocoTestReport createDebugUnitTestCoverageReport
@@ -101,39 +76,3 @@ jobs:
             **/build/reports/jacoco/test/
             **/build/reports/coverage/test/debug/
             **/build/test-results/test/
-
-  upload_google_play:
-        name: Upload draft to Google Play internal
-        needs: [ build ]
-        runs-on: ubuntu-latest
-        environment: production
-        steps:
-            -   name: Check Google Play credentials
-                env:
-                    GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
-                shell: bash
-                run: |
-                    if [[ -z "$GOOGLE_PLAY_SERVICE_ACCOUNT_JSON" ]]; then
-                      echo "::error::GOOGLE_PLAY_SERVICE_ACCOUNT_JSON is not set. Add the Google Play service account JSON as a repository secret."
-                      exit 1
-                    fi
-
-            -   name: Download AAB and R8 mapping
-                uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-                with:
-                    path: play-artifacts
-                    pattern: android-aab
-                    merge-multiple: true
-
-            -   name: List downloaded files
-                run: find play-artifacts -type f -print
-
-            -   name: Upload draft release to internal track
-                uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
-                with:
-                    serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
-                    packageName: io.github.stuartyboarder.kardworkbench.app.android
-                    releaseFiles: "**/*.aab"
-                    track: internal
-                    status: draft
-                    releaseName: ${{ needs.release_please.outputs.version }}

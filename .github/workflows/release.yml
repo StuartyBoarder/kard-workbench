@@ -238,7 +238,7 @@ jobs:
           path: app/android/build/outputs/apk/release/*.apk
           if-no-files-found: error
 
-      - name: Upload APK
+      - name: Upload AAB
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: android-aab

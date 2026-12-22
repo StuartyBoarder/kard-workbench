@@ -74,7 +74,8 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
-          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+          packages: ''
+          log-accepted-android-sdk-licenses: false
 
       - name: Check tag matches project version
         env:
@@ -120,7 +121,8 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
-          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+          packages: ''
+          log-accepted-android-sdk-licenses: false
 
       - name: Package
         shell: pwsh
@@ -156,7 +158,8 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
-          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+          packages: ''
+          log-accepted-android-sdk-licenses: false
 
       - name: Package
         run: ./gradlew :app:desktop:packageDmg
@@ -197,7 +200,8 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
-          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+          packages: ''
+          log-accepted-android-sdk-licenses: false
 
       - name: Prepare signing keystore
         shell: bash
@@ -272,7 +276,8 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
-          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+          packages: ''
+          log-accepted-android-sdk-licenses: false
 
       - name: Check publishing secrets
         shell: bash

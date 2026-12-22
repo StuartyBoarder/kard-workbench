@@ -104,7 +104,12 @@ tasks.named("processResources") {
 
 tasks.test {
     useJUnitPlatform()
-    jvmArgs("--enable-native-access=ALL-UNNAMED")
+    jvmArgs(
+        "--enable-native-access=ALL-UNNAMED",
+        // MockK/Byte Buddy still use sun.misc.Unsafe and append to the bootstrap classpath.
+        "--sun-misc-unsafe-memory-access=allow",
+        "-Xshare:off",
+    )
     systemProperty("java.awt.headless", "true")
     systemProperty("kardWorkbench.expectedVersion", project.version.toString())
 }

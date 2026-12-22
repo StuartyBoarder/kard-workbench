@@ -39,6 +39,7 @@ jobs:
 
       - name: Assemble Android release APK
         run: ./gradlew :app:android:assembleRelease
+        run: ./gradlew :app:android:bundleRelease
 
       - name: Test
         run: xvfb-run -a ./gradlew test jacocoTestReport createDebugUnitTestCoverageReport

@@ -217,7 +217,7 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew :app:android:assembleRelease
+        run: ./gradlew :app:android:assembleRelease :app:android:bundleRelease
 
       - name: Name APK with version
         shell: bash
@@ -225,11 +225,24 @@ jobs:
           apk="$(find app/android/build/outputs/apk/release -maxdepth 1 -name '*.apk' -print -quit)"
           mv "$apk" "app/android/build/outputs/apk/release/KardWorkbench-${{ needs.release_please.outputs.version }}.apk"
 
-      - name: Upload package
+      - name: Name AAB with version
+        shell: bash
+        run: |
+          apk="$(find app/android/build/outputs/bundle/release -maxdepth 1 -name '*.aab' -print -quit)"
+          mv "$aab" "app/android/build/outputs/bundle/release/KardWorkbench-${{ needs.release_please.outputs.version }}.aab"
+
+      - name: Upload APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: android
           path: app/android/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+
+      - name: Upload APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: android
+          path: app/android/build/outputs/bundle/release/*.aab
           if-no-files-found: error
 
   publish_maven_central:

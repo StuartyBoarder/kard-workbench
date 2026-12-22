@@ -43,15 +43,12 @@ jobs:
       - name: Assemble Android release AAB
         run: ./gradlew :app:android:bundleRelease
 
-      - name: temp
-        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
-        with:
-            serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
-            packageName: io.github.stuartyboarder.kardworkbench.app.android
-            releaseFile: app/android/build/outputs/bundle/release/android-release.aab
-            mappingFile: app/android/build/outputs/mapping/release/mapping.txt
-            track: internal
-            status: draft
+      -   name: Upload AAB
+          uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+          with:
+              name: android-aab
+              path: app/android/build/outputs/bundle/release/*.aab
+              if-no-files-found: error
 
       - name: Test
         run: xvfb-run -a ./gradlew test jacocoTestReport createDebugUnitTestCoverageReport
@@ -89,3 +86,35 @@ jobs:
             **/build/reports/jacoco/test/
             **/build/reports/coverage/test/debug/
             **/build/test-results/test/
+
+  upload_google_play:
+        name: Upload draft to Google Play internal
+        needs: [ build ]
+        runs-on: ubuntu-latest
+        steps:
+            -   name: Check Google Play credentials
+                env:
+                    GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+                shell: bash
+                run: |
+                    if [[ -z "$GOOGLE_PLAY_SERVICE_ACCOUNT_JSON" ]]; then
+                      echo "::error::GOOGLE_PLAY_SERVICE_ACCOUNT_JSON is not set. Add the Google Play service account JSON as a repository secret."
+                      exit 1
+                    fi
+
+            -   name: Download AAB and R8 mapping
+                uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+                with:
+                    path: play-artifacts
+                    pattern: '{android-aab}'
+                    merge-multiple: true
+
+            -   name: Upload draft release to internal track
+                uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+                with:
+                    serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+                    packageName: io.github.stuartyboarder.kardworkbench.app.android
+                    releaseFile: play-artifacts/KardWorkbench-${{ needs.release_please.outputs.version }}.aab
+                    track: internal
+                    status: draft
+                    releaseName: ${{ needs.release_please.outputs.version }}

@@ -1,4 +1,4 @@
-package io.github.stuartyboarder.kardworkbench.androidapp
+package io.github.stuartyboarder.kardworkbench.app.android
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column

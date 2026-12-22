@@ -11,12 +11,12 @@ val releaseVersionCode =
 val releaseKeystorePath = providers.environmentVariable("ANDROID_KEYSTORE_PATH").orNull?.takeIf { it.isNotBlank() }
 
 android {
-    namespace = "io.github.stuartyboarder.kardworkbench.androidapp"
+    namespace = "io.github.stuartyboarder.kardworkbench.app.android"
     compileSdk = 37
     compileSdkMinor = 2
 
     defaultConfig {
-        applicationId = "io.github.stuartyboarder.kardworkbench.androidapp"
+        applicationId = "io.github.stuartyboarder.kardworkbench.app.android"
         minSdk = 24
         targetSdk = 37
         versionCode = releaseVersionCode

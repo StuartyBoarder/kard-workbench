@@ -114,7 +114,7 @@ jobs:
                 with:
                     serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
                     packageName: io.github.stuartyboarder.kardworkbench.app.android
-                    releaseFile: play-artifacts/KardWorkbench-${{ needs.release_please.outputs.version }}.aab
+                    releaseFiles: play-artifacts/android-release.aab
                     track: internal
                     status: draft
                     releaseName: ${{ needs.release_please.outputs.version }}

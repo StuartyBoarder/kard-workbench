@@ -36,7 +36,10 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
+
+    sourceSets["main"].assets.srcDir("build/generated/about-assets")
 
     buildTypes {
         debug {
@@ -77,6 +80,26 @@ tasks.withType<Test>().configureEach {
 
 tasks.matching { it.name == "createDebugUnitTestCoverageReport" }.configureEach {
     onlyIf { !fileTree("src/test").isEmpty }
+}
+
+val generatedAboutAssets = layout.buildDirectory.dir("generated/about-assets")
+
+val copyAboutAssets =
+    tasks.register<Copy>("copyAboutAssets") {
+        description = "Copies the app license and generated dependency metadata for the About dialog."
+        from(rootProject.file("LICENSE"))
+        from(
+            project(":app:desktop").layout.buildDirectory.file(
+                "generated/about-resources/aboutlibraries.json",
+            ),
+        )
+        into(generatedAboutAssets)
+        rename("LICENSE", "kard-workbench-license.txt")
+        dependsOn(":app:desktop:exportLibraryDefinitions")
+    }
+
+tasks.matching { it.name == "preBuild" }.configureEach {
+    dependsOn(copyAboutAssets)
 }
 
 tasks.configureEach {

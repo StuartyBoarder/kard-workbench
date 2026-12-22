@@ -25,6 +25,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -47,10 +48,12 @@ import io.github.stuartyboarder.kardworkbench.app.common.card.LogCard
 import io.github.stuartyboarder.kardworkbench.app.common.card.QuickApduCard
 import io.github.stuartyboarder.kardworkbench.app.common.card.ReaderCard
 import io.github.stuartyboarder.kardworkbench.app.common.card.ScriptCard
+import io.github.stuartyboarder.kardworkbench.app.common.dialog.aboutDialog
 import io.github.stuartyboarder.kardworkbench.app.common.notification.NotificationCenter
 import io.github.stuartyboarder.kardworkbench.app.common.notification.NotificationSummaryRow
 import io.github.stuartyboarder.kardworkbench.app.common.paletteFor
 import kotlinx.coroutines.launch
+import androidx.compose.ui.platform.LocalContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -66,6 +69,10 @@ fun MainScreen(
     val hexPadState = remember { HexPadState() }
     val focusManager = LocalFocusManager.current
     var selectedSeverity by remember { mutableStateOf<MessageSeverity?>(null) }
+    val context = LocalContext.current
+    val aboutInfo by produceState(initialValue = AboutInfo()) {
+        value = loadAboutInfo(context)
+    }
 
     // Swiping to another page should dismiss the keypad with the field that owned it.
     LaunchedEffect(pagerState.currentPage) {
@@ -90,6 +97,9 @@ fun MainScreen(
                             onDismissAll = { viewModel.onIntent(KardReaderIntent.DismissAllMessages) },
                             modifier = Modifier.padding(end = 8.dp),
                         )
+                        Button(onClick = { viewModel.onIntent(KardReaderIntent.OpenAbout) }) {
+                            Text("About")
+                        }
                     },
                 )
             },
@@ -227,11 +237,39 @@ fun MainScreen(
                         onNewNotification = { selectedSeverity = null },
                         modifier = Modifier.align(Alignment.TopEnd).padding(top = 8.dp),
                     )
+                    aboutDialog(
+                        isVisible = state.isAboutVisible,
+                        version = aboutInfo.version,
+                        appLicense = aboutInfo.appLicense,
+                        librariesJson = aboutInfo.librariesJson,
+                        send = viewModel::onIntent,
+                    )
                 }
             }
         }
     }
 }
+
+private data class AboutInfo(
+    val version: String = "",
+    val appLicense: String = "",
+    val librariesJson: String = "{}",
+)
+
+private fun loadAboutInfo(context: android.content.Context): AboutInfo {
+    val version =
+        runCatching {
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
+        }.getOrDefault("")
+    val appLicense = readAsset(context, "kard-workbench-license.txt")
+    val librariesJson = readAsset(context, "aboutlibraries.json").ifBlank { "{}" }
+    return AboutInfo(version = version, appLicense = appLicense, librariesJson = librariesJson)
+}
+
+private fun readAsset(context: android.content.Context, name: String): String =
+    runCatching {
+        context.assets.open(name).bufferedReader(Charsets.UTF_8).use { it.readText() }
+    }.getOrDefault("")
 
 @Preview(showBackground = true)
 @Composable

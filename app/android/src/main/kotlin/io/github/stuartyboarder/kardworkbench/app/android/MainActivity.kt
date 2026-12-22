@@ -1,4 +1,4 @@
-package io.github.stuartyboarder.kardworkbench.androidapp
+package io.github.stuartyboarder.kardworkbench.app.android
 
 import android.os.Bundle
 import androidx.activity.compose.setContent

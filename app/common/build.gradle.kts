@@ -28,6 +28,7 @@ kotlin {
         commonMain.dependencies {
             api(libs.bundles.compose)
             api(libs.kotlinx.collections.immutable)
+            implementation(libs.aboutlibraries.compose)
             implementation(libs.kotlinx.serialization.json)
             implementation(project(":core:core"))
         }

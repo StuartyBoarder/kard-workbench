@@ -1,0 +1,30 @@
+<!--
+  ~ Copyright (C) 2026 The Android Open Source Project
+  ~
+  ~ Licensed under the Apache License, Version 2.0 (the "License");
+  ~ you may not use this file except in compliance with the License.
+  ~ You may obtain a copy of the License at
+  ~
+  ~      http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software
+  ~ distributed under the License is distributed on an "AS IS" BASIS,
+  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~ See the License for the specific language governing permissions and
+  ~ limitations under the License.
+  -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960"
+    android:tint="#000000">
+  <group android:scaleX="0.4698"
+      android:scaleY="0.4698"
+      android:translateX="254.496"
+      android:translateY="254.496">
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M80,880L80,760Q80,727 103.5,703.5Q127,680 160,680L800,680Q833,680 856.5,703.5Q880,727 880,760L880,880L80,880ZM160,800L800,800L800,760Q800,760 800,760Q800,760 800,760L160,760Q160,760 160,760Q160,760 160,760L160,800ZM200,620L200,160Q200,127 223.5,103.5Q247,80 280,80L680,80Q713,80 736.5,103.5Q760,127 760,160L760,620L680,620L680,160Q680,160 680,160Q680,160 680,160L280,160Q280,160 280,160Q280,160 280,160L280,620L200,620ZM320,560L343,560Q387,560 413.5,516Q440,472 440,400Q440,328 413.5,284Q387,240 343,240L320,240L320,560ZM560,480Q593,480 616.5,456.5Q640,433 640,400Q640,367 616.5,343.5Q593,320 560,320Q527,320 503.5,343.5Q480,367 480,400Q480,433 503.5,456.5Q527,480 560,480ZM480,800L480,800Q480,800 480,800Q480,800 480,800L480,800Q480,800 480,800Q480,800 480,800L480,800ZM480,390L480,390Q480,390 480,390Q480,390 480,390L480,390Q480,390 480,390Q480,390 480,390L480,390Z"/>
+  </group>
+</vector>

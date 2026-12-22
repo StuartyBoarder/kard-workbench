@@ -26,20 +26,11 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
-        with:
-          packages: ''
-          log-accepted-android-sdk-licenses: false
-
       - name: Check formatting
         run: ./gradlew spotlessCheck
 
       - name: Build
-        run: ./gradlew build -x test
-
-      - name: Package
-        run: ./gradlew :app:android:assembleRelease :app:android:bundleRelease
+        run: ./gradlew build :app:android:bundleRelease -x test
 
       - name: Test
         run: xvfb-run -a ./gradlew test jacocoTestReport createDebugUnitTestCoverageReport

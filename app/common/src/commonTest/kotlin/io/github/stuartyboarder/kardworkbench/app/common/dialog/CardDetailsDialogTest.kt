@@ -1,5 +1,8 @@
 package io.github.stuartyboarder.kardworkbench.app.common.dialog
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import io.kotest.matchers.comparables.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
@@ -7,6 +10,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
+import kotlin.math.abs
 
 class CardDetailsDialogTest {
     @Test
@@ -135,5 +139,29 @@ class CardDetailsDialogTest {
     ) {
         // expect
         value.isPastDate() shouldBe expected
+    }
+
+    @Test
+    fun `uses the full window for compact widths`() {
+        // expect
+        detailsDialogSize(360.dp, 800.dp) shouldBe DetailsDialogSize(360.dp, 800.dp)
+        detailsDialogSize(599.dp, 800.dp) shouldBe DetailsDialogSize(599.dp, 800.dp)
+    }
+
+    @Test
+    fun `uses sixty percent width and ninety percent height for wide windows`() {
+        // when
+        val atThreshold = detailsDialogSize(600.dp, 800.dp)
+        val large = detailsDialogSize(1024.dp, 768.dp)
+
+        // then
+        atThreshold.width.shouldBeCloseTo(360.dp)
+        atThreshold.height.shouldBeCloseTo(720.dp)
+        large.width.shouldBeCloseTo(614.4.dp)
+        large.height.shouldBeCloseTo(691.2.dp)
+    }
+
+    private fun Dp.shouldBeCloseTo(expected: Dp) {
+        abs(value - expected.value) shouldBeLessThan 0.01f
     }
 }

@@ -133,7 +133,7 @@ jobs:
                 with:
                     serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
                     packageName: io.github.stuartyboarder.kardworkbench.app.android
-                    releaseFiles: ${{ github.workspace }}/play-artifacts/android-release.aab
+                    releaseFiles: "**/*.aab"
                     track: internal
                     status: draft
                     releaseName: ${{ needs.release_please.outputs.version }}

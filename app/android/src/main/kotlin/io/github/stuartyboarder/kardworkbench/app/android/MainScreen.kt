@@ -31,6 +31,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -53,7 +54,6 @@ import io.github.stuartyboarder.kardworkbench.app.common.notification.Notificati
 import io.github.stuartyboarder.kardworkbench.app.common.notification.NotificationSummaryRow
 import io.github.stuartyboarder.kardworkbench.app.common.paletteFor
 import kotlinx.coroutines.launch
-import androidx.compose.ui.platform.LocalContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -259,16 +259,25 @@ private data class AboutInfo(
 private fun loadAboutInfo(context: android.content.Context): AboutInfo {
     val version =
         runCatching {
-            context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
+            context.packageManager
+                .getPackageInfo(context.packageName, 0)
+                .versionName
+                .orEmpty()
         }.getOrDefault("")
     val appLicense = readAsset(context, "kard-workbench-license.txt")
     val librariesJson = readAsset(context, "aboutlibraries.json").ifBlank { "{}" }
     return AboutInfo(version = version, appLicense = appLicense, librariesJson = librariesJson)
 }
 
-private fun readAsset(context: android.content.Context, name: String): String =
+private fun readAsset(
+    context: android.content.Context,
+    name: String,
+): String =
     runCatching {
-        context.assets.open(name).bufferedReader(Charsets.UTF_8).use { it.readText() }
+        context.assets
+            .open(name)
+            .bufferedReader(Charsets.UTF_8)
+            .use { it.readText() }
     }.getOrDefault("")
 
 @Preview(showBackground = true)

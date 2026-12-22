@@ -46,6 +46,12 @@ android {
             enableUnitTestCoverage = true
         }
         release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
             // Signed when ANDROID_KEYSTORE_* env vars are provided (release CI).
             // Without them the APK is unsigned; local/PR builds still assemble.
             if (releaseKeystorePath != null) {

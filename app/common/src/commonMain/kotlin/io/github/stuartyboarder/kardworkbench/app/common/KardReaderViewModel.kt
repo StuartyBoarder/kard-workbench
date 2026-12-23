@@ -329,8 +329,9 @@ class KardReaderViewModel(
                 message = emvResult.messageContent(),
             )
         } else {
-            val itsoError = listOf(cmd7Result, cmd2Result)
-                .firstOrNull { it !is ReadItsoShellResult.NoItsoApplication }
+            val itsoError =
+                listOf(cmd7Result, cmd2Result)
+                    .firstOrNull { it !is ReadItsoShellResult.NoItsoApplication }
             val message = itsoError?.messageContent() ?: readCardFailure()
             ActionOutcome(
                 result = ActionResult.None,

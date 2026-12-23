@@ -19,11 +19,8 @@ sealed interface KardReaderIntent {
     /** [Action]s that send ISO 7816 commands to the card. */
     sealed interface IsoAction : Action
 
-    /** [Action]s that read ITSO shell data. */
-    sealed interface ItsoAction : Action
-
-    /** [Action]s that read EMV card data. */
-    sealed interface EmvAction : Action
+    /** [Action]s that read card content. */
+    sealed interface ReadCardAction : Action
 
     data object RefreshReaders : ReaderAction
 
@@ -51,11 +48,13 @@ sealed interface KardReaderIntent {
 
     data object ReadRecordFile : IsoAction
 
-    data object ReadShellCmd2 : ItsoAction
+    data object ReadShellCmd2 : ReadCardAction
 
-    data object ReadShellCmd7 : ItsoAction
+    data object ReadShellCmd7 : ReadCardAction
 
-    data object ReadEmvCard : EmvAction
+    data object ReadEmvCard : ReadCardAction
+
+    data object ReadCard : ReadCardAction
 
     data class SetReaderMode(
         val mode: ReaderMode,

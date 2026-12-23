@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.stuartyboarder.kardworkbench.android.api.AndroidReaderManager
@@ -80,8 +81,11 @@ fun MainScreen(
         hexPadState.clear()
     }
 
-    // List the reader on launch, as desktop does; otherwise it shows as not detected.
-    LaunchedEffect(viewModel) { viewModel.onIntent(KardReaderIntent.RefreshReaders) }
+    // Refresh on launch and on return to the app, as NFC may have been switched on or off.
+    val isWindowFocused = LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(viewModel, isWindowFocused) {
+        if (isWindowFocused) viewModel.onIntent(KardReaderIntent.RefreshReaders)
+    }
 
     // The simulator has no card to tap, so read it when the Details page is showing.
     LaunchedEffect(pagerState.currentPage, state.readerState.isSimulator) {

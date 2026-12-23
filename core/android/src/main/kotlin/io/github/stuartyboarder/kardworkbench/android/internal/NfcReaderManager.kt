@@ -42,9 +42,11 @@ internal class NfcReaderManager :
         this.callback = callback
     }
 
-    override fun getReaderList(): List<String> = listOf("NFC Adapter")
+    // Empty when the device has no NFC hardware or NFC is turned off.
+    override fun getReaderList(): List<String> =
+        if (nfcAdapter?.isEnabled == true) listOf("NFC Adapter") else emptyList()
 
-    override fun getReaderWithCard(): String = "NFC Adapter"
+    override fun getReaderWithCard(): String? = getReaderList().firstOrNull()
 
     override fun connect(reader: String): CardConnectionResult = connectToTag()
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.3](https://github.com/StuartyBoarder/kard-workbench/compare/v1.9.2...v1.9.3) (2026-12-23)
+
+
+### Bug Fixes
+
+* **android:** only release to internal track automatically ([#181](https://github.com/StuartyBoarder/kard-workbench/issues/181)) ([772fa76](https://github.com/StuartyBoarder/kard-workbench/commit/772fa76b6c4d7a78aae387e2b81d6593b9b4c4e7))
+
 ## [1.9.2](https://github.com/StuartyBoarder/kard-workbench/compare/v1.9.1...v1.9.2) (2026-12-23)
 
 

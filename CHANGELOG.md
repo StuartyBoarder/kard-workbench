@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.0](https://github.com/StuartyBoarder/kard-workbench/compare/v2.0.0...v2.1.0) (2026-12-23)
+
+
+### Features
+
+* auto-detect the card type by default ([#190](https://github.com/StuartyBoarder/kard-workbench/issues/190)) ([218f92a](https://github.com/StuartyBoarder/kard-workbench/commit/218f92ac84ac5bba081f1590ac16389f31a257d8))
+
 ## [2.0.0](https://github.com/StuartyBoarder/kard-workbench/compare/v1.10.0...v2.0.0) (2026-12-23)
 
 

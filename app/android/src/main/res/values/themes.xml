@@ -1,4 +1,4 @@
 <resources>
 
-    <style name="Theme.KardWorkbench" parent="Theme.AppCompat.Light.NoActionBar" />
+    <style name="Theme.KardWorkbench" parent="Theme.AppCompat.DayNight.NoActionBar" />
 </resources>

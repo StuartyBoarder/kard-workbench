@@ -30,6 +30,7 @@ jobs:
       release_created: ${{ steps.release.outputs.release_created || steps.dispatch.outputs.release_created }}
       tag_name: ${{ steps.release.outputs.tag_name || steps.dispatch.outputs.tag_name }}
       version: ${{ steps.release.outputs.version || steps.dispatch.outputs.version }}
+      body: ${{ steps.release.outputs.body || steps.dispatch.outputs.body }}
     steps:
       - name: Create or update release PR
         id: release
@@ -41,6 +42,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         env:
           TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: bash
         run: |
           if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
@@ -50,6 +52,11 @@ jobs:
           echo "release_created=true" >> "$GITHUB_OUTPUT"
           echo "tag_name=$TAG" >> "$GITHUB_OUTPUT"
           echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+          {
+            echo "body<<EOF"
+            gh release view "$TAG" --json body -q .body || true
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
 
   verify:
     name: Verify
@@ -328,6 +335,20 @@ jobs:
           pattern: '{android-aab,android-r8-mapping}'
           merge-multiple: true
 
+      - name: Prepare Play Store Release Notes
+        env:
+          RELEASE_NOTES: ${{ needs.release_please.outputs.body }}
+        run: |
+          mkdir -p distribution/whatsnew
+          python3 -c '
+          import os
+          notes = os.environ.get("RELEASE_NOTES", "").strip()
+          if len(notes) > 500:
+            notes = notes[:497] + "..."
+          with open("distribution/whatsnew/whatsnew-en-GB", "w", encoding="utf-8") as f:
+            f.write(notes)
+          '
+
       - name: Upload release to internal track
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
         with:
@@ -335,4 +356,5 @@ jobs:
           packageName: io.github.stuartyboarder.kardworkbench.app.android
           releaseFiles: "**/*.aab"
           mappingFile: "${{ github.workspace }}/play-artifacts/mapping.txt"
-          tracks: internal
+          tracks: internal,beta
+          whatsNewDirectory: distribution/whatsnew

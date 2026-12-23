@@ -311,19 +311,11 @@ class KardReaderViewModel(
     }
 
     private fun readAnyCard(): ActionOutcome {
-        val cmd2Result = itsoOperations.readShellCmd2()
-        if (cmd2Result is ReadItsoShellResult.Success) {
+        val itsoResult = itsoOperations.readShell()
+        if (itsoResult is ReadItsoShellResult.Success) {
             return ActionOutcome(
-                result = ActionResult.ItsoShellResultLoaded(cmd2Result),
-                message = cmd2Result.messageContent(),
-            )
-        }
-
-        val cmd7Result = itsoOperations.readShellCmd7()
-        if (cmd7Result is ReadItsoShellResult.Success) {
-            return ActionOutcome(
-                result = ActionResult.ItsoShellResultLoaded(cmd7Result),
-                message = cmd7Result.messageContent(),
+                result = ActionResult.ItsoShellResultLoaded(itsoResult),
+                message = itsoResult.messageContent(),
             )
         }
 
@@ -334,13 +326,10 @@ class KardReaderViewModel(
                 message = emvResult.messageContent(),
             )
         } else {
-            val itsoError =
-                listOf(cmd7Result, cmd2Result)
-                    .firstOrNull { it !is ReadItsoShellResult.NoItsoApplication }
-            val message = itsoError?.messageContent() ?: readCardFailure()
+            val itsoError = itsoResult.takeIf { it != ReadItsoShellResult.NoItsoApplication }
             ActionOutcome(
                 result = ActionResult.None,
-                message = message,
+                message = itsoError?.messageContent() ?: readCardFailure(),
             )
         }
     }

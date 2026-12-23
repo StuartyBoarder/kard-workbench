@@ -17,7 +17,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
@@ -35,17 +40,25 @@ internal fun actionRail(
 ) {
     Surface(Modifier.width(138.dp).fillMaxHeight()) {
         Column(Modifier.padding(8.dp)) {
-            Text("ITSO", style = MaterialTheme.typography.titleSmall)
-            railButton("Read CMD2", enabled) {
-                send(KardReaderIntent.ReadShellCmd2)
-            }
-            railButton("Read CMD7", enabled) {
-                send(KardReaderIntent.ReadShellCmd7)
+            Text("Card", style = MaterialTheme.typography.titleSmall)
+            railButton("Read Card", enabled) {
+                send(KardReaderIntent.ReadCard)
             }
 
-            Text("EMV", style = MaterialTheme.typography.titleSmall)
-            railButton("Read Card", enabled) {
-                send(KardReaderIntent.ReadEmvCard)
+            var showAdvanced by remember { mutableStateOf(false) }
+            TextButton(onClick = { showAdvanced = !showAdvanced }, modifier = Modifier.fillMaxWidth()) {
+                Text(if (showAdvanced) "Advanced ▴" else "Advanced ▾")
+            }
+            if (showAdvanced) {
+                railButton("Read CMD2", enabled) {
+                    send(KardReaderIntent.ReadShellCmd2)
+                }
+                railButton("Read CMD7", enabled) {
+                    send(KardReaderIntent.ReadShellCmd7)
+                }
+                railButton("Read EMV", enabled) {
+                    send(KardReaderIntent.ReadEmvCard)
+                }
             }
 
             Text("Log", style = MaterialTheme.typography.titleSmall)

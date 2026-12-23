@@ -6,11 +6,10 @@ import io.github.stuartyboarder.kardworkbench.api.LogItem
 import io.github.stuartyboarder.kardworkbench.emv.api.EmvOperations
 import io.github.stuartyboarder.kardworkbench.emv.api.ReadEmvCardResult
 import io.github.stuartyboarder.kardworkbench.reader.api.ReaderManager
-import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManagerFactory
 
 internal class EmvOperationsAdapter(
     private val log: CardLog,
-    readerManager: ReaderManager = ReaderManagerFactory.readerManager(log),
+    readerManager: ReaderManager,
 ) : EmvOperations {
     private val template: EmvTemplate =
         EmvTemplate

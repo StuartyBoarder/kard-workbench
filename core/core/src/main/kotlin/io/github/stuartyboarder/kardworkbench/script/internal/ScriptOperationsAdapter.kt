@@ -8,7 +8,6 @@ import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadBinaryResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.ReadRecordsResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.SendApduResult
 import io.github.stuartyboarder.kardworkbench.reader.api.ReaderManager
-import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManagerFactory
 import io.github.stuartyboarder.kardworkbench.script.api.LoadScriptResult
 import io.github.stuartyboarder.kardworkbench.script.api.ScriptOperations
 import io.github.stuartyboarder.kardworkbench.script.api.ScriptRunResult
@@ -21,7 +20,7 @@ import java.io.IOException
 internal class ScriptOperationsAdapter(
     private val iso7816Operations: Iso7816Operations,
     private val log: CardLog,
-    private val readerManager: ReaderManager = ReaderManagerFactory.readerManager(log),
+    private val readerManager: ReaderManager,
 ) : ScriptOperations {
     private var currentIndex = 0
     private var lines = listOf<ScriptStep>()

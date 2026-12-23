@@ -5,6 +5,7 @@ import io.github.stuartyboarder.kardworkbench.app.common.KardReaderIntent
 import io.github.stuartyboarder.kardworkbench.app.common.KardReaderViewModel
 import io.github.stuartyboarder.kardworkbench.app.common.MessageSeverity
 import io.github.stuartyboarder.kardworkbench.app.common.storedapdu.ReadStoredApduListResult
+import io.github.stuartyboarder.kardworkbench.reader.api.simulatedReaderManager
 import io.kotest.assertions.assertSoftly
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotContain
@@ -29,6 +30,8 @@ class KardReaderViewModelScriptTest {
 
         val viewModel =
             KardReaderViewModel(
+                readerManager = simulatedReaderManager(),
+                simulatorEnabled = true,
                 storedApduResult = ReadStoredApduListResult.Success(emptyList()),
             )
         viewModel.onIntent(KardReaderIntent.SetLogSetting(LogItem.COMMENTS, true))

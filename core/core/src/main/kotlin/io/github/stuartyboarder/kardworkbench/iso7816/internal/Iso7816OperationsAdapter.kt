@@ -16,14 +16,13 @@ import io.github.stuartyboarder.kardworkbench.reader.api.APDU.Companion.buildRea
 import io.github.stuartyboarder.kardworkbench.reader.api.APDU.Companion.buildSelectCommand
 import io.github.stuartyboarder.kardworkbench.reader.api.ReaderManager
 import io.github.stuartyboarder.kardworkbench.reader.api.SendCommandResult
-import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManagerFactory
 import io.github.stuartyboarder.kardworkbench.util.toHex
 import kotlinx.io.bytestring.append
 import kotlinx.io.bytestring.buildByteString
 
 internal class Iso7816OperationsAdapter(
     private val log: CardLog,
-    private val readerManager: ReaderManager = ReaderManagerFactory.readerManager(log),
+    private val readerManager: ReaderManager,
 ) : Iso7816Operations {
     override fun sendApdu(
         cla: String,

@@ -64,19 +64,19 @@ Replace `1.7.0` with the latest release, and see
 
 ## Quick start
 
-1. Launch the app. It starts on the **SIM** reader, so you can try it straight away.
+1. Launch the app. To try it without hardware, turn on **Simulator**.
 2. Press **CONNECT READER**.
 3. Press **Read CMD2** / **Read CMD7** (ITSO) or **Read Card** (EMV), and the
    results appear in the **Card Details** panel.
-4. Want real hardware? Switch to **REAL**, pick your reader and connect.
+4. Want real hardware? Turn **Simulator** off, pick your reader and connect.
 
-The SIM / REAL switch keeps your log, loaded script and entered values, so you
+The **Simulator** switch keeps your log, loaded script and entered values, so you
 can prototype on the simulator and move to a card without starting over. The
 simulated reader answers only a fixed set of test commands.
 
 ## Features
 
-- **Reader picker** and a **SIM / REAL** switch
+- **Reader picker** and a **Simulator** switch
 - **APDU builder**: assemble ISO 7816 commands (CLA, INS, P1, P2, `DATA`, `LE`) with a live preview
 - **Stored APDUs**: one-tap fill-ins from a JSON file ([format](docs/stored-apdus.md))
 - **Quick commands**: `SELECT FILE`, `READ BINARY`, `READ RECORD` and whole-file reads

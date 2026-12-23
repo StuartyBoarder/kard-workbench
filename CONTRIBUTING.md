@@ -29,8 +29,7 @@ cd kard-workbench
 
 Run the app with `./gradlew :app:run`. See
 [README → Building and running](README.md#building-and-running) for details.
-The app uses a simulated reader by default, so you don't need hardware to
-develop.
+Turn on the **Simulator** switch to develop without hardware.
 
 ## Project layout
 
@@ -40,11 +39,12 @@ to `KardReaderViewModel`, which drives the card operations and exposes a single
 immutable `KardReaderUiState` for rendering. Smart-card behaviour itself is
 kept out of the UI. Keep changes focused and match surrounding style.
 
-`coretemp` owns the reader SPI and the simulated reader. Platform readers are
-injected into the public operation factories through their `readerManager`
-parameter: `core/pcsc` supplies `smartCardIOReaderManager()` for desktop and
-`core/android` supplies `androidNfcReaderManager(tag)` for NFC. Without an injected
-reader, `ReaderMode.REAL` has no available readers.
+`core/core` owns the reader SPI and the simulated reader
+(`simulatedReaderManager()`). Platform readers are passed to the operation
+factories through their `readerManager` parameter: `core/pcsc` supplies
+`smartCardIOReaderManager()` for desktop and `core/android` supplies
+`androidReaderManager()` for NFC. The app switches between the platform reader
+and the simulator.
 
 ## User-facing messages
 

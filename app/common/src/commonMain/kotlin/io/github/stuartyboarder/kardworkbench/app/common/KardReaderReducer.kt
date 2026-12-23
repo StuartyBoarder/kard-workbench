@@ -11,8 +11,8 @@ internal fun KardReaderUiState.reduce(
     storedApduList: List<StoredApdu>,
 ): KardReaderUiState =
     when (update) {
-        is KardReaderIntent.SetReaderMode -> {
-            copy(readerState = readerState.copy(mode = update.mode))
+        is KardReaderIntent.SetSimulator -> {
+            copy(readerState = readerState.copy(isSimulator = update.enabled))
         }
         is KardReaderIntent.SelectReader -> {
             copy(readerState = readerState.copy(selectedName = update.name))

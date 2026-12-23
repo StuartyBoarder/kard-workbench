@@ -544,7 +544,7 @@ class ScriptOperationsTest {
     private fun operations(
         fake: ReaderManagerFake = ReaderManagerFake(),
         log: CardLog = CardLogAdapter(),
-    ): ScriptOperations = ScriptOperations(Iso7816OperationsAdapter(log, fake), log)
+    ): ScriptOperations = ScriptOperations(Iso7816OperationsAdapter(log, fake), log, fake)
 
     private fun withScript(
         json: String,

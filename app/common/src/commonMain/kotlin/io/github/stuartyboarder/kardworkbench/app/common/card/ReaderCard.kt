@@ -1,10 +1,8 @@
 package io.github.stuartyboarder.kardworkbench.app.common.card
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,10 +10,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -24,7 +20,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import io.github.stuartyboarder.kardworkbench.api.ReaderMode
 import io.github.stuartyboarder.kardworkbench.app.common.AppTheme
 import io.github.stuartyboarder.kardworkbench.app.common.DropdownMenu
 import io.github.stuartyboarder.kardworkbench.app.common.KardReaderIntent
@@ -44,7 +39,7 @@ fun ReaderCard(
         title = "Reader",
         badge = "R",
         modifier = modifier,
-        action = { ReaderModeToggle(state, enabled, send) },
+        action = { SimulatorSwitch(state, enabled, send) },
     ) {
         val connected = state.selectedName.isNotBlank()
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -84,42 +79,19 @@ fun ReaderCard(
 }
 
 @Composable
-private fun ReaderModeToggle(
+private fun SimulatorSwitch(
     state: ReaderState,
     enabled: Boolean,
     send: (KardReaderIntent) -> Unit,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        ReaderMode.entries.forEach { mode ->
-            val active = state.mode == mode
-            Button(
-                onClick = { send(KardReaderIntent.SetReaderMode(mode)) },
-                modifier = Modifier.height(26.dp),
-                enabled = enabled,
-                shape = RoundedCornerShape(8.dp),
-                colors =
-                    ButtonDefaults.buttonColors(
-                        containerColor =
-                            if (active) {
-                                MaterialTheme.colorScheme.secondaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.surfaceContainerHighest
-                            },
-                        contentColor =
-                            if (active) {
-                                MaterialTheme.colorScheme.onSecondaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                    ),
-                contentPadding = PaddingValues(horizontal = 8.dp),
-            ) {
-                Text(
-                    text = if (mode == ReaderMode.SIMULATED) "SIM" else "REAL",
-                    style = MaterialTheme.typography.labelSmall,
-                )
-            }
-        }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(text = "Simulator", style = MaterialTheme.typography.labelSmall)
+        Spacer(Modifier.width(8.dp))
+        Switch(
+            checked = state.isSimulator,
+            onCheckedChange = { send(KardReaderIntent.SetSimulator(it)) },
+            enabled = enabled,
+        )
     }
 }
 

@@ -2,7 +2,6 @@ package io.github.stuartyboarder.kardworkbench.app.common
 
 import io.github.stuartyboarder.kardworkbench.api.CardLog
 import io.github.stuartyboarder.kardworkbench.api.LogSink
-import io.github.stuartyboarder.kardworkbench.api.ReaderMode
 import io.github.stuartyboarder.kardworkbench.api.ReaderOperations
 import io.github.stuartyboarder.kardworkbench.app.common.UserMessages.genericFailure
 import io.github.stuartyboarder.kardworkbench.app.common.UserMessages.messageContent
@@ -17,6 +16,7 @@ import io.github.stuartyboarder.kardworkbench.iso7816.api.SelectResult
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoOperations
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
 import io.github.stuartyboarder.kardworkbench.reader.api.ReaderManager
+import io.github.stuartyboarder.kardworkbench.reader.api.simulatedReaderManager
 import io.github.stuartyboarder.kardworkbench.script.api.LoadScriptResult
 import io.github.stuartyboarder.kardworkbench.script.api.ScriptOperations
 import kotlinx.collections.immutable.PersistentList
@@ -38,8 +38,8 @@ import kotlinx.coroutines.runBlocking
  */
 class KardReaderViewModel(
     private val log: CardLog = CardLog(),
-    mode: ReaderMode = ReaderMode.SIMULATED,
-    readerManager: ReaderManager? = null,
+    readerManager: ReaderManager,
+    simulatorEnabled: Boolean = false,
     readerOperations: ReaderOperations? = null,
     iso7816Operations: Iso7816Operations? = null,
     itsoOperations: ItsoOperations? = null,
@@ -60,20 +60,25 @@ class KardReaderViewModel(
     private val _uiState =
         MutableStateFlow(
             KardReaderUiState(
-                readerState = ReaderState(mode),
+                readerState = ReaderState(isSimulator = simulatorEnabled),
                 apduState = ApduState(storedApduList.map { it.name }),
                 messages = initialMessages,
             ),
         )
     val uiState: StateFlow<KardReaderUiState> = _uiState.asStateFlow()
 
-    private val modeProvider: () -> ReaderMode = { _uiState.value.readerState.mode }
-    private val readerOperations = readerOperations ?: ReaderOperations(log, modeProvider, readerManager)
-    private val iso7816Operations = iso7816Operations ?: Iso7816Operations(log, modeProvider, readerManager)
-    private val itsoOperations = itsoOperations ?: ItsoOperations(log, modeProvider, readerManager)
-    private val emvOperations = emvOperations ?: EmvOperations(log, modeProvider, readerManager)
+    private val activeReader =
+        SwitchableReaderManager(
+            platform = readerManager,
+            simulator = simulatedReaderManager(),
+            isSimulator = { _uiState.value.readerState.isSimulator },
+        )
+    private val readerOperations = readerOperations ?: ReaderOperations(log, activeReader)
+    private val iso7816Operations = iso7816Operations ?: Iso7816Operations(log, activeReader)
+    private val itsoOperations = itsoOperations ?: ItsoOperations(log, activeReader)
+    private val emvOperations = emvOperations ?: EmvOperations(log, activeReader)
     private val scriptOperations =
-        scriptOperations ?: ScriptOperations(this.iso7816Operations, log, modeProvider, readerManager)
+        scriptOperations ?: ScriptOperations(this.iso7816Operations, log, activeReader)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -100,9 +105,9 @@ class KardReaderViewModel(
         if (update is KardReaderIntent.SetLogSetting) {
             log.setEnabled(update.item, update.enabled)
         }
-        val previousMode = _uiState.value.readerState.mode
+        val wasSimulator = _uiState.value.readerState.isSimulator
         _uiState.update { it.reduce(update, storedApduList) }
-        if (update is KardReaderIntent.SetReaderMode && update.mode != previousMode) {
+        if (update is KardReaderIntent.SetSimulator && update.enabled != wasSimulator) {
             runAction(MessageId.REFRESH_READERS) {
                 refreshReaders()
                 ActionOutcome()

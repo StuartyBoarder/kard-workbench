@@ -10,14 +10,13 @@ import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
 import io.github.stuartyboarder.kardworkbench.reader.api.APDU
 import io.github.stuartyboarder.kardworkbench.reader.api.ReaderManager
 import io.github.stuartyboarder.kardworkbench.reader.api.SendCommandResult
-import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManagerFactory
 import kotlinx.io.bytestring.ByteString
 import kotlinx.io.bytestring.append
 import kotlinx.io.bytestring.buildByteString
 
 internal class ItsoOperationsAdapter(
     private val log: CardLog = CardLog(),
-    private val readerManager: ReaderManager = ReaderManagerFactory.readerManager(log),
+    private val readerManager: ReaderManager,
     private val ipeDataProcessor: IpeDataProcessor = IpeDataProcessorAdapter(),
 ) : ItsoOperations {
     override fun readShellCmd2() =

@@ -1,7 +1,6 @@
 package io.github.stuartyboarder.kardworkbench.app.common
 
 import io.github.stuartyboarder.kardworkbench.api.LogItem
-import io.github.stuartyboarder.kardworkbench.api.ReaderMode
 
 sealed interface KardReaderIntent {
     /** Runs a side effect against the reader, then reduces the resulting [io.github.stuartyboarder.kardworkbench.ui.ActionResult]. */
@@ -56,8 +55,8 @@ sealed interface KardReaderIntent {
 
     data object ReadCard : ReadCardAction
 
-    data class SetReaderMode(
-        val mode: ReaderMode,
+    data class SetSimulator(
+        val enabled: Boolean,
     ) : Update
 
     data class SelectReader(

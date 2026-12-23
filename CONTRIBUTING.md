@@ -102,10 +102,10 @@ release. The first release is pinned to `1.0.0` by `initial-version` in
 4. release-please creates the matching `vX.Y.Z` tag and GitHub Release. The same
    workflow verifies the tag against `gradle.properties`, runs the full checks,
    publishes the core libraries to Maven Central, and then starts two others:
-   - `Release Android` attaches the APK and `SHA256SUMS-android`, and uploads the
+   - `Release Android` attaches the APK, and uploads the
      AAB and R8 deobfuscation mapping to the `internal` track in Google Play.
-   - `Release desktop` attaches the Windows and macOS packages, each with its own
-     `SHA256SUMS-<platform>`. One platform does not wait for the other.
+   - `Release desktop` attaches the Windows and macOS packages. One platform does
+     not wait for the other.
 5. Download each artifact and confirm it launches. The automated smoke check
    verifies packaged resources; GUI verification is still manual. Review and
    roll out the draft in Google Play Console when ready.

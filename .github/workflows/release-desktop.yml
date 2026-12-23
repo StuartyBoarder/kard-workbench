@@ -74,9 +74,7 @@ jobs:
           TAG: ${{ inputs.tag }}
         shell: bash
         run: |
-          cd artifacts
-          find . -type f ! -name 'SHA256SUMS*' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS-windows
-          gh release upload "$TAG" * --repo "$GITHUB_REPOSITORY" --clobber
+          gh release upload "$TAG" artifacts/* --repo "$GITHUB_REPOSITORY" --clobber
 
   macos:
     name: Package macOS
@@ -135,6 +133,4 @@ jobs:
           TAG: ${{ inputs.tag }}
         shell: bash
         run: |
-          cd artifacts
-          find . -type f ! -name 'SHA256SUMS*' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS-macos
-          gh release upload "$TAG" * --repo "$GITHUB_REPOSITORY" --clobber
+          gh release upload "$TAG" artifacts/* --repo "$GITHUB_REPOSITORY" --clobber

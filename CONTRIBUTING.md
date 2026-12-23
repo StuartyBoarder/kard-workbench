@@ -101,11 +101,11 @@ release. The first release is pinned to `1.0.0` by `initial-version` in
 3. Review the proposed version and changelog, then merge the release PR.
 4. release-please creates the matching `vX.Y.Z` tag and GitHub Release. The same
    workflow verifies the tag against `gradle.properties`, runs the full checks,
-   smoke-checks the distributable's bundled data files, builds Windows, macOS and
-   Android packages, publishes the core libraries to Maven Central, attaches
-   the desktop packages and Android APK plus `SHA256SUMS` to that release, and
-   uploads a draft Android release (AAB and R8 deobfuscation mapping) to the
-   `internal` track in Google Play.
+   publishes the core libraries to Maven Central, and then starts two others:
+   - `Release Android` attaches the APK and `SHA256SUMS-android`, and uploads the
+     AAB and R8 deobfuscation mapping to the `internal` track in Google Play.
+   - `Release desktop` attaches the Windows and macOS packages, each with its own
+     `SHA256SUMS-<platform>`. One platform does not wait for the other.
 5. Download each artifact and confirm it launches. The automated smoke check
    verifies packaged resources; GUI verification is still manual. Review and
    roll out the draft in Google Play Console when ready.
@@ -116,9 +116,9 @@ documented in [docs/publishing.md](docs/publishing.md).
 Do not create release tags manually; let release-please do it so the tag,
 `gradle.properties`, package metadata and UI version stay in sync.
 
-If asset upload fails after the GitHub Release has already been created, run the
-`Release` workflow manually with the existing `vX.Y.Z` tag. That rebuilds and
-attaches the packages without creating another release.
+If packaging or asset upload fails after the GitHub Release has been created, run
+`Release Android` or `Release desktop` manually with the existing `vX.Y.Z` tag.
+That rebuilds and attaches those packages without creating another release.
 
 ### Signing and notarization
 
@@ -191,7 +191,8 @@ Match surrounding style. Do not add Javadoc to private/internal members.
 `./gradlew build -x test`, `test` + coverage report, publishes test results
 and a JaCoCo coverage report (min 40% overall / 60% changed files on PRs).
 `.github/workflows/release.yml` runs release-please on `main`; when a release PR
-is merged, it builds and publishes the packages as described above.
+is merged, it publishes the libraries and starts `release-android.yml` and
+`release-desktop.yml` as described above.
 
 ## Questions
 

@@ -12,7 +12,7 @@ The Windows and macOS packages are unsigned, and macOS is not notarized. The
 Android APK is signed with the project's release key when the release signing
 secrets are configured, so official releases can be upgraded across versions.
 Only bypass the warnings below for trusted release artifacts, and verify
-`SHA256SUMS` from the release first.
+the matching `SHA256SUMS-<platform>` file from the release first.
 
 ## Windows
 

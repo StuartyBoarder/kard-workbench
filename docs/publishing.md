@@ -15,7 +15,7 @@ in sync with the `vX.Y.Z` tag. Do not publish a version that is not tagged.
 ## Release workflow
 
 The `Release` workflow publishes the libraries after tag verification and
-before attaching app packages. It requires these repository secrets:
+independently of the app packaging workflows. It requires these repository secrets:
 
 - `MAVEN_CENTRAL_USERNAME` — Central Portal user token name
 - `MAVEN_CENTRAL_PASSWORD` — Central Portal user token password

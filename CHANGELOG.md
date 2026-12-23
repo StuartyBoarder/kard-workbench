@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.2](https://github.com/StuartyBoarder/kard-workbench/compare/v1.9.1...v1.9.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* **android:** play store release notes ([#179](https://github.com/StuartyBoarder/kard-workbench/issues/179)) ([798b476](https://github.com/StuartyBoarder/kard-workbench/commit/798b4767f76ad874ed5322c3f4bf74bba66ebea2))
+
 ## [1.9.1](https://github.com/StuartyBoarder/kard-workbench/compare/v1.9.0...v1.9.1) (2026-12-22)
 
 

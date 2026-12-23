@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.0.0](https://github.com/StuartyBoarder/kard-workbench/compare/v1.10.0...v2.0.0) (2026-12-23)
+
+
+### ⚠ BREAKING CHANGES
+
+* ReaderMode and the mode parameter are removed, and readerManager is now required by all operation factories.
+
+### Features
+
+* inject the reader instead of selecting a reader mode ([#186](https://github.com/StuartyBoarder/kard-workbench/issues/186)) ([0d9f905](https://github.com/StuartyBoarder/kard-workbench/commit/0d9f905f5644d2046b04dd09b97fa0af8ed5d6ae))
+
+
+### Bug Fixes
+
+* **android:** only list the NFC reader when NFC is available and on ([#189](https://github.com/StuartyBoarder/kard-workbench/issues/189)) ([ba88e06](https://github.com/StuartyBoarder/kard-workbench/commit/ba88e065e976e4f9cbf71539014e866c764947c3))
+
 ## [1.10.0](https://github.com/StuartyBoarder/kard-workbench/compare/v1.9.3...v1.10.0) (2026-12-23)
 
 

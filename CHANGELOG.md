@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.10.0](https://github.com/StuartyBoarder/kard-workbench/compare/v1.9.3...v1.10.0) (2026-12-23)
+
+
+### Features
+
+* **android:** automatically read card on card details tab ([#183](https://github.com/StuartyBoarder/kard-workbench/issues/183)) ([24c711e](https://github.com/StuartyBoarder/kard-workbench/commit/24c711e8bcb1a11447b164d3ef0e8fcf79fe92b7))
+
 ## [1.9.3](https://github.com/StuartyBoarder/kard-workbench/compare/v1.9.2...v1.9.3) (2026-12-23)
 
 

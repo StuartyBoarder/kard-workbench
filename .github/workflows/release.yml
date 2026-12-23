@@ -356,5 +356,5 @@ jobs:
           packageName: io.github.stuartyboarder.kardworkbench.app.android
           releaseFiles: "**/*.aab"
           mappingFile: "${{ github.workspace }}/play-artifacts/mapping.txt"
-          tracks: internal,beta
+          tracks: internal
           whatsNewDirectory: distribution/whatsnew

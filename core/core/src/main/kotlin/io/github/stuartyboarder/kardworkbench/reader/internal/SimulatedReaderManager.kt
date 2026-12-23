@@ -11,10 +11,25 @@ import io.github.stuartyboarder.kardworkbench.util.toPaddedHex
 import kotlinx.io.bytestring.ByteString
 import kotlinx.io.bytestring.hexToByteString
 
+/**
+ * Each simulated reader holds a different card, so connecting to a reader chooses which
+ * card answers subsequent commands.
+ */
 internal class SimulatedReaderManager : ReaderManager {
-    val readers: List<String> = listOf("Virtual Reader 1", "Virtual Reader 2")
-    val atr = CardConnectionResult.Connected("3B00")
-    val commands: Map<String, SendCommandResult> =
+    private enum class Card(
+        val readerName: String,
+    ) {
+        ItsoCmd2("ITSO CMD2 Reader"),
+        ItsoCmd7("ITSO CMD7 Reader"),
+        Emv("EMV Reader"),
+        Iso7816("ISO 7816 Reader"),
+    }
+
+    private var card = Card.ItsoCmd2
+
+    private val atr = CardConnectionResult.Connected("3B00")
+
+    private val iso7816Commands: Map<String, SendCommandResult> =
         mapOf(
             // Select
             select("0000") to success(),
@@ -26,9 +41,10 @@ internal class SimulatedReaderManager : ReaderManager {
             readRecord(1) to success("01".repeat(5)),
             readRecord(2) to success("02".repeat(5)),
             readRecord(3) to error(StatusWord.RecordNotFound),
-            // ITSO CMD2
-            SELECT_CMD2 to success(),
-            // ITSO CMD7
+        )
+
+    private val cmd7Commands: Map<String, SendCommandResult> =
+        mapOf(
             SELECT_CMD7 to success(),
             readCmd7Sector(0) to success(shellHeader(7)),
             readCmd7Sector(1) to success(STR_DATA.hexToByteString()),
@@ -55,7 +71,7 @@ internal class SimulatedReaderManager : ReaderManager {
             selectPath("0107") to directoryCmd2B,
         )
 
-    val rawCommands: Map<String, String> =
+    private val emvCommands: Map<String, String> =
         mapOf(
             "00A404000E325041592E5359532E444446303100" to
                 "6F23840E325041592E5359532E4444463031A511BF0C0E610C4F07A00000000310108701019000",
@@ -65,19 +81,38 @@ internal class SimulatedReaderManager : ReaderManager {
             "00B2011400" to "701B5F200F43415244484F4C4445522F544553545F24032912315F25032401019000",
         )
 
-    override fun getReaderList(): List<String> = readers
+    override fun getReaderList(): List<String> = Card.entries.map { it.readerName }
 
-    override fun getReaderWithCard(): String? = readers.firstOrNull()
+    override fun getReaderWithCard(): String = card.readerName
 
-    override fun connect(reader: String) = atr
+    override fun connect(reader: String): CardConnectionResult {
+        card =
+            Card.entries.firstOrNull { it.readerName == reader }
+                ?: return CardConnectionResult.NoCardPresent(reader)
+        selectedCmd2Path = null
+        return atr
+    }
 
     override fun waitForCardInsert(
         reader: String,
         timeout: Long,
-    ) = atr
+    ) = connect(reader)
 
-    override fun sendCommand(apdu: APDU) =
-        when (val command = apdu.toHexString("")) {
+    override fun sendCommand(apdu: APDU): SendCommandResult {
+        val command = apdu.toHexString("")
+        return when (card) {
+            Card.ItsoCmd2 -> sendCmd2Command(command)
+            Card.ItsoCmd7 -> cmd7Commands[command] ?: error()
+            Card.Iso7816 -> iso7816Commands[command] ?: error()
+            Card.Emv -> error()
+        }
+    }
+
+    private fun sendCmd2Command(command: String): SendCommandResult =
+        when (command) {
+            SELECT_CMD2 -> {
+                success()
+            }
             in cmd2SelectToSectorData -> {
                 selectedCmd2Path = command
                 success()
@@ -89,7 +124,7 @@ internal class SimulatedReaderManager : ReaderManager {
                     ?: error()
             }
             else -> {
-                commands[command] ?: error()
+                error()
             }
         }
 
@@ -97,7 +132,7 @@ internal class SimulatedReaderManager : ReaderManager {
         SendRawCommandResult.Success(
             command
                 .toHex()
-                .let { rawCommands[it] ?: "6A82" }
+                .let { hex -> emvCommands[hex]?.takeIf { card == Card.Emv } ?: "6A82" }
                 .hexToByteString(),
         )
 

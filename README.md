@@ -66,13 +66,14 @@ Replace `1.7.0` with the latest release, and see
 
 1. Launch the app. To try it without hardware, turn on **Simulator**.
 2. Press **CONNECT READER**.
-3. Press **Read CMD2** / **Read CMD7** (ITSO) or **Read Card** (EMV), and the
+3. Press **Read Card**, which detects ITSO (CMD2 or CMD7) and EMV cards, and the
    results appear in the **Card Details** panel.
 4. Want real hardware? Turn **Simulator** off, pick your reader and connect.
 
 The **Simulator** switch keeps your log, loaded script and entered values, so you
 can prototype on the simulator and move to a card without starting over. The
-simulated reader answers only a fixed set of test commands.
+simulator offers a reader for each card type (ITSO CMD2, ITSO CMD7, EMV and
+ISO 7816), and each answers only a fixed set of test commands.
 
 ## Features
 

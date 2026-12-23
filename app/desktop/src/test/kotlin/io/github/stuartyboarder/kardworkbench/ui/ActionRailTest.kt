@@ -29,9 +29,11 @@ class ActionRailTest {
             }
 
             // then
+            onNodeWithText("Read Card").assertIsNotEnabled()
+            onNodeWithText("Advanced ▾").performClick()
             onNodeWithText("Read CMD2").assertIsNotEnabled()
             onNodeWithText("Read CMD7").assertIsNotEnabled()
-            onNodeWithText("Read Card").assertIsNotEnabled()
+            onNodeWithText("Read EMV").assertIsNotEnabled()
             onNodeWithText("About").assertIsEnabled()
         }
 
@@ -53,14 +55,17 @@ class ActionRailTest {
             }
 
             // when
+            onNodeWithText("Read Card").performClick()
+            onNodeWithText("Advanced ▾").performClick()
             onNodeWithText("Read CMD2").performClick()
             onNodeWithText("Read CMD7").performClick()
-            onNodeWithText("Read Card").performClick()
+            onNodeWithText("Read EMV").performClick()
             onNodeWithText("About").performClick()
 
             // then
             intents shouldBe
                 listOf(
+                    KardReaderIntent.ReadCard,
                     KardReaderIntent.ReadShellCmd2,
                     KardReaderIntent.ReadShellCmd7,
                     KardReaderIntent.ReadEmvCard,

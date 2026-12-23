@@ -63,7 +63,7 @@ internal class SimulatedReaderManagerTest {
         expectedData: ByteString,
     ) {
         // given
-        val readerManager = SimulatedReaderManager()
+        val readerManager = simulatedReader("ITSO CMD7 Reader")
 
         // when
         readerManager.sendCommand(selectCmd7())
@@ -78,7 +78,7 @@ internal class SimulatedReaderManagerTest {
     @Test
     fun `returns shell data for the first cmd7 sector`() {
         // given
-        val readerManager = SimulatedReaderManager()
+        val readerManager = simulatedReader("ITSO CMD7 Reader")
 
         // when
         readerManager.sendCommand(selectCmd7())
@@ -107,7 +107,7 @@ internal class SimulatedReaderManagerTest {
 
     @Test
     fun `simulated cmd7 directory contains three ipe entries`() {
-        val readerManager = SimulatedReaderManager()
+        val readerManager = simulatedReader("ITSO CMD7 Reader")
         readerManager.sendCommand(selectCmd7())
         val response = readerManager.sendCommand(readCmd7Sector(7))
 
@@ -152,31 +152,50 @@ internal class SimulatedReaderManagerTest {
     }
 
     @Test
-    fun `lists the simulated readers`() {
+    fun `lists a simulated reader for each card`() {
         val readerManager = SimulatedReaderManager()
 
-        readerManager.getReaderList() shouldBe listOf("Virtual Reader 1", "Virtual Reader 2")
+        readerManager.getReaderList() shouldBe
+            listOf("ITSO CMD2 Reader", "ITSO CMD7 Reader", "EMV Reader", "ISO 7816 Reader")
     }
 
     @Test
-    fun `reports the first simulated reader as holding a card`() {
+    fun `reports the connected reader as holding a card`() {
         val readerManager = SimulatedReaderManager()
 
-        readerManager.getReaderWithCard() shouldBe "Virtual Reader 1"
+        readerManager.connect("EMV Reader")
+
+        readerManager.getReaderWithCard() shouldBe "EMV Reader"
+    }
+
+    @Test
+    fun `only answers for the connected card`() {
+        val readerManager = simulatedReader("ITSO CMD7 Reader")
+
+        val response = readerManager.sendCommand(selectCmd2Application())
+
+        response.shouldBeTypeOf<SendCommandResult.Failure>()
+    }
+
+    @Test
+    fun `reports no card for an unknown reader`() {
+        val response = SimulatedReaderManager().connect("Missing Reader")
+
+        response shouldBe CardConnectionResult.NoCardPresent("Missing Reader")
     }
 
     @Test
     fun `returns the simulated atr when connecting`() {
         val readerManager = SimulatedReaderManager()
 
-        readerManager.connect("Virtual Reader 1") shouldBe CardConnectionResult.Connected("3B00")
+        readerManager.connect("ITSO CMD2 Reader") shouldBe CardConnectionResult.Connected("3B00")
     }
 
     @Test
     fun `returns the simulated atr when waiting for a card`() {
         val readerManager = SimulatedReaderManager()
 
-        readerManager.waitForCardInsert("Virtual Reader 1", 1000L) shouldBe CardConnectionResult.Connected("3B00")
+        readerManager.waitForCardInsert("ITSO CMD2 Reader", 1000L) shouldBe CardConnectionResult.Connected("3B00")
     }
 
     @Test
@@ -201,7 +220,7 @@ internal class SimulatedReaderManagerTest {
         commandHex: String,
         expectedHex: String,
     ) {
-        val response = SimulatedReaderManager().sendRawCommand(commandHex.hexToByteString())
+        val response = simulatedReader("EMV Reader").sendRawCommand(commandHex.hexToByteString())
 
         response.shouldBeTypeOf<SendRawCommandResult.Success>()
         response.response.toHex() shouldBe expectedHex
@@ -216,6 +235,8 @@ internal class SimulatedReaderManagerTest {
     }
 
     companion object {
+        private fun simulatedReader(name: String) = SimulatedReaderManager().apply { connect(name) }
+
         @JvmStatic
         fun rawResponses(): Stream<Arguments> =
             Stream.of(

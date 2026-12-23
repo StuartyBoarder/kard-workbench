@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.1.1](https://github.com/StuartyBoarder/kard-workbench/compare/v2.1.0...v2.1.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **android:** follow the system light or dark theme ([#195](https://github.com/StuartyBoarder/kard-workbench/issues/195)) ([5eb3967](https://github.com/StuartyBoarder/kard-workbench/commit/5eb3967f549636af4aeded72fd7b209b72cf3cfa))
+
+
+### Documentation
+
+* correct the macOS install steps ([#193](https://github.com/StuartyBoarder/kard-workbench/issues/193)) ([ada2a61](https://github.com/StuartyBoarder/kard-workbench/commit/ada2a6169df7cacc21c29c4377d78f1363f5026e))
+
 ## [2.1.0](https://github.com/StuartyBoarder/kard-workbench/compare/v2.0.0...v2.1.0) (2026-12-23)
 
 

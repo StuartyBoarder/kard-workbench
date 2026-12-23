@@ -80,6 +80,9 @@ fun MainScreen(
         hexPadState.clear()
     }
 
+    // List the reader on launch, as desktop does; otherwise it shows as not detected.
+    LaunchedEffect(viewModel) { viewModel.onIntent(KardReaderIntent.RefreshReaders) }
+
     // The simulator has no card to tap, so read it when the Details page is showing.
     LaunchedEffect(pagerState.currentPage, state.readerState.isSimulator) {
         if (pagerState.currentPage == 4 && state.readerState.isSimulator) {

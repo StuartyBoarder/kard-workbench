@@ -146,14 +146,29 @@ jobs:
         run: |
           export RELEASE_NOTES="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body -q .body)"
           mkdir -p distribution/whatsnew
-          python3 -c '
-          import os
-          notes = os.environ.get("RELEASE_NOTES", "").strip()
-          if len(notes) > 500:
-            notes = notes[:497] + "..."
+          # Keep just the feature and fix descriptions: no headings, scopes, links or commit hashes.
+          python3 <<'PY'
+          import os, re
+
+          bullets, wanted = [], False
+          for line in os.environ.get("RELEASE_NOTES", "").splitlines():
+              if line.startswith("###"):
+                  wanted = line.strip("# ") in ("Features", "Bug Fixes", "Performance Improvements")
+              elif wanted and line.startswith("* "):
+                  text = re.sub(r"^\*\*[^*]+:\*\* ", "", line[2:])
+                  text = re.split(r" \(\[|, closes ", text)[0].strip()
+                  bullets.append("• " + text[:1].upper() + text[1:])
+
+          notes = ""
+          for bullet in bullets:
+              # Play allows 500 characters, so stop at the last whole line that fits.
+              if len(notes) + len(bullet) + 1 > 500:
+                  break
+              notes += bullet + "\n"
+
           with open("distribution/whatsnew/whatsnew-en-GB", "w", encoding="utf-8") as f:
-            f.write(notes)
-          '
+              f.write(notes.strip() or "Bug fixes and improvements.")
+          PY
 
       - name: Upload release to internal track
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5

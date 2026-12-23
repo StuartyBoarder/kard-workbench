@@ -34,7 +34,7 @@ class ItsoOperationsTest {
         @Test
         fun `returns the sector data from the cmd7 shell`() {
             // given
-            val operations = ItsoOperations(CardLog(), simulatedReaderManager())
+            val operations = ItsoOperations(CardLog(), simulatedReaderManager().apply { connect("ITSO CMD7 Reader") })
 
             // when
             val result = operations.readShellCmd7()

@@ -107,6 +107,10 @@ class KardReaderViewModel(
         }
         val wasSimulator = _uiState.value.readerState.isSimulator
         _uiState.update { it.reduce(update, storedApduList) }
+        // Each simulated reader holds a different card, so picking one has to connect to it.
+        if (update is KardReaderIntent.SelectReader && _uiState.value.readerState.isSimulator) {
+            activeReader.connect(update.name)
+        }
         if (update is KardReaderIntent.SetSimulator && update.enabled != wasSimulator) {
             runAction(MessageId.REFRESH_READERS) {
                 refreshReaders()

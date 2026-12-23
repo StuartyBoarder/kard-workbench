@@ -28,7 +28,9 @@ Kotlin classes, so no Java serialization setup is needed.
 ## Readers and logging
 
 Operations take a `CardLog` and a `ReaderManager`. Pass a platform reader for a
-real card, or `simulatedReaderManager()` to try the API without hardware:
+real card, or `simulatedReaderManager()` to try the API without hardware. The
+simulator has one reader per card type; `connect` to one to choose the card
+(the ITSO CMD2 card is the default):
 
 ```kotlin
 import io.github.stuartyboarder.kardworkbench.api.CardLog

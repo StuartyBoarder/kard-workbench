@@ -43,6 +43,7 @@ enum class MessageId(
     STEP_SCRIPT("step through the script"),
     CLEAR_LOG("clear the log"),
     STORED_APDUS("load the stored APDUs"),
+    READ_CARD("read the card"),
 }
 
 /** One message shown to the user, with no raw exception or technical detail. */
@@ -219,6 +220,12 @@ internal object UserMessages {
                 notConnected()
             }
         }
+
+    fun readCardFailure() =
+        MessageContent(
+            severity = MessageSeverity.WARNING,
+            message = "Card could not be read, it does not appear to be a valid ITSO shell or EMV card",
+        )
 
     fun ReadEmvCardResult.messageContent(): MessageContent =
         when (this) {

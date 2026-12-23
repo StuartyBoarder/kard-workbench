@@ -13,4 +13,6 @@ interface AndroidReaderManager : ReaderManager {
     fun onResume(activity: Activity)
 
     fun onPause(activity: Activity)
+
+    fun register(callback: () -> Unit)
 }

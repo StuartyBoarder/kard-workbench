@@ -80,6 +80,17 @@ fun MainScreen(
         hexPadState.clear()
     }
 
+    // TODO remove hard coding
+    LaunchedEffect(pagerState.currentPage) {
+        if (pagerState.currentPage == 4) {
+            readerManager.register {
+                viewModel.onIntent(KardReaderIntent.ReadCard)
+            }
+        } else {
+            readerManager.register { }
+        }
+    }
+
     MaterialTheme(
         colorScheme = appMaterial3Colors(paletteFor(state.themeMode)),
     ) {
@@ -107,7 +118,10 @@ fun MainScreen(
                 if (hexPadState.active) {
                     HexKeyboard(
                         state = hexPadState,
-                        modifier = Modifier.fillMaxWidth().navigationBarsPadding(),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .navigationBarsPadding(),
                         onDone = { focusManager.clearFocus(force = true) },
                     )
                 }
@@ -194,25 +208,6 @@ fun MainScreen(
                                     )
                                 }
                                 4 -> {
-                                    Button(
-                                        onClick = { viewModel.onIntent(KardReaderIntent.ReadShellCmd2) },
-                                        modifier = Modifier.fillMaxWidth(),
-                                    ) {
-                                        Text("Read ITSO CMD2")
-                                    }
-                                    Button(
-                                        onClick = { viewModel.onIntent(KardReaderIntent.ReadShellCmd7) },
-                                        modifier = Modifier.fillMaxWidth(),
-                                    ) {
-                                        Text("Read ITSO CMD7")
-                                    }
-                                    Button(
-                                        onClick = { viewModel.onIntent(KardReaderIntent.ReadEmvCard) },
-                                        modifier = Modifier.fillMaxWidth(),
-                                    ) {
-                                        Text("Read EMV Card")
-                                    }
-                                    Spacer(Modifier.height(10.dp))
                                     CardDetailsCard(
                                         modifier = Modifier.weight(1f),
                                         itsoShellResult = state.itsoShellResult,
@@ -235,7 +230,10 @@ fun MainScreen(
                         selectedSeverity = selectedSeverity,
                         send = viewModel::onIntent,
                         onNewNotification = { selectedSeverity = null },
-                        modifier = Modifier.align(Alignment.TopEnd).padding(top = 8.dp),
+                        modifier =
+                            Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(top = 8.dp),
                     )
                     aboutDialog(
                         isVisible = state.isAboutVisible,

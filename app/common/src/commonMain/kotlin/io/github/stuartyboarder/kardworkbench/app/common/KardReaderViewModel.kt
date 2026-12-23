@@ -6,6 +6,7 @@ import io.github.stuartyboarder.kardworkbench.api.ReaderMode
 import io.github.stuartyboarder.kardworkbench.api.ReaderOperations
 import io.github.stuartyboarder.kardworkbench.app.common.UserMessages.genericFailure
 import io.github.stuartyboarder.kardworkbench.app.common.UserMessages.messageContent
+import io.github.stuartyboarder.kardworkbench.app.common.UserMessages.readCardFailure
 import io.github.stuartyboarder.kardworkbench.app.common.storedapdu.ReadStoredApduListResult
 import io.github.stuartyboarder.kardworkbench.app.common.storedapdu.readStoredApduList
 import io.github.stuartyboarder.kardworkbench.emv.api.EmvOperations
@@ -120,11 +121,8 @@ class KardReaderViewModel(
             is KardReaderIntent.IsoAction -> {
                 handleIso7816Action(action)
             }
-            is KardReaderIntent.ItsoAction -> {
-                handleItsoAction(action)
-            }
-            is KardReaderIntent.EmvAction -> {
-                handleEmvAction(action)
+            is KardReaderIntent.ReadCardAction -> {
+                handleReadCardAction(action)
             }
             KardReaderIntent.ClearLog -> {
                 perform(MessageId.CLEAR_LOG) { ActionOutcome(ActionResult.LogCleared) }
@@ -255,31 +253,13 @@ class KardReaderViewModel(
         }
     }
 
-    private fun handleItsoAction(action: KardReaderIntent.ItsoAction) {
+    private fun handleReadCardAction(action: KardReaderIntent.ReadCardAction) {
+        _uiState.update { it.copy(itsoShellResult = null, emvCardResult = null) }
         when (action) {
             KardReaderIntent.ReadShellCmd2 -> readItsoShell(itsoOperations::readShellCmd2)
             KardReaderIntent.ReadShellCmd7 -> readItsoShell(itsoOperations::readShellCmd7)
-        }
-    }
-
-    private fun handleEmvAction(action: KardReaderIntent.EmvAction) {
-        when (action) {
-            KardReaderIntent.ReadEmvCard -> {
-                perform(MessageId.READ_EMV_CARD) {
-                    val result = emvOperations.readCard()
-                    ActionOutcome(
-                        result =
-                            if (result is ReadEmvCardResult.Success) {
-                                ActionResult.EmvCardResultLoaded(
-                                    result,
-                                )
-                            } else {
-                                ActionResult.None
-                            },
-                        message = result.messageContent(),
-                    )
-                }
-            }
+            KardReaderIntent.ReadEmvCard -> readEmvCard()
+            KardReaderIntent.ReadCard -> perform(MessageId.READ_CARD) { readAnyCard() }
         }
     }
 
@@ -309,7 +289,6 @@ class KardReaderViewModel(
     }
 
     private fun readItsoShell(read: () -> ReadItsoShellResult) {
-        _uiState.update { it.copy(itsoShellResult = null, emvCardResult = null) }
         perform(MessageId.READ_ITSO_SHELL) {
             val result = read()
             ActionOutcome(
@@ -318,6 +297,56 @@ class KardReaderViewModel(
                         ActionResult.ItsoShellResultLoaded(
                             result,
                         )
+                    } else {
+                        ActionResult.None
+                    },
+                message = result.messageContent(),
+            )
+        }
+    }
+
+    private fun readAnyCard(): ActionOutcome {
+        val cmd2Result = itsoOperations.readShellCmd2()
+        if (cmd2Result is ReadItsoShellResult.Success) {
+            return ActionOutcome(
+                result = ActionResult.ItsoShellResultLoaded(cmd2Result),
+                message = cmd2Result.messageContent(),
+            )
+        }
+
+        val cmd7Result = itsoOperations.readShellCmd7()
+        if (cmd7Result is ReadItsoShellResult.Success) {
+            return ActionOutcome(
+                result = ActionResult.ItsoShellResultLoaded(cmd7Result),
+                message = cmd7Result.messageContent(),
+            )
+        }
+
+        val emvResult = emvOperations.readCard()
+        return if (emvResult is ReadEmvCardResult.Success) {
+            ActionOutcome(
+                result = ActionResult.EmvCardResultLoaded(emvResult),
+                message = emvResult.messageContent(),
+            )
+        } else {
+            val itsoError =
+                listOf(cmd7Result, cmd2Result)
+                    .firstOrNull { it !is ReadItsoShellResult.NoItsoApplication }
+            val message = itsoError?.messageContent() ?: readCardFailure()
+            ActionOutcome(
+                result = ActionResult.None,
+                message = message,
+            )
+        }
+    }
+
+    private fun readEmvCard() {
+        perform(MessageId.READ_EMV_CARD) {
+            val result = emvOperations.readCard()
+            ActionOutcome(
+                result =
+                    if (result is ReadEmvCardResult.Success) {
+                        ActionResult.EmvCardResultLoaded(result)
                     } else {
                         ActionResult.None
                     },

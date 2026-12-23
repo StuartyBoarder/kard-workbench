@@ -3,6 +3,7 @@ package io.github.stuartyboarder.kardworkbench.android.internal
 import android.app.Activity
 import android.content.Context
 import android.nfc.NfcAdapter
+import android.nfc.Tag
 import android.nfc.tech.IsoDep
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.github.stuartyboarder.kardworkbench.android.api.AndroidReaderManager
@@ -12,9 +13,13 @@ import io.github.stuartyboarder.kardworkbench.reader.api.SendCommandResult
 import io.github.stuartyboarder.kardworkbench.reader.api.SendRawCommandResult
 import kotlinx.io.bytestring.ByteString
 
-internal class NfcReaderManager : AndroidReaderManager {
+internal class NfcReaderManager :
+    AndroidReaderManager,
+    NfcAdapter.ReaderCallback {
     private var nfcAdapter: NfcAdapter? = null
     private var isoDep: IsoDep? = null
+
+    private var callback: () -> Unit = { }
 
     override fun onCreate(context: Context) {
         nfcAdapter = NfcAdapter.getDefaultAdapter(context)
@@ -23,10 +28,7 @@ internal class NfcReaderManager : AndroidReaderManager {
     override fun onResume(activity: Activity) {
         nfcAdapter?.enableReaderMode(
             activity,
-            { tag ->
-                isoDep = IsoDep.get(tag)
-                isoDep?.connect() ?: logger.warn { "Tag does not support ISO-DEP" }
-            },
+            this,
             NfcAdapter.FLAG_READER_NFC_A or NfcAdapter.FLAG_READER_NFC_B or NfcAdapter.FLAG_READER_SKIP_NDEF_CHECK,
             null,
         )
@@ -34,6 +36,10 @@ internal class NfcReaderManager : AndroidReaderManager {
 
     override fun onPause(activity: Activity) {
         nfcAdapter?.disableReaderMode(activity)
+    }
+
+    override fun register(callback: () -> Unit) {
+        this.callback = callback
     }
 
     override fun getReaderList(): List<String> = listOf("NFC Adapter")
@@ -53,8 +59,13 @@ internal class NfcReaderManager : AndroidReaderManager {
 
     override fun sendCommand(apdu: APDU): SendCommandResult =
         when (val result = sendRawCommand(apdu.bytes)) {
-            is SendRawCommandResult.Success -> SendCommandResult.from(result.response)
-            SendRawCommandResult.NotConnected -> SendCommandResult.NotConnected
+            is SendRawCommandResult.Success -> {
+                SendCommandResult.from(result.response)
+            }
+            SendRawCommandResult.NotConnected -> {
+                logger.warn { "not connected" }
+                SendCommandResult.NotConnected
+            }
         }
 
     override fun sendRawCommand(command: ByteString): SendRawCommandResult {
@@ -69,6 +80,20 @@ internal class NfcReaderManager : AndroidReaderManager {
         val dep = isoDep ?: return CardConnectionResult.NotConnected
         val atr = dep.historicalBytes ?: dep.hiLayerResponse
         return CardConnectionResult.Connected(atr.toHexString())
+    }
+
+    override fun onTagDiscovered(tag: Tag) {
+        logger.debug { "tag $tag discovered" }
+        isoDep = IsoDep.get(tag)
+        isoDep?.connect() ?: logger.warn { "Tag does not support ISO-DEP" }
+        if (isoDep?.isConnected ?: false) {
+            callback.invoke()
+        }
+    }
+
+    override fun onTagLost(tag: Tag) {
+        logger.debug { "tag $tag lost" }
+        isoDep = null
     }
 
     companion object {

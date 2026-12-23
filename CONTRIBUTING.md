@@ -123,8 +123,8 @@ attaches the packages without creating another release.
 ### Signing and notarization
 
 The desktop release packages are unsigned. Windows users may see SmartScreen, and
-macOS users must open the DMG via right-click → Open or clear the quarantine
-attribute. The Android release APK is signed when the
+macOS users must allow the app under System Settings > Privacy & Security
+(see [install notes](docs/installing.md#macos)). The Android release APK is signed when the
 `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and
 `ANDROID_KEY_PASSWORD` secrets are configured (the release workflow decodes the
 keystore and passes the `ANDROID_KEYSTORE_*` env vars). Without them the build

@@ -20,19 +20,16 @@ Windows may show a SmartScreen warning. Choose **More info**, then **Run anyway*
 
 ## macOS
 
-Right-click the DMG and choose **Open**, or remove its quarantine attribute
-(replace `<version>` with the release version, for example `1.4.0`):
+1. Open the DMG and drag **KardWorkbench** to **Applications**.
+2. Open the app. macOS blocks it because it is not notarized; close the warning.
+3. Go to **System Settings > Privacy & Security**, scroll to **Security** and
+   click **Open Anyway**. The button is available for about an hour after step 2.
+4. Confirm and enter your password. From then on the app opens normally.
+
+If **Open Anyway** does not appear, remove the quarantine attribute in Terminal:
 
 ```sh
-xattr -d com.apple.quarantine ~/Downloads/KardWorkbench-<version>.dmg
-```
-
-The copied app can also be quarantined after you move it to `/Applications`.
-If macOS still blocks it, remove the app's quarantine attribute:
-
-```sh
-xattr -d com.apple.quarantine /Applications/KardWorkbench.desktop
-open /Applications/KardWorkbench.desktop
+xattr -dr com.apple.quarantine /Applications/KardWorkbench.app
 ```
 
 ## Android

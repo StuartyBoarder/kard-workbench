@@ -27,15 +27,12 @@ Kotlin classes, so no Java serialization setup is needed.
 
 ## Readers and logging
 
-Operations take a `CardLog`, a reader-mode provider and an optional
-`ReaderManager`. They default to the built-in simulated reader, which is handy
-for trying the API without hardware. For a real card, pass a platform reader
-and select `ReaderMode.REAL`:
+Operations take a `CardLog` and a `ReaderManager`. Pass a platform reader for a
+real card, or `simulatedReaderManager()` to try the API without hardware:
 
 ```kotlin
 import io.github.stuartyboarder.kardworkbench.api.CardLog
 import io.github.stuartyboarder.kardworkbench.api.LogSink
-import io.github.stuartyboarder.kardworkbench.api.ReaderMode
 import io.github.stuartyboarder.kardworkbench.api.ReaderOperations
 import io.github.stuartyboarder.kardworkbench.api.types.CardConnectionResult
 import io.github.stuartyboarder.kardworkbench.pcsc.api.smartCardIOReaderManager
@@ -44,9 +41,8 @@ val log = CardLog()
 log.setSink(LogSink { println(it) })
 
 val reader = smartCardIOReaderManager()
-val mode = { ReaderMode.REAL }
 
-val readers = ReaderOperations(log = log, mode = mode, readerManager = reader)
+val readers = ReaderOperations(log = log, readerManager = reader)
 val readerName = readers.readerWithCard ?: error("Insert a card")
 when (val connection = readers.waitForCardInsert(readerName, 10_000)) {
     is CardConnectionResult.Connected -> println("ATR: ${connection.atr}")
@@ -67,7 +63,7 @@ instead of throwing for card failures:
 import io.github.stuartyboarder.kardworkbench.iso7816.api.Iso7816Operations
 import io.github.stuartyboarder.kardworkbench.iso7816.api.SelectResult
 
-val iso = Iso7816Operations(log = log, mode = mode, readerManager = reader)
+val iso = Iso7816Operations(log = log, readerManager = reader)
 when (val selected = iso.selectFile("3F00")) {
     is SelectResult.Success -> println(iso.readBinary(offset = 0, length = 16))
     else -> println("Select failed: $selected")
@@ -86,7 +82,7 @@ Kard Workbench and returns a masked summary:
 import io.github.stuartyboarder.kardworkbench.emv.api.EmvOperations
 import io.github.stuartyboarder.kardworkbench.emv.api.ReadEmvCardResult
 
-when (val result = EmvOperations(log = log, mode = mode, readerManager = reader).readCard()) {
+when (val result = EmvOperations(log = log, readerManager = reader).readCard()) {
     is ReadEmvCardResult.Success -> println(result.card.maskedPan)
     is ReadEmvCardResult.Failure -> println("EMV read failed: ${result.error}")
     ReadEmvCardResult.NotConnected -> println("No card connected")
@@ -101,7 +97,7 @@ when (val result = EmvOperations(log = log, mode = mode, readerManager = reader)
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoOperations
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
 
-when (val result = ItsoOperations(log = log, mode = mode, readerManager = reader).readShellCmd2()) {
+when (val result = ItsoOperations(log = log, readerManager = reader).readShellCmd2()) {
     is ReadItsoShellResult.Success -> println("ISRN: ${result.shellEnvironment.isrn.value}")
     else -> println("ITSO read failed: $result")
 }

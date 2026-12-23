@@ -2,7 +2,6 @@ package io.github.stuartyboarder.kardworkbench.app.common
 
 import io.github.stuartyboarder.kardworkbench.api.CardLog
 import io.github.stuartyboarder.kardworkbench.api.LogItem
-import io.github.stuartyboarder.kardworkbench.api.ReaderMode
 import io.github.stuartyboarder.kardworkbench.emv.api.ReadEmvCardResult
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
 import kotlinx.collections.immutable.PersistentList
@@ -45,7 +44,7 @@ data class KardReaderUiState(
 )
 
 data class ReaderState(
-    val mode: ReaderMode = ReaderMode.REAL,
+    val isSimulator: Boolean = false,
     val readers: List<String> = emptyList(),
     val selectedName: String = "",
 )

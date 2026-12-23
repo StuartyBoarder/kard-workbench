@@ -80,6 +80,13 @@ fun MainScreen(
         hexPadState.clear()
     }
 
+    // The simulator has no card to tap, so read it when the Details page is showing.
+    LaunchedEffect(pagerState.currentPage, state.readerState.isSimulator) {
+        if (pagerState.currentPage == 4 && state.readerState.isSimulator) {
+            viewModel.onIntent(KardReaderIntent.ReadCard)
+        }
+    }
+
     // TODO remove hard coding
     LaunchedEffect(pagerState.currentPage) {
         if (pagerState.currentPage == 4) {

@@ -8,17 +8,17 @@ import org.junit.jupiter.api.Test
 
 class ReaderManagerInjectionTest {
     @Test
-    fun `reader operations use the injected platform reader in real mode`() {
+    fun `reader operations use the injected platform reader`() {
         val readerManager = ReaderManagerFake(readers = listOf("NFC Reader"))
 
-        val operations = ReaderOperations(CardLog(), { ReaderMode.REAL }, readerManager)
+        val operations = ReaderOperations(CardLog(), readerManager)
 
         operations.readerList shouldBe listOf("NFC Reader")
         operations.waitForCardInsert("NFC Reader", 100L) shouldBe CardConnectionResult.Connected(readerManager.atr)
     }
 
     @Test
-    fun `iso7816 operations use the injected platform reader in real mode`() {
+    fun `iso7816 operations use the injected platform reader`() {
         val readerManager =
             ReaderManagerFake(
                 commands = mapOf(ReaderManagerFake.select("3F00") to ReaderManagerFake.success("AA")),
@@ -26,7 +26,6 @@ class ReaderManagerInjectionTest {
         val operations =
             Iso7816Operations(
                 CardLog(),
-                { ReaderMode.REAL },
                 readerManager,
             )
 

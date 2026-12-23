@@ -1,6 +1,5 @@
 package io.github.stuartyboarder.kardworkbench.ui
 
-import io.github.stuartyboarder.kardworkbench.api.ReaderMode
 import io.github.stuartyboarder.kardworkbench.api.types.CardConnectionResult
 import io.github.stuartyboarder.kardworkbench.app.common.KardReaderIntent
 import io.github.stuartyboarder.kardworkbench.app.common.KardReaderViewModel
@@ -17,7 +16,7 @@ import org.junit.jupiter.api.Test
 class KardReaderViewModelReaderInjectionTest {
     @Disabled
     @Test
-    fun `uses the injected platform reader when real mode is selected`() {
+    fun `uses the injected platform reader when the simulator is off`() {
         val readerManager =
             object : ReaderManager {
                 override fun getReaderList() = listOf("NFC Reader")
@@ -40,7 +39,6 @@ class KardReaderViewModelReaderInjectionTest {
             }
         val viewModel =
             KardReaderViewModel(
-                mode = ReaderMode.REAL,
                 readerManager = readerManager,
                 storedApduResult = ReadStoredApduListResult.Success(emptyList()),
             )

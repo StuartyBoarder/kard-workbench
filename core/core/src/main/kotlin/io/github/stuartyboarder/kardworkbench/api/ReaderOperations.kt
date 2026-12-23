@@ -3,16 +3,14 @@ package io.github.stuartyboarder.kardworkbench.api
 import io.github.stuartyboarder.kardworkbench.api.types.CardConnectionResult
 import io.github.stuartyboarder.kardworkbench.internal.ReaderOperationsAdapter
 import io.github.stuartyboarder.kardworkbench.reader.api.ReaderManager
-import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManagerFactory
-import io.github.stuartyboarder.kardworkbench.reader.internal.UnavailableReaderManager
+import io.github.stuartyboarder.kardworkbench.reader.internal.LoggingReaderManager
 
 fun ReaderOperations(
     log: CardLog,
-    mode: () -> ReaderMode = { ReaderMode.SIMULATED },
-    readerManager: ReaderManager? = null,
+    readerManager: ReaderManager,
 ): ReaderOperations =
     ReaderOperationsAdapter(
-        ReaderManagerFactory.readerManager(log, mode, real = readerManager ?: UnavailableReaderManager),
+        LoggingReaderManager(readerManager, log),
     )
 
 interface ReaderOperations {

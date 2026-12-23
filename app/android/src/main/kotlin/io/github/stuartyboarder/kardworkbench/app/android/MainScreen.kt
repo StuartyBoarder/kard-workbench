@@ -1,5 +1,6 @@
 package io.github.stuartyboarder.kardworkbench.app.android
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -21,6 +22,7 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -42,7 +44,9 @@ import io.github.stuartyboarder.kardworkbench.app.common.HexKeyboard
 import io.github.stuartyboarder.kardworkbench.app.common.HexPadState
 import io.github.stuartyboarder.kardworkbench.app.common.KardReaderIntent
 import io.github.stuartyboarder.kardworkbench.app.common.KardReaderViewModel
+import io.github.stuartyboarder.kardworkbench.app.common.LocalAppColors
 import io.github.stuartyboarder.kardworkbench.app.common.MessageSeverity
+import io.github.stuartyboarder.kardworkbench.app.common.ThemeMode
 import io.github.stuartyboarder.kardworkbench.app.common.appMaterial3Colors
 import io.github.stuartyboarder.kardworkbench.app.common.card.ApduCard
 import io.github.stuartyboarder.kardworkbench.app.common.card.CardDetailsCard
@@ -105,157 +109,162 @@ fun MainScreen(
         }
     }
 
-    MaterialTheme(
-        colorScheme = appMaterial3Colors(paletteFor(state.themeMode)),
-    ) {
-        Scaffold(
-            modifier = modifier.fillMaxSize(),
-            topBar = {
-                TopAppBar(
-                    title = { Text("Kard Workbench") },
-                    actions = {
-                        NotificationSummaryRow(
-                            messages = state.messages,
-                            onSelectSeverity = { severity ->
-                                selectedSeverity = if (selectedSeverity == severity) null else severity
-                            },
-                            onDismissAll = { viewModel.onIntent(KardReaderIntent.DismissAllMessages) },
-                            modifier = Modifier.padding(end = 8.dp),
-                        )
-                        Button(onClick = { viewModel.onIntent(KardReaderIntent.OpenAbout) }) {
-                            Text("About")
-                        }
-                    },
-                )
-            },
-            bottomBar = {
-                if (hexPadState.active) {
-                    HexKeyboard(
-                        state = hexPadState,
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .navigationBarsPadding(),
-                        onDone = { focusManager.clearFocus(force = true) },
+    // Android has no theme switch of its own, so follow the system setting.
+    val palette = paletteFor(if (isSystemInDarkTheme()) ThemeMode.DARK else ThemeMode.LIGHT)
+
+    CompositionLocalProvider(LocalAppColors provides palette) {
+        MaterialTheme(
+            colorScheme = appMaterial3Colors(palette),
+        ) {
+            Scaffold(
+                modifier = modifier.fillMaxSize(),
+                topBar = {
+                    TopAppBar(
+                        title = { Text("Kard Workbench") },
+                        actions = {
+                            NotificationSummaryRow(
+                                messages = state.messages,
+                                onSelectSeverity = { severity ->
+                                    selectedSeverity = if (selectedSeverity == severity) null else severity
+                                },
+                                onDismissAll = { viewModel.onIntent(KardReaderIntent.DismissAllMessages) },
+                                modifier = Modifier.padding(end = 8.dp),
+                            )
+                            Button(onClick = { viewModel.onIntent(KardReaderIntent.OpenAbout) }) {
+                                Text("About")
+                            }
+                        },
                     )
-                }
-            },
-        ) { innerPadding ->
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-            ) {
-                // Visual indicator + tap-to-switch support
-                PrimaryScrollableTabRow(
-                    selectedTabIndex = pagerState.currentPage,
-                    edgePadding = 0.dp,
-                    modifier = Modifier.padding(bottom = 8.dp),
-                ) {
-                    tabs.forEachIndexed { index, title ->
-                        Tab(
-                            selected = pagerState.currentPage == index,
-                            onClick = { coroutineScope.launch { pagerState.animateScrollToPage(index) } },
-                            text = { Text(title) },
+                },
+                bottomBar = {
+                    if (hexPadState.active) {
+                        HexKeyboard(
+                            state = hexPadState,
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .navigationBarsPadding(),
+                            onDone = { focusManager.clearFocus(force = true) },
                         )
                     }
-                }
-
-                Box(
+                },
+            ) { innerPadding ->
+                Column(
                     modifier =
                         Modifier
-                            .weight(1f)
-                            .fillMaxWidth(),
+                            .fillMaxSize()
+                            .padding(innerPadding)
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
                 ) {
-                    HorizontalPager(
-                        state = pagerState,
-                        modifier = Modifier.fillMaxSize(),
-                    ) { page ->
-                        Column(Modifier.fillMaxSize()) {
-                            when (page) {
-                                0 -> {
-                                    ReaderCard(state.readerState, true, viewModel::onIntent)
-                                }
-                                1 -> {
-                                    ApduCard(
-                                        apduState = state.apduState,
-                                        enabled = true,
-                                        send = viewModel::onIntent,
-                                        hexPadState = hexPadState,
-                                    )
-                                    Spacer(Modifier.height(10.dp))
-                                    LogCard(
-                                        logMessages = state.logMessages,
-                                        send = viewModel::onIntent,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                }
-                                2 -> {
-                                    Column(Modifier.verticalScroll(rememberScrollState())) {
-                                        QuickApduCard(
-                                            selectFileState = state.selectFileState,
-                                            readBinaryState = state.readBinaryState,
-                                            readRecordState = state.readRecordState,
-                                            readFileState = state.readFileState,
+                    // Visual indicator + tap-to-switch support
+                    PrimaryScrollableTabRow(
+                        selectedTabIndex = pagerState.currentPage,
+                        edgePadding = 0.dp,
+                        modifier = Modifier.padding(bottom = 8.dp),
+                    ) {
+                        tabs.forEachIndexed { index, title ->
+                            Tab(
+                                selected = pagerState.currentPage == index,
+                                onClick = { coroutineScope.launch { pagerState.animateScrollToPage(index) } },
+                                text = { Text(title) },
+                            )
+                        }
+                    }
+
+                    Box(
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .fillMaxWidth(),
+                    ) {
+                        HorizontalPager(
+                            state = pagerState,
+                            modifier = Modifier.fillMaxSize(),
+                        ) { page ->
+                            Column(Modifier.fillMaxSize()) {
+                                when (page) {
+                                    0 -> {
+                                        ReaderCard(state.readerState, true, viewModel::onIntent)
+                                    }
+                                    1 -> {
+                                        ApduCard(
+                                            apduState = state.apduState,
                                             enabled = true,
                                             send = viewModel::onIntent,
-                                            compact = true,
                                             hexPadState = hexPadState,
                                         )
                                         Spacer(Modifier.height(10.dp))
                                         LogCard(
                                             logMessages = state.logMessages,
                                             send = viewModel::onIntent,
-                                            modifier = Modifier.height(500.dp),
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                    }
+                                    2 -> {
+                                        Column(Modifier.verticalScroll(rememberScrollState())) {
+                                            QuickApduCard(
+                                                selectFileState = state.selectFileState,
+                                                readBinaryState = state.readBinaryState,
+                                                readRecordState = state.readRecordState,
+                                                readFileState = state.readFileState,
+                                                enabled = true,
+                                                send = viewModel::onIntent,
+                                                compact = true,
+                                                hexPadState = hexPadState,
+                                            )
+                                            Spacer(Modifier.height(10.dp))
+                                            LogCard(
+                                                logMessages = state.logMessages,
+                                                send = viewModel::onIntent,
+                                                modifier = Modifier.height(500.dp),
+                                            )
+                                        }
+                                    }
+                                    3 -> {
+                                        ScriptCard(state.scriptState, true, viewModel::onIntent, {})
+                                        Spacer(Modifier.height(10.dp))
+                                        LogCard(
+                                            logMessages = state.logMessages,
+                                            send = viewModel::onIntent,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                    }
+                                    4 -> {
+                                        CardDetailsCard(
+                                            modifier = Modifier.weight(1f),
+                                            itsoShellResult = state.itsoShellResult,
+                                            emvCardResult = state.emvCardResult,
+                                        )
+                                    }
+                                    5 -> {
+                                        LogCard(
+                                            logMessages = state.logMessages,
+                                            send = viewModel::onIntent,
+                                            modifier = Modifier.fillMaxSize(),
                                         )
                                     }
                                 }
-                                3 -> {
-                                    ScriptCard(state.scriptState, true, viewModel::onIntent, {})
-                                    Spacer(Modifier.height(10.dp))
-                                    LogCard(
-                                        logMessages = state.logMessages,
-                                        send = viewModel::onIntent,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                }
-                                4 -> {
-                                    CardDetailsCard(
-                                        modifier = Modifier.weight(1f),
-                                        itsoShellResult = state.itsoShellResult,
-                                        emvCardResult = state.emvCardResult,
-                                    )
-                                }
-                                5 -> {
-                                    LogCard(
-                                        logMessages = state.logMessages,
-                                        send = viewModel::onIntent,
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
                             }
                         }
-                    }
 
-                    NotificationCenter(
-                        messages = state.messages,
-                        selectedSeverity = selectedSeverity,
-                        send = viewModel::onIntent,
-                        onNewNotification = { selectedSeverity = null },
-                        modifier =
-                            Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(top = 8.dp),
-                    )
-                    aboutDialog(
-                        isVisible = state.isAboutVisible,
-                        version = aboutInfo.version,
-                        appLicense = aboutInfo.appLicense,
-                        librariesJson = aboutInfo.librariesJson,
-                        send = viewModel::onIntent,
-                    )
+                        NotificationCenter(
+                            messages = state.messages,
+                            selectedSeverity = selectedSeverity,
+                            send = viewModel::onIntent,
+                            onNewNotification = { selectedSeverity = null },
+                            modifier =
+                                Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(top = 8.dp),
+                        )
+                        aboutDialog(
+                            isVisible = state.isAboutVisible,
+                            version = aboutInfo.version,
+                            appLicense = aboutInfo.appLicense,
+                            librariesJson = aboutInfo.librariesJson,
+                            send = viewModel::onIntent,
+                        )
+                    }
                 }
             }
         }

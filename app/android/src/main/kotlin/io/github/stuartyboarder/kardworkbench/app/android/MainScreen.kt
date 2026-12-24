@@ -13,8 +13,9 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
@@ -36,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.stuartyboarder.kardworkbench.android.api.AndroidReaderManager
@@ -45,7 +47,6 @@ import io.github.stuartyboarder.kardworkbench.app.common.HexPadState
 import io.github.stuartyboarder.kardworkbench.app.common.KardReaderIntent
 import io.github.stuartyboarder.kardworkbench.app.common.KardReaderViewModel
 import io.github.stuartyboarder.kardworkbench.app.common.LocalAppColors
-import io.github.stuartyboarder.kardworkbench.app.common.MessageSeverity
 import io.github.stuartyboarder.kardworkbench.app.common.ThemeMode
 import io.github.stuartyboarder.kardworkbench.app.common.appMaterial3Colors
 import io.github.stuartyboarder.kardworkbench.app.common.card.ApduCard
@@ -56,7 +57,6 @@ import io.github.stuartyboarder.kardworkbench.app.common.card.ReaderCard
 import io.github.stuartyboarder.kardworkbench.app.common.card.ScriptCard
 import io.github.stuartyboarder.kardworkbench.app.common.dialog.aboutDialog
 import io.github.stuartyboarder.kardworkbench.app.common.notification.NotificationCenter
-import io.github.stuartyboarder.kardworkbench.app.common.notification.NotificationSummaryRow
 import io.github.stuartyboarder.kardworkbench.app.common.paletteFor
 import kotlinx.coroutines.launch
 
@@ -73,7 +73,7 @@ fun MainScreen(
     val coroutineScope = rememberCoroutineScope()
     val hexPadState = remember { HexPadState() }
     val focusManager = LocalFocusManager.current
-    var selectedSeverity by remember { mutableStateOf<MessageSeverity?>(null) }
+    var showNotifications by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val aboutInfo by produceState(initialValue = AboutInfo()) {
         value = loadAboutInfo(context)
@@ -122,16 +122,27 @@ fun MainScreen(
                     TopAppBar(
                         title = { Text("Kard Workbench") },
                         actions = {
-                            NotificationSummaryRow(
-                                messages = state.messages,
-                                onSelectSeverity = { severity ->
-                                    selectedSeverity = if (selectedSeverity == severity) null else severity
-                                },
-                                onDismissAll = { viewModel.onIntent(KardReaderIntent.DismissAllMessages) },
-                                modifier = Modifier.padding(end = 8.dp),
-                            )
-                            Button(onClick = { viewModel.onIntent(KardReaderIntent.OpenAbout) }) {
-                                Text("About")
+                            IconButton(
+                                onClick = { showNotifications = !showNotifications },
+                                enabled = state.messages.isNotEmpty(),
+                            ) {
+                                Icon(
+                                    painter =
+                                        painterResource(
+                                            if (state.messages.isEmpty()) {
+                                                R.drawable.ic_notifications
+                                            } else {
+                                                R.drawable.ic_notifications_unread
+                                            },
+                                        ),
+                                    contentDescription = "Notifications",
+                                )
+                            }
+                            IconButton(onClick = { viewModel.onIntent(KardReaderIntent.OpenAbout) }) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_info),
+                                    contentDescription = "About",
+                                )
                             }
                         },
                     )
@@ -249,9 +260,10 @@ fun MainScreen(
 
                         NotificationCenter(
                             messages = state.messages,
-                            selectedSeverity = selectedSeverity,
+                            selectedSeverity = null,
                             send = viewModel::onIntent,
-                            onNewNotification = { selectedSeverity = null },
+                            onNewNotification = { showNotifications = false },
+                            showAll = showNotifications,
                             modifier =
                                 Modifier
                                     .align(Alignment.TopEnd)

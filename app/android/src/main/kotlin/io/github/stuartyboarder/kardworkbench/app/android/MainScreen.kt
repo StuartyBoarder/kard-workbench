@@ -266,8 +266,8 @@ fun MainScreen(
                             showAll = showNotifications,
                             modifier =
                                 Modifier
-                                    .align(Alignment.TopEnd)
-                                    .padding(top = 8.dp),
+                                    .align(Alignment.BottomCenter)
+                                    .padding(bottom = 8.dp),
                         )
                         aboutDialog(
                             isVisible = state.isAboutVisible,

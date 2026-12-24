@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.2.1](https://github.com/StuartyBoarder/kard-workbench/compare/v2.2.0...v2.2.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **android:** use a white launcher icon on purple ([#200](https://github.com/StuartyBoarder/kard-workbench/issues/200)) ([fb7cc8c](https://github.com/StuartyBoarder/kard-workbench/commit/fb7cc8c19cfc0cac89f246893287bff3c0fa1a32))
+
 ## [2.2.0](https://github.com/StuartyBoarder/kard-workbench/compare/v2.1.1...v2.2.0) (2026-12-24)
 
 

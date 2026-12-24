@@ -71,4 +71,38 @@ class NotificationCenterTest {
             onNodeWithText("warn").assertIsDisplayed()
             onNodeWithText("err").assertDoesNotExist()
         }
+
+    @Test
+    fun `shows every message and dismisses them all`() =
+        runComposeUiTest {
+            // given
+            val intents = mutableListOf<KardReaderIntent>()
+            val messages =
+                listOf(
+                    UserMessage(MessageId.SELECT_FILE, MessageSeverity.WARNING, "warn"),
+                    UserMessage(MessageId.SEND_APDU, MessageSeverity.ERROR, "err"),
+                )
+
+            setContent {
+                MaterialTheme {
+                    NotificationCenter(
+                        messages = messages,
+                        selectedSeverity = null,
+                        send = { intents += it },
+                        autoHideMillis = 0,
+                        showAll = true,
+                    )
+                }
+            }
+
+            // then
+            onNodeWithText("warn").assertIsDisplayed()
+            onNodeWithText("err").assertIsDisplayed()
+
+            // when
+            onNodeWithText("Dismiss All").performClick()
+
+            // then
+            intents shouldBe listOf(KardReaderIntent.DismissAllMessages)
+        }
 }

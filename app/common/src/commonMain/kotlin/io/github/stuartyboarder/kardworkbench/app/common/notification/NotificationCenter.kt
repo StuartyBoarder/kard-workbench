@@ -1,7 +1,5 @@
 package io.github.stuartyboarder.kardworkbench.app.common.notification
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -12,10 +10,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -47,6 +46,7 @@ fun NotificationCenter(
     modifier: Modifier = Modifier,
     autoHideMillis: Long = DEFAULT_AUTO_HIDE_MILLIS,
     onNewNotification: () -> Unit = {},
+    showAll: Boolean = false,
 ) {
     if (messages.isEmpty()) return
 
@@ -74,61 +74,29 @@ fun NotificationCenter(
     }
 
     val visibleMessages: List<IndexedValue<UserMessage>> =
-        selectedSeverity?.let { severity ->
-            messages.withIndex().filter { it.value.severity == severity }.toList()
-        } ?: if (latestVisible && latestIndex >= 0) {
-            listOf(IndexedValue(latestIndex, messages[latestIndex]))
-        } else {
-            emptyList()
+        when {
+            showAll -> messages.withIndex().toList()
+            selectedSeverity != null -> messages.withIndex().filter { it.value.severity == selectedSeverity }
+            latestVisible -> listOf(IndexedValue(latestIndex, messages[latestIndex]))
+            else -> emptyList()
         }
 
     if (visibleMessages.isEmpty()) return
 
+    val scrollState = rememberScrollState()
+
     Column(
-        modifier = modifier.widthIn(max = 380.dp),
+        modifier = modifier.widthIn(max = 380.dp).verticalScroll(scrollState),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         horizontalAlignment = Alignment.End,
     ) {
+        if (showAll) {
+            FilledTonalButton(onClick = { send(KardReaderIntent.DismissAllMessages) }) {
+                Text("Dismiss All")
+            }
+        }
         visibleMessages.forEach { (index, message) ->
             NotificationCard(index = index, message = message, send = send)
-        }
-    }
-}
-
-@Composable
-fun NotificationSummaryRow(
-    messages: List<UserMessage>,
-    onSelectSeverity: (MessageSeverity) -> Unit,
-    onDismissAll: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        MessageSeverity.entries.forEach { severity ->
-            val count = messages.count { it.severity == severity }
-            if (count == 0) return@forEach
-            Surface(
-                modifier = Modifier.clickable { onSelectSeverity(severity) },
-                shape = RoundedCornerShape(999.dp),
-                border = BorderStroke(1.dp, severity.color.copy(alpha = 0.55f)),
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(severity.badge, color = severity.color)
-                    Spacer(Modifier.width(4.dp))
-                    Text(count.toString(), style = MaterialTheme.typography.bodySmall)
-                }
-            }
-            Spacer(Modifier.width(8.dp))
-        }
-        if (messages.isNotEmpty()) {
-            TextButton(
-                onClick = onDismissAll,
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-            ) {
-                Text("Dismiss All", style = MaterialTheme.typography.bodySmall)
-            }
         }
     }
 }

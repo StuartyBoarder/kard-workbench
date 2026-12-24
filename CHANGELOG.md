@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.2.0](https://github.com/StuartyBoarder/kard-workbench/compare/v2.1.1...v2.2.0) (2026-12-24)
+
+
+### Features
+
+* **android:** simplify android topbar icons ([#198](https://github.com/StuartyBoarder/kard-workbench/issues/198)) ([e27ac5a](https://github.com/StuartyBoarder/kard-workbench/commit/e27ac5ad82c03307fa974a157dc4788fc898e7a1))
+
 ## [2.1.1](https://github.com/StuartyBoarder/kard-workbench/compare/v2.1.0...v2.1.1) (2026-12-23)
 
 

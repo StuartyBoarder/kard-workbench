@@ -113,6 +113,9 @@ internal class SimulatedReaderManager : ReaderManager {
             SELECT_CMD2 -> {
                 success()
             }
+            READ_PARAM_EF -> {
+                success("C10403028182C2020040C30101C4014BC50101C702DF10")
+            }
             in cmd2SelectToSectorData -> {
                 selectedCmd2Path = command
                 success()
@@ -157,6 +160,8 @@ internal class SimulatedReaderManager : ReaderManager {
         private fun select(fid: String) = "00A4000002${fid}00"
 
         private const val SELECT_CMD2 = "00A404000BA0000002164954534F2D3100"
+
+        private const val READ_PARAM_EF = "00B08F0000"
 
         private fun selectPath(path: String) = "00A4080004DF10${path}00"
 

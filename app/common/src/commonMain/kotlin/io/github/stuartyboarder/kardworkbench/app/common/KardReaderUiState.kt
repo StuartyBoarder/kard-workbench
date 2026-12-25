@@ -7,16 +7,28 @@ import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 
-enum class ApduField { CLA, INS, P1, P2, DATA, LE }
+/** [maxLength] is the number of characters the field accepts, or null if unlimited. */
+enum class ApduField(
+    val maxLength: Int? = null,
+) {
+    CLA(2),
+    INS(2),
+    P1(2),
+    P2(2),
+    DATA,
+    LE(2),
+}
 
-enum class QuickFieldId {
-    SELECT_FID,
-    BINARY_P1P2,
-    BINARY_LE,
-    RECORD_NUM,
-    RECORD_SFI,
-    READ_FILE_FID,
-    READ_FILE_SFI,
+enum class QuickFieldId(
+    val maxLength: Int,
+) {
+    SELECT_FID(4),
+    BINARY_P1P2(4),
+    BINARY_LE(2),
+    RECORD_NUM(3),
+    RECORD_SFI(2),
+    READ_FILE_FID(4),
+    READ_FILE_SFI(2),
 }
 
 enum class ThemeMode {

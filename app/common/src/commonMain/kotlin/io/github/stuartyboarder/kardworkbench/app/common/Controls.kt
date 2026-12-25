@@ -16,7 +16,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.maxLengthReject
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -136,6 +138,7 @@ fun CodeField(
     maxLines: Int = 1,
     keypadMode: KeypadMode? = null,
     hexPadState: HexPadState? = null,
+    maxLength: Int? = null,
 ) {
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(8.dp)
@@ -203,6 +206,8 @@ fun CodeField(
                     },
             enabled = enabled,
             readOnly = usePad,
+            // The reducer also caps the value, but an unchanged value would not resync the text shown here.
+            inputTransformation = maxLength?.let { InputTransformation.maxLengthReject(it) },
             lineLimits =
                 if (singleLine) {
                     TextFieldLineLimits.SingleLine

@@ -31,6 +31,7 @@ private data class QuickField(
     val label: String,
     val value: String,
     val mode: KeypadMode,
+    val id: QuickFieldId,
     val onChange: (String) -> Unit,
 )
 
@@ -58,6 +59,7 @@ fun QuickApduCard(
                                     "FID",
                                     selectFileState.fid,
                                     KeypadMode.HEX,
+                                    QuickFieldId.SELECT_FID,
                                 ) { send(KardReaderIntent.SetQuickField(QuickFieldId.SELECT_FID, it)) },
                             ),
                         actionLabel = "Select",
@@ -76,11 +78,13 @@ fun QuickApduCard(
                                     "P1P2",
                                     readBinaryState.p1p2,
                                     KeypadMode.HEX,
+                                    QuickFieldId.BINARY_P1P2,
                                 ) { send(KardReaderIntent.SetQuickField(QuickFieldId.BINARY_P1P2, it)) },
                                 QuickField(
                                     "LE",
                                     readBinaryState.le,
                                     KeypadMode.HEX,
+                                    QuickFieldId.BINARY_LE,
                                 ) { send(KardReaderIntent.SetQuickField(QuickFieldId.BINARY_LE, it)) },
                             ),
                         actionLabel = "Read",
@@ -99,6 +103,7 @@ fun QuickApduCard(
                                     "RECORD",
                                     readRecordState.record,
                                     KeypadMode.DECIMAL,
+                                    QuickFieldId.RECORD_NUM,
                                 ) {
                                     send(
                                         KardReaderIntent.SetQuickField(
@@ -111,6 +116,7 @@ fun QuickApduCard(
                                     "SFI",
                                     readRecordState.sfi,
                                     KeypadMode.DECIMAL,
+                                    QuickFieldId.RECORD_SFI,
                                 ) {
                                     send(KardReaderIntent.SetQuickField(QuickFieldId.RECORD_SFI, it))
                                 },
@@ -131,11 +137,13 @@ fun QuickApduCard(
                                     "FID",
                                     readFileState.fileId,
                                     KeypadMode.HEX,
+                                    QuickFieldId.READ_FILE_FID,
                                 ) { send(KardReaderIntent.SetQuickField(QuickFieldId.READ_FILE_FID, it)) },
                                 QuickField(
                                     "SFI",
                                     readFileState.sfi,
                                     KeypadMode.DECIMAL,
+                                    QuickFieldId.READ_FILE_SFI,
                                 ) { send(KardReaderIntent.SetQuickField(QuickFieldId.READ_FILE_SFI, it)) },
                             ),
                         actionLabel = "READ",
@@ -190,7 +198,7 @@ private fun QuickTile(
             )
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                fields.forEach { (label, value, mode, onChange) ->
+                fields.forEach { (label, value, mode, id, onChange) ->
                     CodeField(
                         label = label,
                         value = value,
@@ -198,6 +206,7 @@ private fun QuickTile(
                         modifier = Modifier.weight(1f),
                         keypadMode = mode,
                         hexPadState = hexPadState,
+                        maxLength = id.maxLength,
                     )
                 }
             }

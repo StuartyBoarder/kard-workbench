@@ -164,27 +164,17 @@ internal class IpeDataProcessorAdapter : IpeDataProcessor {
     private fun assembleIpeEntry(
         chain: IpeSectorChain.Valid,
         blocks: List<ByteString>,
-    ): IpeData {
-        val combined =
-            runCatching { blocks.combineIpeSectors() }
-                .getOrElse { error ->
-                    val reason =
-                        if (error is IncompleteIpeChainException) {
-                            IpeFailureReason.IncompleteChain
-                        } else {
-                            IpeFailureReason.MalformedData
-                        }
-                    val detail = error.message ?: "unreadable IPE header"
-                    logger.warn { "ITSO IPE entry ${chain.entryIndex}: $detail" }
-                    return IpeData.Failure(chain.entryIndex, chain.entry, reason, detail)
-                }
-        return combined.parseIpeData(chain.entryIndex, chain.entry)
-    }
+    ): IpeData =
+        when (val combined = blocks.combineIpeSectors()) {
+            is CombinedIpeSectors.Complete -> {
+                combined.dataGroups.parseIpeData(chain.entryIndex, chain.entry)
+            }
+            is CombinedIpeSectors.Invalid -> {
+                logger.warn { "ITSO IPE entry ${chain.entryIndex}: ${combined.detail}" }
+                IpeData.Failure(chain.entryIndex, chain.entry, combined.reason, combined.detail)
+            }
+        }
 }
-
-private class IncompleteIpeChainException(
-    message: String,
-) : IllegalStateException(message)
 
 internal fun List<IpeSectorChain>.requiredSectorNumbers(): List<Int> =
     filterIsInstance<IpeSectorChain.Valid>()
@@ -193,25 +183,46 @@ internal fun List<IpeSectorChain>.requiredSectorNumbers(): List<Int> =
 
 internal const val IPE_TRAILER_BYTES = 16
 
-internal fun List<ByteString>.combineIpeSectors(): List<ByteString> =
-    buildList {
-        val iterator = this@combineIpeSectors.iterator()
-        while (iterator.hasNext()) {
-            var block = iterator.next()
-            val ipeLength = BitReader(block).readIpeHeader().byteLength + IPE_TRAILER_BYTES
+private const val IPE_HEADER_BYTES = 2
 
-            val buffer = ByteStringBuilder()
-            buffer.append(block)
-            while (buffer.size < ipeLength && iterator.hasNext()) {
-                block = iterator.next()
-                buffer.append(block)
-            }
+internal sealed interface CombinedIpeSectors {
+    data class Complete(
+        val dataGroups: List<ByteString>,
+    ) : CombinedIpeSectors
 
-            if (buffer.size >= ipeLength) {
-                add(buffer.toByteString().substring(0, ipeLength))
-            } else {
-                logger.warn { "Incomplete IPE data group: got ${buffer.size} of $ipeLength bytes" }
-                throw IncompleteIpeChainException("Incomplete IPE data group: got ${buffer.size} of $ipeLength bytes")
-            }
+    data class Invalid(
+        val reason: IpeFailureReason,
+        val detail: String,
+    ) : CombinedIpeSectors
+}
+
+internal fun List<ByteString>.combineIpeSectors(): CombinedIpeSectors {
+    val dataGroups = mutableListOf<ByteString>()
+    val iterator = iterator()
+    while (iterator.hasNext()) {
+        var block = iterator.next()
+        if (block.size < IPE_HEADER_BYTES) {
+            return CombinedIpeSectors.Invalid(
+                IpeFailureReason.MalformedData,
+                "IPE header needs $IPE_HEADER_BYTES bytes, got ${block.size}",
+            )
         }
+        val ipeLength = BitReader(block).readIpeHeader().byteLength + IPE_TRAILER_BYTES
+
+        val buffer = ByteStringBuilder()
+        buffer.append(block)
+        while (buffer.size < ipeLength && iterator.hasNext()) {
+            block = iterator.next()
+            buffer.append(block)
+        }
+
+        if (buffer.size < ipeLength) {
+            return CombinedIpeSectors.Invalid(
+                IpeFailureReason.IncompleteChain,
+                "Incomplete IPE data group: got ${buffer.size} of $ipeLength bytes",
+            )
+        }
+        dataGroups.add(buffer.toByteString().substring(0, ipeLength))
     }
+    return CombinedIpeSectors.Complete(dataGroups)
+}

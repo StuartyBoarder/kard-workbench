@@ -195,12 +195,12 @@ fun MainScreen(
                             Column(Modifier.fillMaxSize()) {
                                 when (page) {
                                     0 -> {
-                                        ReaderCard(state.readerState, true, viewModel::onIntent)
+                                        ReaderCard(state.readerState, !state.isBusy, viewModel::onIntent)
                                     }
                                     1 -> {
                                         ApduCard(
                                             apduState = state.apduState,
-                                            enabled = true,
+                                            enabled = !state.isBusy,
                                             send = viewModel::onIntent,
                                             hexPadState = hexPadState,
                                         )
@@ -218,7 +218,7 @@ fun MainScreen(
                                                 readBinaryState = state.readBinaryState,
                                                 readRecordState = state.readRecordState,
                                                 readFileState = state.readFileState,
-                                                enabled = true,
+                                                enabled = !state.isBusy,
                                                 send = viewModel::onIntent,
                                                 compact = true,
                                                 hexPadState = hexPadState,
@@ -232,7 +232,7 @@ fun MainScreen(
                                         }
                                     }
                                     3 -> {
-                                        ScriptCard(state.scriptState, true, viewModel::onIntent, {})
+                                        ScriptCard(state.scriptState, !state.isBusy, viewModel::onIntent, {})
                                         Spacer(Modifier.height(10.dp))
                                         LogCard(
                                             logMessages = state.logMessages,

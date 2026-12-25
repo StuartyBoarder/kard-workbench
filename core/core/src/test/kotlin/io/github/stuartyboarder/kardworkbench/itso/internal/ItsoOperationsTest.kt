@@ -23,6 +23,7 @@ import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.comparables.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeTypeOf
+import io.kotest.matchers.types.shouldNotBeTypeOf
 import kotlinx.io.bytestring.ByteString
 import kotlinx.io.bytestring.hexToByteString
 import org.junit.jupiter.api.Nested
@@ -208,6 +209,46 @@ class ItsoOperationsTest {
 
             // then
             result shouldBe ReadItsoShellResult.InvalidDirectory
+        }
+
+        @Test
+        fun `keeps the other ipes when one sector chain is incomplete`() {
+            // given
+            val operations = cmd7WithTwoIpes(firstSector = ipeBytes(64).toHex().take(64))
+
+            // when
+            val result = operations.readShellCmd7()
+
+            // then
+            assertOnlyFirstIpeFailed(result)
+        }
+
+        @Test
+        fun `keeps the other ipes when one sector is empty`() {
+            // given
+            val operations = cmd7WithTwoIpes(firstSector = "")
+
+            // when
+            val result = operations.readShellCmd7()
+
+            // then
+            assertOnlyFirstIpeFailed(result)
+        }
+
+        private fun cmd7WithTwoIpes(firstSector: String): ItsoOperations =
+            itsoOperations(
+                SELECT_CMD7 to success(),
+                readCmd7SectorCommand(0) to success(SHELL_ENVIRONMENT_TWO_ENTRIES),
+                readCmd7SectorCommand(5) to success(DIRECTORY_WITH_TWO_IPES),
+                readCmd7SectorCommand(1) to success(firstSector),
+                readCmd7SectorCommand(2) to success(ipeBytes(32).toHex()),
+            )
+
+        private fun assertOnlyFirstIpeFailed(result: ReadItsoShellResult) {
+            val success = result.shouldBeTypeOf<ReadItsoShellResult.Success>()
+            success.ipes.map { it.entryIndex } shouldContainExactly listOf(0, 1)
+            success.ipes[0].shouldBeTypeOf<IpeData.Failure>()
+            success.ipes[1].shouldNotBeTypeOf<IpeData.Failure>()
         }
     }
 
@@ -442,6 +483,17 @@ class ItsoOperationsTest {
             "0001" +
                 "048C459F3A" +
                 "002A53010203040011223344556677"
+
+        // 6 sectors, 2 directory entries, 2 byte sector chain table
+        private const val SHELL_ENVIRONMENT_TWO_ENTRIES = "1811633597000100000014020A031F3A2006020200001234"
+
+        // entry n starts at sector n and links to itself, so each chain is one sector long
+        private const val DIRECTORY_WITH_TWO_IPES =
+            "0001" +
+                "048C459F3A" +
+                "048C459F3A" +
+                "2800" +
+                "2A53010203040011223344556677"
 
         private fun itsoOperations(
             vararg responses: Pair<APDU, SendCommandResult>,

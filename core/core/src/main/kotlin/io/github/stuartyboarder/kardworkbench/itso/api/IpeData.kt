@@ -114,6 +114,8 @@ enum class IpeFailureReason {
     MissingTableEntry,
     OutOfRangeSector,
     Cycle,
+    IncompleteChain,
+    MalformedData,
 }
 
 enum class IpeParseFailureReason {

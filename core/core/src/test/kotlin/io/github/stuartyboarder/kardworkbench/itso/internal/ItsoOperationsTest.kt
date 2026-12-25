@@ -5,6 +5,7 @@ import io.github.stuartyboarder.kardworkbench.api.types.StatusWord
 import io.github.stuartyboarder.kardworkbench.internal.KardReaderLogFake
 import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryDataGroup
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeData
+import io.github.stuartyboarder.kardworkbench.itso.api.IpeFailureReason
 import io.github.stuartyboarder.kardworkbench.itso.api.Isrn
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoOperations
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
@@ -220,7 +221,7 @@ class ItsoOperationsTest {
             val result = operations.readShellCmd7()
 
             // then
-            assertOnlyFirstIpeFailed(result)
+            assertOnlyFirstIpeFailed(result, IpeFailureReason.IncompleteChain)
         }
 
         @Test
@@ -232,7 +233,7 @@ class ItsoOperationsTest {
             val result = operations.readShellCmd7()
 
             // then
-            assertOnlyFirstIpeFailed(result)
+            assertOnlyFirstIpeFailed(result, IpeFailureReason.MalformedData)
         }
 
         private fun cmd7WithTwoIpes(firstSector: String): ItsoOperations =
@@ -244,10 +245,13 @@ class ItsoOperationsTest {
                 readCmd7SectorCommand(2) to success(ipeBytes(32).toHex()),
             )
 
-        private fun assertOnlyFirstIpeFailed(result: ReadItsoShellResult) {
+        private fun assertOnlyFirstIpeFailed(
+            result: ReadItsoShellResult,
+            reason: IpeFailureReason,
+        ) {
             val success = result.shouldBeTypeOf<ReadItsoShellResult.Success>()
             success.ipes.map { it.entryIndex } shouldContainExactly listOf(0, 1)
-            success.ipes[0].shouldBeTypeOf<IpeData.Failure>()
+            success.ipes[0].shouldBeTypeOf<IpeData.Failure>().reason shouldBe reason
             success.ipes[1].shouldNotBeTypeOf<IpeData.Failure>()
         }
     }

@@ -155,14 +155,36 @@ internal class IpeDataProcessorAdapter : IpeDataProcessor {
                     chain.failure
                 }
                 is IpeSectorChain.Valid -> {
-                    chain.sectorNumbers
-                        .map(sectors::getValue)
-                        .combineIpeSectors()
-                        .parseIpeData(chain.entryIndex, chain.entry)
+                    assembleIpeEntry(chain, chain.sectorNumbers.map(sectors::getValue))
                 }
             }
         }
+
+    // A bad chain only fails its own entry, so the shell, directory and other IPEs are still returned.
+    private fun assembleIpeEntry(
+        chain: IpeSectorChain.Valid,
+        blocks: List<ByteString>,
+    ): IpeData {
+        val combined =
+            runCatching { blocks.combineIpeSectors() }
+                .getOrElse { error ->
+                    val reason =
+                        if (error is IncompleteIpeChainException) {
+                            IpeFailureReason.IncompleteChain
+                        } else {
+                            IpeFailureReason.MalformedData
+                        }
+                    val detail = error.message ?: "unreadable IPE header"
+                    logger.warn { "ITSO IPE entry ${chain.entryIndex}: $detail" }
+                    return IpeData.Failure(chain.entryIndex, chain.entry, reason, detail)
+                }
+        return combined.parseIpeData(chain.entryIndex, chain.entry)
+    }
 }
+
+private class IncompleteIpeChainException(
+    message: String,
+) : IllegalStateException(message)
 
 internal fun List<IpeSectorChain>.requiredSectorNumbers(): List<Int> =
     filterIsInstance<IpeSectorChain.Valid>()
@@ -189,7 +211,7 @@ internal fun List<ByteString>.combineIpeSectors(): List<ByteString> =
                 add(buffer.toByteString().substring(0, ipeLength))
             } else {
                 logger.warn { "Incomplete IPE data group: got ${buffer.size} of $ipeLength bytes" }
-                throw IllegalStateException("Incomplete IPE data group: got ${buffer.size} of $ipeLength bytes")
+                throw IncompleteIpeChainException("Incomplete IPE data group: got ${buffer.size} of $ipeLength bytes")
             }
         }
     }

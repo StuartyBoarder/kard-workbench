@@ -15,7 +15,6 @@ import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDate
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDateTime
 import io.github.stuartyboarder.kardworkbench.itso.api.ShellEnvironmentDataGroup
 import io.kotest.assertions.assertSoftly
-import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
@@ -290,7 +289,7 @@ class IpeDataProcessorTest {
             val result = sectors.combineIpeSectors()
 
             // then
-            result shouldContainExactly listOf(ipeBytes)
+            result.dataGroups() shouldContainExactly listOf(ipeBytes)
         }
 
         @Test
@@ -303,7 +302,7 @@ class IpeDataProcessorTest {
             val result = sectors.combineIpeSectors()
 
             // then
-            result shouldContainExactly listOf(ipeBytes)
+            result.dataGroups() shouldContainExactly listOf(ipeBytes)
         }
 
         @Test
@@ -316,8 +315,8 @@ class IpeDataProcessorTest {
             val result = sectors.combineIpeSectors()
 
             // then
-            result shouldContainExactly listOf(ipeBytes.substring(0, 32))
-            result[0][31] shouldBe 0x0A.toByte()
+            result.dataGroups() shouldContainExactly listOf(ipeBytes.substring(0, 32))
+            result.dataGroups()[0][31] shouldBe 0x0A.toByte()
         }
 
         @Test
@@ -331,9 +330,9 @@ class IpeDataProcessorTest {
             val result = sectors.combineIpeSectors()
 
             // then
-            result shouldContainExactly listOf(ipeBytes, vrdgBytes)
-            result[0][31] shouldBe 0x0A.toByte()
-            result[1][31] shouldBe 0x0B.toByte()
+            result.dataGroups() shouldContainExactly listOf(ipeBytes, vrdgBytes)
+            result.dataGroups()[0][31] shouldBe 0x0A.toByte()
+            result.dataGroups()[1][31] shouldBe 0x0B.toByte()
         }
 
         @Test
@@ -347,22 +346,25 @@ class IpeDataProcessorTest {
             val result = sectors.combineIpeSectors()
 
             // then
-            result shouldContainExactly listOf(ipeBytes, vrdgBytes)
-            result[0][31] shouldBe 0x0A.toByte()
-            result[1][31] shouldBe 0x0B.toByte()
+            result.dataGroups() shouldContainExactly listOf(ipeBytes, vrdgBytes)
+            result.dataGroups()[0][31] shouldBe 0x0A.toByte()
+            result.dataGroups()[1][31] shouldBe 0x0B.toByte()
         }
 
         @Test
-        fun `drops an incomplete trailing group`() {
+        fun `reports an incomplete trailing group`() {
             // given
             val complete = ipeBytes(32, endSentinel = 0x0A)
             val truncated = ipeBytes(32, endSentinel = 0x0B).substring(0, 16)
 
-            // expect
-            shouldThrow<IllegalStateException> {
-                listOf(complete, truncated).combineIpeSectors()
-            }
+            // when
+            val result = listOf(complete, truncated).combineIpeSectors()
+
+            // then
+            result.shouldBeTypeOf<CombinedIpeSectors.Invalid>().reason shouldBe IpeFailureReason.IncompleteChain
         }
+
+        private fun CombinedIpeSectors.dataGroups() = shouldBeTypeOf<CombinedIpeSectors.Complete>().dataGroups
     }
 
     private fun shellEnvironment(

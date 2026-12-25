@@ -18,6 +18,30 @@ class KardReaderReducerTest {
         dismissed.isAboutVisible shouldBe false
     }
 
+    @Test
+    fun `switching reader mode clears the card details`() {
+        // given
+        val initial = KardReaderUiState(itsoShellResult = successfulItsoRead())
+
+        // when
+        val switched = initial.reduce(KardReaderIntent.SetSimulator(true), emptyList())
+
+        // then
+        switched.itsoShellResult shouldBe null
+    }
+
+    @Test
+    fun `reselecting the current reader mode keeps the card details`() {
+        // given
+        val initial = KardReaderUiState(itsoShellResult = successfulItsoRead())
+
+        // when
+        val unchanged = initial.reduce(KardReaderIntent.SetSimulator(false), emptyList())
+
+        // then
+        unchanged shouldBe initial
+    }
+
     private fun reduce(update: KardReaderIntent.Update) = KardReaderUiState().reduce(update, emptyList())
 
     @Test

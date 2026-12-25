@@ -41,6 +41,7 @@ fun ApduCard(
                 Modifier.weight(1f),
                 keypadMode = KeypadMode.HEX,
                 hexPadState = hexPadState,
+                maxLength = ApduField.CLA.maxLength,
             )
             CodeField(
                 "INS",
@@ -49,6 +50,7 @@ fun ApduCard(
                 Modifier.weight(1f),
                 keypadMode = KeypadMode.HEX,
                 hexPadState = hexPadState,
+                maxLength = ApduField.INS.maxLength,
             )
             CodeField(
                 "P1",
@@ -57,6 +59,7 @@ fun ApduCard(
                 Modifier.weight(1f),
                 keypadMode = KeypadMode.HEX,
                 hexPadState = hexPadState,
+                maxLength = ApduField.P1.maxLength,
             )
             CodeField(
                 "P2",
@@ -65,6 +68,7 @@ fun ApduCard(
                 Modifier.weight(1f),
                 keypadMode = KeypadMode.HEX,
                 hexPadState = hexPadState,
+                maxLength = ApduField.P2.maxLength,
             )
             CodeField(
                 "LE",
@@ -73,6 +77,7 @@ fun ApduCard(
                 Modifier.weight(1f),
                 keypadMode = KeypadMode.HEX,
                 hexPadState = hexPadState,
+                maxLength = ApduField.LE.maxLength,
             )
         }
         Spacer(Modifier.height(8.dp))

@@ -18,10 +18,11 @@ internal fun KardReaderUiState.reduce(
             copy(readerState = readerState.copy(selectedName = update.name))
         }
         is KardReaderIntent.SetApduField -> {
-            copy(apduState = apduState.withField(update.field, update.value))
+            val value = update.field.maxLength?.let { update.value.take(it) } ?: update.value
+            copy(apduState = apduState.withField(update.field, value))
         }
         is KardReaderIntent.SetQuickField -> {
-            reduceQuickField(update.field, update.value)
+            reduceQuickField(update.field, update.value.take(update.field.maxLength))
         }
         is KardReaderIntent.ApplyStoredApdu -> {
             val stored = storedApduList.firstOrNull { it.name == update.name }

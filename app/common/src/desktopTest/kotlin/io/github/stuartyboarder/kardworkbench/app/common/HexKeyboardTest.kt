@@ -7,8 +7,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
@@ -238,5 +241,26 @@ class HexKeyboardTest {
 
             // then
             value shouldBe "9"
+        }
+
+    @Test
+    fun `typing past the maximum length is rejected`() =
+        runComposeUiTest {
+            // given
+            var value by mutableStateOf("80")
+
+            setContent {
+                MaterialTheme {
+                    CodeField("CLA", value, { value = it }, maxLength = 2)
+                }
+            }
+
+            // when
+            onNode(hasSetTextAction()).performTextInput("A")
+            waitForIdle()
+
+            // then
+            onNode(hasSetTextAction()).assertTextEquals("80")
+            value shouldBe "80"
         }
 }

@@ -1,5 +1,6 @@
 package io.github.stuartyboarder.kardworkbench.reader.internal
 
+import io.github.oshai.kotlinlogging.KotlinLogging
 import io.github.stuartyboarder.kardworkbench.api.CardLog
 import io.github.stuartyboarder.kardworkbench.api.LogItem
 import io.github.stuartyboarder.kardworkbench.api.types.CardConnectionResult
@@ -35,8 +36,15 @@ internal class LoggingReaderManager(
     }
 
     override fun sendCommand(apdu: APDU): SendCommandResult {
+        logger.debug { "APDU:   ${apdu.toHexString()}" }
         log.logIfNoBlank(LogItem.APDU) { line("APDU:   ${apdu.toHexString()}") }
         return delegate.sendCommand(apdu).also { response ->
+            if (response is SendCommandResult.Success) {
+                logger.debug { "SW1SW2: ${response.hexSw}" }
+                logger.debug { "Data:   ${response.data.toHex()}" }
+            } else if (response is SendCommandResult.Failure) {
+                logger.debug { "SW1SW2: ${response.hexSw}" }
+            }
             log.logIf(LogItem.APDU) {
                 if (response is SendCommandResult.Success) {
                     line("SW1SW2: ${response.hexSw}")
@@ -57,5 +65,9 @@ internal class LoggingReaderManager(
                 }
             }
         }
+    }
+
+    companion object {
+        val logger = KotlinLogging.logger { }
     }
 }

@@ -13,6 +13,7 @@ import io.github.stuartyboarder.kardworkbench.reader.api.SendCommandResult
 import kotlinx.io.bytestring.ByteString
 import kotlinx.io.bytestring.append
 import kotlinx.io.bytestring.buildByteString
+import kotlinx.io.bytestring.isNotEmpty
 
 internal class ItsoOperationsAdapter(
     private val log: CardLog = CardLog(),
@@ -27,20 +28,38 @@ internal class ItsoOperationsAdapter(
 
     private fun readShell(
         select: APDU,
-        readSector: (Int) -> ReadSectorResult,
+        readSector: (Int, List<Tlv>?) -> ReadSectorResult,
         directoryCopies: DirectoryCopies,
         maxSectors: Int,
     ): ReadItsoShellResult {
-        val selectResponse = readerManager.sendCommand(select)
-        if (selectResponse is SendCommandResult.Failure) {
-            logger.warn { "No ITSO application found, SELECT command failed: ${selectResponse.status}" }
-            return ReadItsoShellResult.NoItsoApplication
-        } else if (selectResponse is SendCommandResult.NotConnected) {
-            return ReadItsoShellResult.NotConnected
-        }
+        val fci: List<Tlv>? =
+            when (val selectResponse = readerManager.sendCommand(select)) {
+                is SendCommandResult.Failure -> {
+                    logger.warn { "No ITSO application found, SELECT command failed: ${selectResponse.status}" }
+                    return ReadItsoShellResult.NoItsoApplication
+                }
+                is SendCommandResult.NotConnected -> {
+                    return ReadItsoShellResult.NotConnected
+                }
+                is SendCommandResult.Success if selectResponse.data.isNotEmpty() -> {
+                    selectResponse.data.parseTlv()
+                }
+                else -> {
+                    null
+                }
+            }
+
+        val paramEf: List<Tlv>? =
+            fci?.findTag("E0")?.children ?: when (val result = readerManager.sendCommand(READ_PARAM_EF)) {
+                is SendCommandResult.Success -> {
+                    result.data.parseTlv()
+                } else -> {
+                    null
+                }
+            }
 
         val shellSector =
-            when (val result = readSector(0)) {
+            fci?.findTag("C0")?.value ?: when (val result = readSector(0, paramEf)) {
                 is ReadSectorResult.Sector -> result.content
                 is ReadSectorResult.Error -> return ReadItsoShellResult.ReadSectorFailed(0, result.statusWord)
                 is ReadSectorResult.NotConnected -> return ReadItsoShellResult.NotConnected
@@ -68,7 +87,7 @@ internal class ItsoOperationsAdapter(
         var directory: DirectoryDataGroup? = null
         for (sectorNumber in directorySectors) {
             val sectorContent =
-                when (val sector = readSector(sectorNumber)) {
+                when (val sector = readSector(sectorNumber, paramEf)) {
                     is ReadSectorResult.Sector -> sector.content
                     is ReadSectorResult.Error -> return ReadItsoShellResult.ReadSectorFailed(
                         sectorNumber,
@@ -91,7 +110,7 @@ internal class ItsoOperationsAdapter(
         val sectors = mutableMapOf<Int, ByteString>()
         for (sectorNumber in chains.requiredSectorNumbers()) {
             val sectorContent =
-                when (val sector = readSector(sectorNumber)) {
+                when (val sector = readSector(sectorNumber, paramEf)) {
                     is ReadSectorResult.Sector -> sector.content
                     is ReadSectorResult.Error -> return ReadItsoShellResult.ReadSectorFailed(
                         sectorNumber,
@@ -138,13 +157,30 @@ internal class ItsoOperationsAdapter(
         }
 
     // TODO support other selection approached based on Param EF
-    private fun readCmd2Sector(sector: Int): ReadSectorResult {
+    private fun readCmd2Sector(
+        sector: Int,
+        paramEf: List<Tlv>?,
+    ): ReadSectorResult {
         require(sector in 0..0xFF) { "Sector must fit in one byte, got $sector" }
 
-        val path = ByteString(0xDF.toByte(), 0x10, 0x01, sector.toByte())
-        val selectPath = APDU.fromComponents(0x00, 0xA4, 0x08, 0x00, path, 0x00)
-        val selectResponse = readerManager.sendCommand(selectPath)
-        if (selectResponse is SendCommandResult.Failure) return ReadSectorResult.Error(selectResponse.status)
+        val c6Tag = paramEf?.findTag("C6")
+        val c7Tag = paramEf?.findTag("C7")
+
+        if (c6Tag != null) {
+            // TODO support select sector by FID
+            return ReadSectorResult.Error(StatusWord.FileNotFound)
+        } else if (c7Tag != null) {
+            val path =
+                buildByteString {
+                    append(c7Tag.value)
+                    append(0x01)
+                    append(sector.toByte())
+                }
+
+            val selectPath = APDU.fromComponents(0x00, 0xA4, 0x08, 0x00, path, 0x00)
+            val selectResponse = readerManager.sendCommand(selectPath)
+            if (selectResponse is SendCommandResult.Failure) return ReadSectorResult.Error(selectResponse.status)
+        }
 
         return when (val readResponse = readerManager.sendCommand(READ_BINARY)) {
             is SendCommandResult.Success -> {
@@ -159,7 +195,10 @@ internal class ItsoOperationsAdapter(
         }
     }
 
-    private fun readCmd7Sector(sector: Int): ReadSectorResult {
+    private fun readCmd7Sector(
+        sector: Int,
+        paramEf: List<Tlv>?,
+    ): ReadSectorResult {
         require(sector in 0..0x0F) { "Sector must be 0-15, got $sector" }
 
         val commandData =
@@ -202,6 +241,7 @@ internal class ItsoOperationsAdapter(
         private val ITSO_AID =
             ByteString(0xA0.toByte(), 0x00, 0x00, 0x02, 0x16, 0x49, 0x54, 0x53, 0x4F, 0x2D, 0x31)
         private val SELECT_ITSO_SHELL_CMD2 = APDU.fromComponents(0x00, 0xA4, 0x04, 0x00, ITSO_AID, 0x00)
+        private val READ_PARAM_EF = APDU.fromComponents(0x00, 0xB0, 0x8F, 0x00, le = 0x00)
         private val READ_BINARY = APDU.fromComponents(0x00, 0xB0, 0x81, 0x00, le = 0x00)
         private val ADDITIONAL_FRAME = APDU.fromComponents(0x90, 0xAF, 0x00, 0x00, le = 0x00)
         private val SELECT_ITSO_SHELL_CMD7 =

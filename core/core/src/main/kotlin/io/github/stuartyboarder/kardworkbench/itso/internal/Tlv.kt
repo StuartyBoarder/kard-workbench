@@ -28,3 +28,15 @@ internal fun ByteString.parseTlv(): List<Tlv> {
     }
     return result
 }
+
+/**
+ * Finds the first TLV matching [targetTag] (case-insensitive) using depth-first search.
+ */
+internal fun List<Tlv>.findTag(targetTag: String): Tlv? = firstNotNullOfOrNull { it.findTag(targetTag) }
+
+internal fun Tlv.findTag(targetTag: String): Tlv? =
+    if (tag.equals(targetTag, ignoreCase = true)) {
+        this
+    } else {
+        children.findTag(targetTag)
+    }

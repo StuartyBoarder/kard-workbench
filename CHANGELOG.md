@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.3.0](https://github.com/StuartyBoarder/kard-workbench/compare/v2.2.1...v2.3.0) (2026-12-25)
+
+
+### Features
+
+* **itso:** implement param EF reading ([#202](https://github.com/StuartyBoarder/kard-workbench/issues/202)) ([7a9fa78](https://github.com/StuartyBoarder/kard-workbench/commit/7a9fa7827ca0469ef8c1321a23ab57152a8dbc8e))
+
+
+### Bug Fixes
+
+* keep card reads and details with the reader mode they started in ([#204](https://github.com/StuartyBoarder/kard-workbench/issues/204)) ([51f3f36](https://github.com/StuartyBoarder/kard-workbench/commit/51f3f36c67a7d8f4bb541e3bbfce3a6b12b25dd0))
+* keep other IPEs when one sector chain is incomplete or malformed ([#206](https://github.com/StuartyBoarder/kard-workbench/issues/206)) ([7545b53](https://github.com/StuartyBoarder/kard-workbench/commit/7545b53378e2786b6833d61a7feb726f89c47aeb))
+* **ui:** cap hex and decimal field lengths ([#205](https://github.com/StuartyBoarder/kard-workbench/issues/205)) ([aee902f](https://github.com/StuartyBoarder/kard-workbench/commit/aee902fc30f62f88b7941b8c575bc91601fc4f35))
+
 ## [2.2.1](https://github.com/StuartyBoarder/kard-workbench/compare/v2.2.0...v2.2.1) (2026-12-24)
 
 

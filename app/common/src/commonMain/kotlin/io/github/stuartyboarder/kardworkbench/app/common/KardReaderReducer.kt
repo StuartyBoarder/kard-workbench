@@ -12,7 +12,16 @@ internal fun KardReaderUiState.reduce(
 ): KardReaderUiState =
     when (update) {
         is KardReaderIntent.SetSimulator -> {
-            copy(readerState = readerState.copy(isSimulator = update.enabled))
+            if (update.enabled == readerState.isSimulator) {
+                this
+            } else {
+                // Card details belong to the reader they came from.
+                copy(
+                    readerState = readerState.copy(isSimulator = update.enabled),
+                    itsoShellResult = null,
+                    emvCardResult = null,
+                )
+            }
         }
         is KardReaderIntent.SelectReader -> {
             copy(readerState = readerState.copy(selectedName = update.name))

@@ -7,10 +7,9 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 
 fun main() {
-    System.setProperty(
-        "sun.security.smartcardio.library",
-        "/System/Library/Frameworks/PCSC.framework/Versions/Current/PCSC",
-    )
+    pcscLibraryPath(System.getProperty("os.name"))?.let {
+        System.setProperty("sun.security.smartcardio.library", it)
+    }
     System.setProperty("apple.awt.application.appearance", "NSAppearanceNameDarkAqua")
 
     application {

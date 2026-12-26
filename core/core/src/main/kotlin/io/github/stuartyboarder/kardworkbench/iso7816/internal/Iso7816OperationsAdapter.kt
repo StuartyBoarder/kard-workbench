@@ -104,7 +104,7 @@ internal class Iso7816OperationsAdapter(
                                 response.status == StatusWord.EndOfFile -> {
                                     append(response.data)
                                 }
-                                response.status == StatusWord.OffsetOutsideFile && offset > 0 -> {
+                                response.status == StatusWord.WrongParametersP1P2 && offset > 0 -> {
                                     // Reading exactly to the end leaves the next offset outside the file.
                                 }
                                 else -> {

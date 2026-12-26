@@ -18,7 +18,7 @@ sealed class StatusWord(
 
     data object RecordNotFound : StatusWord(0x6A83)
 
-    data object OffsetOutsideFile : StatusWord(0x6B00)
+    data object WrongParametersP1P2 : StatusWord(0x6B00)
 
     data class Unknown(
         override val sw: Int,
@@ -49,7 +49,7 @@ sealed class StatusWord(
                     RecordNotFound
                 }
                 0x6B00 -> {
-                    OffsetOutsideFile
+                    WrongParametersP1P2
                 }
                 else -> {
                     Unknown(value)

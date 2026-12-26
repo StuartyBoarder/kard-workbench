@@ -70,11 +70,13 @@ internal class ReaderManagerFake(
                 dataHex.hexToByteString(),
             )
 
-        fun error(status: StatusWord = StatusWord.FileNotFound) =
-            SendCommandResult.Failure(
-                status.sw.toPaddedHex(4),
-                status,
-                ByteString(),
-            )
+        fun error(
+            status: StatusWord = StatusWord.FileNotFound,
+            dataHex: String = "",
+        ) = SendCommandResult.Failure(
+            status.sw.toPaddedHex(4),
+            status,
+            dataHex.hexToByteString(),
+        )
     }
 }

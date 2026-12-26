@@ -39,6 +39,7 @@ internal class SimulatedReaderManager : ReaderManager {
             // Read Binary
             readBinary("0000") to success("01".repeat(20)),
             readBinary("0014") to success("02".repeat(20)),
+            readBinary("0028") to error(StatusWord.fromInt(0x6B00)),
             // Read Record
             readRecord(1) to success("01".repeat(5)),
             readRecord(2) to success("02".repeat(5)),

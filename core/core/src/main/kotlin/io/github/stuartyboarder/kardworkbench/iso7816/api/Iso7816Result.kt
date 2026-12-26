@@ -31,6 +31,7 @@ sealed interface ReadBinaryResult {
     data class Success(
         val data: String,
         val truncated: Boolean = false,
+        val stoppedBy: StatusWord? = null,
     ) : ReadBinaryResult
 
     data object FileNotFound : ReadBinaryResult

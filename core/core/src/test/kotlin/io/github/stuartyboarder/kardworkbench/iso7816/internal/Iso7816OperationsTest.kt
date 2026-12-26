@@ -18,6 +18,8 @@ import io.kotest.matchers.types.shouldBeTypeOf
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 
 class Iso7816OperationsTest {
     @Test
@@ -251,6 +253,95 @@ class Iso7816OperationsTest {
         }
 
         @Test
+        fun `keeps the data sent with an end of file warning`() {
+            // given
+            val readerManager =
+                readerManagerReadingBinaryFile("2F01", listOf("AABB"), StatusWord.fromInt(0x6282), "CCDD")
+            val operations = Iso7816OperationsAdapter(KardReaderLogFake(), readerManager)
+
+            // when
+            val result = operations.readBinaryFile("2F01")
+
+            // then
+            result shouldBe ReadBinaryResult.Success("AABBCCDD")
+        }
+
+        @Test
+        fun `ends cleanly on an offset outside the file after reading data`() {
+            // given
+            val readerManager =
+                readerManagerReadingBinaryFile("2F01", listOf("AABB"), StatusWord.fromInt(0x6B00))
+            val operations = Iso7816OperationsAdapter(KardReaderLogFake(), readerManager)
+
+            // when
+            val result = operations.readBinaryFile("2F01")
+
+            // then
+            result shouldBe ReadBinaryResult.Success("AABB")
+        }
+
+        @ParameterizedTest
+        @CsvSource(
+            "6B00, 0",
+            "6A82, 1",
+            "6982, 1",
+        )
+        fun `reports the status word that stopped a read`(
+            sw: String,
+            chunkCount: Int,
+        ) {
+            // given
+            val status = StatusWord.fromInt(sw.toInt(16))
+            val readerManager = readerManagerReadingBinaryFile("2F01", List(chunkCount) { "AABB" }, status)
+            val operations = Iso7816OperationsAdapter(KardReaderLogFake(), readerManager)
+
+            // when
+            val result = operations.readBinaryFile("2F01")
+
+            // then
+            result shouldBe
+                ReadBinaryResult.Success("AABB".repeat(chunkCount), truncated = true, stoppedBy = status)
+        }
+
+        @Test
+        fun `stops before an offset that would be read as a short file id`() {
+            // given
+            val readerManager = readerManagerReadingBinaryFile("2F01", List(128) { "00".repeat(256) })
+            val operations = Iso7816OperationsAdapter(KardReaderLogFake(), readerManager)
+
+            // when
+            val result = operations.readBinaryFile("2F01")
+
+            // then
+            assertSoftly {
+                result.shouldBeTypeOf<ReadBinaryResult.Success>()
+                result.truncated shouldBe true
+                // one SELECT and 128 reads
+                readerManager.sentCommands.size shouldBe 129
+            }
+        }
+
+        @Test
+        fun `does not read after a failed select`() {
+            // given
+            val status = StatusWord.fromInt(0x6985)
+            val readerManager =
+                ReaderManagerFake(
+                    commands = mapOf(ReaderManagerFake.select("2F01") to ReaderManagerFake.error(status)),
+                )
+            val operations = Iso7816OperationsAdapter(KardReaderLogFake(), readerManager)
+
+            // when
+            val result = operations.readBinaryFile("2F01")
+
+            // then
+            assertSoftly {
+                result shouldBe ReadBinaryResult.Failure(status)
+                readerManager.sentCommands.size shouldBe 1
+            }
+        }
+
+        @Test
         fun `logs the file data`() {
             // given
             val readerManager = readerManagerReadingBinaryFile("2F01", listOf("AABB", "CCDD"))
@@ -313,7 +404,8 @@ class Iso7816OperationsTest {
         private fun readerManagerReadingBinaryFile(
             fid: String,
             chunks: List<String>,
-            lastChunkStatus: StatusWord = StatusWord.FileNotFound,
+            lastChunkStatus: StatusWord = StatusWord.fromInt(0x6B00),
+            lastChunkData: String = "",
         ) = ReaderManagerFake(
             commands =
                 buildMap {
@@ -328,7 +420,7 @@ class Iso7816OperationsTest {
                     }
                     put(
                         commandHex(APDU.buildReadBinaryCommand(offset, 0)),
-                        ReaderManagerFake.error(lastChunkStatus),
+                        ReaderManagerFake.error(lastChunkStatus, lastChunkData),
                     )
                 },
         )

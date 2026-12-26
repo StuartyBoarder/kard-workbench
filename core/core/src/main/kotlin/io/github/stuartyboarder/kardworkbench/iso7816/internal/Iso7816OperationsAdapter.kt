@@ -83,10 +83,16 @@ internal class Iso7816OperationsAdapter(
         }
 
         var truncated = false
+        var stoppedBy: StatusWord? = null
         val data =
             buildByteString {
                 var offset = 0
                 while (true) {
+                    // Above this, P1's top bit is set and cards read it as a short file ID.
+                    if (offset > MAX_BINARY_OFFSET) {
+                        truncated = true
+                        break
+                    }
                     when (val response = readerManager.sendCommand(buildReadBinaryCommand(offset, 0))) {
                         is SendCommandResult.Success -> {
                             if (response.data.size == 0) break
@@ -94,7 +100,18 @@ internal class Iso7816OperationsAdapter(
                             offset += response.data.size
                         }
                         is SendCommandResult.Failure -> {
-                            truncated = response.status != StatusWord.FileNotFound
+                            when {
+                                response.status == StatusWord.EndOfFile -> {
+                                    append(response.data)
+                                }
+                                response.status == StatusWord.WrongParametersP1P2 && offset > 0 -> {
+                                    // Reading exactly to the end leaves the next offset outside the file.
+                                }
+                                else -> {
+                                    truncated = true
+                                    stoppedBy = response.status
+                                }
+                            }
                             break
                         }
                         SendCommandResult.NotConnected -> {
@@ -109,7 +126,7 @@ internal class Iso7816OperationsAdapter(
             line(data.toHex())
         }
 
-        return ReadBinaryResult.Success(data.toHex(), truncated)
+        return ReadBinaryResult.Success(data.toHex(), truncated, stoppedBy)
     }
 
     override fun readRecord(
@@ -183,5 +200,6 @@ internal class Iso7816OperationsAdapter(
 
     private companion object {
         const val MAX_RECORDS = 255
+        const val MAX_BINARY_OFFSET = 0x7FFF
     }
 }

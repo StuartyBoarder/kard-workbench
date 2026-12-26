@@ -101,10 +101,10 @@ internal class Iso7816OperationsAdapter(
                         }
                         is SendCommandResult.Failure -> {
                             when {
-                                response.status.sw == SW_END_OF_FILE -> {
+                                response.status == StatusWord.EndOfFile -> {
                                     append(response.data)
                                 }
-                                response.status.sw == SW_OFFSET_OUTSIDE_FILE && offset > 0 -> {
+                                response.status == StatusWord.OffsetOutsideFile && offset > 0 -> {
                                     // Reading exactly to the end leaves the next offset outside the file.
                                 }
                                 else -> {
@@ -201,7 +201,5 @@ internal class Iso7816OperationsAdapter(
     private companion object {
         const val MAX_RECORDS = 255
         const val MAX_BINARY_OFFSET = 0x7FFF
-        const val SW_END_OF_FILE = 0x6282
-        const val SW_OFFSET_OUTSIDE_FILE = 0x6B00
     }
 }

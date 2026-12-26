@@ -10,11 +10,15 @@ sealed class StatusWord(
 
     data object DesfireAdditionalFrame : StatusWord(0x91AF, isSuccess = true)
 
+    data object EndOfFile : StatusWord(0x6282)
+
     data object SecurityStatusNotSatisfied : StatusWord(0x6982)
 
     data object FileNotFound : StatusWord(0x6A82)
 
     data object RecordNotFound : StatusWord(0x6A83)
+
+    data object OffsetOutsideFile : StatusWord(0x6B00)
 
     data class Unknown(
         override val sw: Int,
@@ -32,6 +36,9 @@ sealed class StatusWord(
                 0x91AF -> {
                     DesfireAdditionalFrame
                 }
+                0x6282 -> {
+                    EndOfFile
+                }
                 0x6982 -> {
                     SecurityStatusNotSatisfied
                 }
@@ -40,6 +47,9 @@ sealed class StatusWord(
                 }
                 0x6A83 -> {
                     RecordNotFound
+                }
+                0x6B00 -> {
+                    OffsetOutsideFile
                 }
                 else -> {
                     Unknown(value)

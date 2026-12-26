@@ -2,7 +2,6 @@ package io.github.stuartyboarder.kardworkbench.pcsc.internal
 
 import io.github.stuartyboarder.kardworkbench.api.types.CardConnectionResult
 import io.github.stuartyboarder.kardworkbench.api.types.ReaderListResult
-import io.github.stuartyboarder.kardworkbench.api.types.ReaderUnavailableReason
 import io.github.stuartyboarder.kardworkbench.api.types.ReaderWithCardResult
 import io.github.stuartyboarder.kardworkbench.api.types.StatusWord
 import io.github.stuartyboarder.kardworkbench.reader.api.APDU
@@ -79,14 +78,14 @@ class SmartCardIOReaderManagerTest {
     fun `reports readers unavailable when PC SC cannot list terminals`() {
         every { terminals.list(CardTerminals.State.ALL) } throws CardException("PC/SC unavailable")
 
-        readerManager.getReaderList() shouldBe ReaderListResult.Unavailable(ReaderUnavailableReason.SMART_CARD_SERVICE_UNREACHABLE)
+        readerManager.getReaderList() shouldBe ReaderListResult.Unavailable
     }
 
     @Test
     fun `reports the card reader unavailable when PC SC cannot list terminals`() {
         every { terminals.list(CardTerminals.State.CARD_PRESENT) } throws CardException("PC/SC unavailable")
 
-        readerManager.getReaderWithCard() shouldBe ReaderWithCardResult.Unavailable(ReaderUnavailableReason.SMART_CARD_SERVICE_UNREACHABLE)
+        readerManager.getReaderWithCard() shouldBe ReaderWithCardResult.Unavailable
     }
 
     @Test

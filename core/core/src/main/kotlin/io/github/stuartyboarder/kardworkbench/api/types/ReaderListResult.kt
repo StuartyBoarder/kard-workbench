@@ -5,7 +5,9 @@ sealed interface ReaderListResult {
         val readers: List<String>,
     ) : ReaderListResult
 
-    data class Unavailable(
-        val reason: ReaderUnavailableReason,
-    ) : ReaderListResult
+    data object Unavailable : ReaderListResult
+
+    data object NfcDisabled : ReaderListResult
+
+    data object NfcNotSupported : ReaderListResult
 }

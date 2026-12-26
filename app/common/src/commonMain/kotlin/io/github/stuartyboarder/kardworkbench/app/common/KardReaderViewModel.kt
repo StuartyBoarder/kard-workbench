@@ -370,10 +370,7 @@ class KardReaderViewModel(
                     ),
             )
         }
-        val reason =
-            (listResult as? ReaderListResult.Unavailable)?.reason
-                ?: (cardResult as? ReaderWithCardResult.Unavailable)?.reason
-        return ActionOutcome(message = reason?.messageContent())
+        return ActionOutcome(message = listResult.messageContent())
     }
 
     override fun log(message: String) {

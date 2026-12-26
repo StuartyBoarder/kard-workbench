@@ -9,7 +9,6 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 import io.github.stuartyboarder.kardworkbench.android.api.AndroidReaderManager
 import io.github.stuartyboarder.kardworkbench.api.types.CardConnectionResult
 import io.github.stuartyboarder.kardworkbench.api.types.ReaderListResult
-import io.github.stuartyboarder.kardworkbench.api.types.ReaderUnavailableReason
 import io.github.stuartyboarder.kardworkbench.api.types.ReaderWithCardResult
 import io.github.stuartyboarder.kardworkbench.reader.api.APDU
 import io.github.stuartyboarder.kardworkbench.reader.api.SendCommandResult
@@ -45,20 +44,21 @@ internal class NfcReaderManager :
         this.callback = callback
     }
 
-    override fun getReaderList(): ReaderListResult =
-        unavailableReason()
-            ?.let(ReaderListResult::Unavailable)
-            ?: ReaderListResult.Success(listOf(READER_NAME))
+    override fun getReaderList(): ReaderListResult {
+        val adapter = nfcAdapter ?: return ReaderListResult.NfcNotSupported
+        return if (adapter.isEnabled) {
+            ReaderListResult.Success(listOf(READER_NAME))
+        } else {
+            ReaderListResult.NfcDisabled
+        }
+    }
 
     override fun getReaderWithCard(): ReaderWithCardResult =
-        unavailableReason()
-            ?.let(ReaderWithCardResult::Unavailable)
-            ?: ReaderWithCardResult.Found(READER_NAME)
-
-    private fun unavailableReason(): ReaderUnavailableReason? {
-        val adapter = nfcAdapter ?: return ReaderUnavailableReason.NFC_NOT_SUPPORTED
-        return if (adapter.isEnabled) null else ReaderUnavailableReason.NFC_DISABLED
-    }
+        if (nfcAdapter?.isEnabled == true) {
+            ReaderWithCardResult.Found(READER_NAME)
+        } else {
+            ReaderWithCardResult.Unavailable
+        }
 
     override fun connect(reader: String): CardConnectionResult = connectToTag()
 

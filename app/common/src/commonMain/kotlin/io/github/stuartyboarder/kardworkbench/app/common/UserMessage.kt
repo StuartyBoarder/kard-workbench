@@ -1,7 +1,7 @@
 package io.github.stuartyboarder.kardworkbench.app.common
 
 import io.github.stuartyboarder.kardworkbench.api.types.CardConnectionResult
-import io.github.stuartyboarder.kardworkbench.api.types.ReaderUnavailableReason
+import io.github.stuartyboarder.kardworkbench.api.types.ReaderListResult
 import io.github.stuartyboarder.kardworkbench.api.types.StatusWord
 import io.github.stuartyboarder.kardworkbench.app.common.storedapdu.ReadStoredApduListResult
 import io.github.stuartyboarder.kardworkbench.emv.api.ReadEmvCardResult
@@ -222,23 +222,26 @@ internal object UserMessages {
             }
         }
 
-    fun ReaderUnavailableReason.messageContent() =
-        MessageContent(
-            severity = MessageSeverity.ERROR,
-            message =
-                when (this) {
-                    ReaderUnavailableReason.SMART_CARD_SERVICE_UNREACHABLE -> {
-                        "Could not reach the smart card service. " +
-                            "Check that PC/SC (pcscd on Linux) is running, then refresh the reader list."
-                    }
-                    ReaderUnavailableReason.NFC_DISABLED -> {
-                        "NFC is turned off. Turn it on in your device settings, then refresh the reader list."
-                    }
-                    ReaderUnavailableReason.NFC_NOT_SUPPORTED -> {
-                        "This device does not support NFC. Turn on the Simulator switch to try the app."
-                    }
-                },
-        )
+    fun ReaderListResult.messageContent(): MessageContent? =
+        when (this) {
+            is ReaderListResult.Success -> {
+                null
+            }
+            ReaderListResult.Unavailable -> {
+                readersUnavailable(
+                    "Could not reach the smart card service. " +
+                        "Check that PC/SC (pcscd on Linux) is running, then refresh the reader list.",
+                )
+            }
+            ReaderListResult.NfcDisabled -> {
+                readersUnavailable("NFC is turned off. Turn it on in your device settings, then refresh the reader list.")
+            }
+            ReaderListResult.NfcNotSupported -> {
+                readersUnavailable("This device does not support NFC. Turn on the Simulator switch to try the app.")
+            }
+        }
+
+    private fun readersUnavailable(message: String) = MessageContent(MessageSeverity.ERROR, message)
 
     fun readCardFailure() =
         MessageContent(

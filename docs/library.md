@@ -50,7 +50,7 @@ val readerName =
     when (val result = readers.readerWithCard) {
         is ReaderWithCardResult.Found -> result.reader
         ReaderWithCardResult.NotFound -> error("Insert a card")
-        is ReaderWithCardResult.Unavailable -> error("Reader unavailable: ${result.reason}")
+        ReaderWithCardResult.Unavailable -> error("No reader is available")
     }
 when (val connection = readers.waitForCardInsert(readerName, 10_000)) {
     is CardConnectionResult.Connected -> println("ATR: ${connection.atr}")

@@ -1,7 +1,6 @@
 package io.github.stuartyboarder.kardworkbench.ui
 
 import io.github.stuartyboarder.kardworkbench.api.types.ReaderListResult
-import io.github.stuartyboarder.kardworkbench.api.types.ReaderUnavailableReason
 import io.github.stuartyboarder.kardworkbench.api.types.ReaderWithCardResult
 import io.github.stuartyboarder.kardworkbench.app.common.KardReaderIntent
 import io.github.stuartyboarder.kardworkbench.app.common.KardReaderViewModel
@@ -21,11 +20,9 @@ class KardReaderViewModelReaderUnavailableTest {
         // given
         val readerManager =
             object : ReaderManager by simulatedReaderManager() {
-                override fun getReaderList() =
-                    ReaderListResult.Unavailable(ReaderUnavailableReason.SMART_CARD_SERVICE_UNREACHABLE)
+                override fun getReaderList() = ReaderListResult.Unavailable
 
-                override fun getReaderWithCard() =
-                    ReaderWithCardResult.Unavailable(ReaderUnavailableReason.SMART_CARD_SERVICE_UNREACHABLE)
+                override fun getReaderWithCard() = ReaderWithCardResult.Unavailable
             }
         val viewModel =
             KardReaderViewModel(

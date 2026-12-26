@@ -37,6 +37,7 @@ import io.github.stuartyboarder.kardworkbench.api.CardLog
 import io.github.stuartyboarder.kardworkbench.api.LogSink
 import io.github.stuartyboarder.kardworkbench.api.ReaderOperations
 import io.github.stuartyboarder.kardworkbench.api.types.CardConnectionResult
+import io.github.stuartyboarder.kardworkbench.api.types.ReaderWithCardResult
 import io.github.stuartyboarder.kardworkbench.pcsc.api.smartCardIOReaderManager
 
 val log = CardLog()
@@ -45,7 +46,12 @@ log.setSink(LogSink { println(it) })
 val reader = smartCardIOReaderManager()
 
 val readers = ReaderOperations(log = log, readerManager = reader)
-val readerName = readers.readerWithCard ?: error("Insert a card")
+val readerName =
+    when (val result = readers.readerWithCard) {
+        is ReaderWithCardResult.Found -> result.reader
+        ReaderWithCardResult.NotFound -> error("Insert a card")
+        ReaderWithCardResult.Unavailable -> error("No reader is available")
+    }
 when (val connection = readers.waitForCardInsert(readerName, 10_000)) {
     is CardConnectionResult.Connected -> println("ATR: ${connection.atr}")
     else -> error("Could not connect: $connection")

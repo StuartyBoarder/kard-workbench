@@ -8,6 +8,8 @@ import android.nfc.tech.IsoDep
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.github.stuartyboarder.kardworkbench.android.api.AndroidReaderManager
 import io.github.stuartyboarder.kardworkbench.api.types.CardConnectionResult
+import io.github.stuartyboarder.kardworkbench.api.types.ReaderListResult
+import io.github.stuartyboarder.kardworkbench.api.types.ReaderWithCardResult
 import io.github.stuartyboarder.kardworkbench.reader.api.APDU
 import io.github.stuartyboarder.kardworkbench.reader.api.SendCommandResult
 import io.github.stuartyboarder.kardworkbench.reader.api.SendRawCommandResult
@@ -42,11 +44,21 @@ internal class NfcReaderManager :
         this.callback = callback
     }
 
-    // Empty when the device has no NFC hardware or NFC is turned off.
-    override fun getReaderList(): List<String> =
-        if (nfcAdapter?.isEnabled == true) listOf("NFC Adapter") else emptyList()
+    override fun getReaderList(): ReaderListResult {
+        val adapter = nfcAdapter ?: return ReaderListResult.NfcNotSupported
+        return if (adapter.isEnabled) {
+            ReaderListResult.Success(listOf(READER_NAME))
+        } else {
+            ReaderListResult.NfcDisabled
+        }
+    }
 
-    override fun getReaderWithCard(): String? = getReaderList().firstOrNull()
+    override fun getReaderWithCard(): ReaderWithCardResult =
+        if (nfcAdapter?.isEnabled == true) {
+            ReaderWithCardResult.Found(READER_NAME)
+        } else {
+            ReaderWithCardResult.Unavailable
+        }
 
     override fun connect(reader: String): CardConnectionResult = connectToTag()
 
@@ -99,6 +111,7 @@ internal class NfcReaderManager :
     }
 
     companion object {
+        private const val READER_NAME = "NFC Adapter"
         val logger = KotlinLogging.logger { }
     }
 }

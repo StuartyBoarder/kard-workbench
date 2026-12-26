@@ -1,6 +1,8 @@
 package io.github.stuartyboarder.kardworkbench.reader.internal
 
 import io.github.stuartyboarder.kardworkbench.api.types.CardConnectionResult
+import io.github.stuartyboarder.kardworkbench.api.types.ReaderListResult
+import io.github.stuartyboarder.kardworkbench.api.types.ReaderWithCardResult
 import io.github.stuartyboarder.kardworkbench.api.types.StatusWord
 import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDate
@@ -156,7 +158,9 @@ internal class SimulatedReaderManagerTest {
         val readerManager = SimulatedReaderManager()
 
         readerManager.getReaderList() shouldBe
-            listOf("ITSO CMD2 Reader", "ITSO CMD7 Reader", "EMV Reader", "ISO 7816 Reader")
+            ReaderListResult.Success(
+                listOf("ITSO CMD2 Reader", "ITSO CMD7 Reader", "EMV Reader", "ISO 7816 Reader"),
+            )
     }
 
     @Test
@@ -165,7 +169,7 @@ internal class SimulatedReaderManagerTest {
 
         readerManager.connect("EMV Reader")
 
-        readerManager.getReaderWithCard() shouldBe "EMV Reader"
+        readerManager.getReaderWithCard() shouldBe ReaderWithCardResult.Found("EMV Reader")
     }
 
     @Test

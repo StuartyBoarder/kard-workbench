@@ -1,12 +1,13 @@
 package io.github.stuartyboarder.kardworkbench.pcsc.internal
 
 import io.github.stuartyboarder.kardworkbench.api.types.CardConnectionResult
+import io.github.stuartyboarder.kardworkbench.api.types.ReaderListResult
+import io.github.stuartyboarder.kardworkbench.api.types.ReaderWithCardResult
 import io.github.stuartyboarder.kardworkbench.api.types.StatusWord
 import io.github.stuartyboarder.kardworkbench.reader.api.APDU
 import io.github.stuartyboarder.kardworkbench.reader.api.SendCommandResult
 import io.github.stuartyboarder.kardworkbench.reader.api.SendRawCommandResult
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeTypeOf
 import io.mockk.every
@@ -21,6 +22,7 @@ import java.util.HexFormat
 import javax.smartcardio.ATR
 import javax.smartcardio.Card
 import javax.smartcardio.CardChannel
+import javax.smartcardio.CardException
 import javax.smartcardio.CardTerminal
 import javax.smartcardio.CardTerminals
 import javax.smartcardio.CommandAPDU
@@ -56,11 +58,11 @@ class SmartCardIOReaderManagerTest {
     fun `lists readers from the terminal factory`() {
         val reader1 = terminal("Fake Reader 1")
         val reader2 = terminal("Fake Reader 2")
-        every { terminals.list() } returns listOf(reader1, reader2)
+        every { terminals.list(CardTerminals.State.ALL) } returns listOf(reader1, reader2)
 
         val readers = readerManager.getReaderList()
 
-        readers shouldContainExactly listOf("Fake Reader 1", "Fake Reader 2")
+        readers shouldBe ReaderListResult.Success(listOf("Fake Reader 1", "Fake Reader 2"))
     }
 
     @Test
@@ -69,7 +71,28 @@ class SmartCardIOReaderManagerTest {
         val reader2 = terminal("Fake Reader 2")
         every { terminals.list(CardTerminals.State.CARD_PRESENT) } returns listOf(reader1, reader2)
 
-        readerManager.getReaderWithCard() shouldBe "Fake Reader 1"
+        readerManager.getReaderWithCard() shouldBe ReaderWithCardResult.Found("Fake Reader 1")
+    }
+
+    @Test
+    fun `reports readers unavailable when PC SC cannot list terminals`() {
+        every { terminals.list(CardTerminals.State.ALL) } throws CardException("PC/SC unavailable")
+
+        readerManager.getReaderList() shouldBe ReaderListResult.Unavailable
+    }
+
+    @Test
+    fun `reports the card reader unavailable when PC SC cannot list terminals`() {
+        every { terminals.list(CardTerminals.State.CARD_PRESENT) } throws CardException("PC/SC unavailable")
+
+        readerManager.getReaderWithCard() shouldBe ReaderWithCardResult.Unavailable
+    }
+
+    @Test
+    fun `reports no reader found when no reader has a card`() {
+        every { terminals.list(CardTerminals.State.CARD_PRESENT) } returns emptyList()
+
+        readerManager.getReaderWithCard() shouldBe ReaderWithCardResult.NotFound
     }
 
     @Test

@@ -2,6 +2,8 @@ package io.github.stuartyboarder.kardworkbench.pcsc.internal
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.github.stuartyboarder.kardworkbench.api.types.CardConnectionResult
+import io.github.stuartyboarder.kardworkbench.api.types.ReaderListResult
+import io.github.stuartyboarder.kardworkbench.api.types.ReaderWithCardResult
 import io.github.stuartyboarder.kardworkbench.reader.api.APDU
 import io.github.stuartyboarder.kardworkbench.reader.api.ReaderManager
 import io.github.stuartyboarder.kardworkbench.reader.api.SendCommandResult
@@ -9,6 +11,7 @@ import io.github.stuartyboarder.kardworkbench.reader.api.SendRawCommandResult
 import kotlinx.io.bytestring.ByteString
 import java.util.HexFormat
 import javax.smartcardio.CardChannel
+import javax.smartcardio.CardException
 import javax.smartcardio.CardTerminal
 import javax.smartcardio.CardTerminals
 import javax.smartcardio.CommandAPDU
@@ -22,18 +25,24 @@ internal class SmartCardIOReaderManagerImpl(
     private var service: CardChannel? = null
     private var connectedReader: String? = null
 
-    override fun getReaderList(): List<String> =
-        terminalFactory
-            .terminals()
-            .list()
-            .map { it.name }
+    override fun getReaderList(): ReaderListResult =
+        listTerminals()
+            ?.let { terminals -> ReaderListResult.Success(terminals.map { it.name }) }
+            ?: ReaderListResult.Unavailable
 
-    override fun getReaderWithCard(): String? =
-        terminalFactory
-            .terminals()
-            .list(CardTerminals.State.CARD_PRESENT)
-            .firstOrNull()
-            ?.name
+    override fun getReaderWithCard(): ReaderWithCardResult {
+        val terminals =
+            listTerminals(CardTerminals.State.CARD_PRESENT) ?: return ReaderWithCardResult.Unavailable
+        return terminals.firstOrNull()?.let { ReaderWithCardResult.Found(it.name) } ?: ReaderWithCardResult.NotFound
+    }
+
+    private fun listTerminals(state: CardTerminals.State = CardTerminals.State.ALL): List<CardTerminal>? =
+        try {
+            terminalFactory.terminals().list(state)
+        } catch (e: CardException) {
+            logger.debug(e) { "Unable to reach the PC/SC stack" }
+            null
+        }
 
     override fun connect(reader: String): CardConnectionResult {
         val terminal = getCardTerminal(reader)

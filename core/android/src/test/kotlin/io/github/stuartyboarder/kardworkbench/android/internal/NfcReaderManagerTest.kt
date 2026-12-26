@@ -2,6 +2,8 @@ package io.github.stuartyboarder.kardworkbench.android.internal
 
 import android.content.Context
 import android.nfc.NfcAdapter
+import io.github.stuartyboarder.kardworkbench.api.types.ReaderListResult
+import io.github.stuartyboarder.kardworkbench.api.types.ReaderWithCardResult
 import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
@@ -25,22 +27,23 @@ class NfcReaderManagerTest {
     }
 
     @Test
-    fun `lists no reader when the device has no NFC`() {
+    fun `reports NFC as unsupported when the device has no NFC`() {
         // given
         val readerManager = readerManager(adapter = null)
 
         // expect
-        readerManager.getReaderList() shouldBe emptyList()
-        readerManager.getReaderWithCard() shouldBe null
+        readerManager.getReaderList() shouldBe ReaderListResult.NfcNotSupported
+        readerManager.getReaderWithCard() shouldBe ReaderWithCardResult.Unavailable
     }
 
     @Test
-    fun `lists no reader when NFC is turned off`() {
+    fun `reports NFC as disabled when it is turned off`() {
         // given
         val readerManager = readerManager(adapter(enabled = false))
 
         // expect
-        readerManager.getReaderList() shouldBe emptyList()
+        readerManager.getReaderList() shouldBe ReaderListResult.NfcDisabled
+        readerManager.getReaderWithCard() shouldBe ReaderWithCardResult.Unavailable
     }
 
     @Test
@@ -49,7 +52,7 @@ class NfcReaderManagerTest {
         val readerManager = readerManager(adapter(enabled = true))
 
         // expect
-        readerManager.getReaderList() shouldBe listOf("NFC Adapter")
+        readerManager.getReaderList() shouldBe ReaderListResult.Success(listOf("NFC Adapter"))
     }
 
     private fun adapter(enabled: Boolean) = mockk<NfcAdapter> { every { isEnabled } returns enabled }

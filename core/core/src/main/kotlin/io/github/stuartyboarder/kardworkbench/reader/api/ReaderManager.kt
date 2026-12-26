@@ -1,15 +1,17 @@
 package io.github.stuartyboarder.kardworkbench.reader.api
 
 import io.github.stuartyboarder.kardworkbench.api.types.CardConnectionResult
+import io.github.stuartyboarder.kardworkbench.api.types.ReaderListResult
+import io.github.stuartyboarder.kardworkbench.api.types.ReaderWithCardResult
 import io.github.stuartyboarder.kardworkbench.api.types.StatusWord
 import io.github.stuartyboarder.kardworkbench.util.toPaddedHex
 import kotlinx.io.bytestring.ByteString
 
 /** Platform reader SPI: desktop PC/SC and Android NFC provide implementations. */
 interface ReaderManager {
-    fun getReaderList(): List<String>
+    fun getReaderList(): ReaderListResult
 
-    fun getReaderWithCard(): String?
+    fun getReaderWithCard(): ReaderWithCardResult
 
     fun connect(reader: String): CardConnectionResult
 

@@ -1,6 +1,8 @@
 package io.github.stuartyboarder.kardworkbench.reader.internal
 
 import io.github.stuartyboarder.kardworkbench.api.types.CardConnectionResult
+import io.github.stuartyboarder.kardworkbench.api.types.ReaderListResult
+import io.github.stuartyboarder.kardworkbench.api.types.ReaderWithCardResult
 import io.github.stuartyboarder.kardworkbench.api.types.StatusWord
 import io.github.stuartyboarder.kardworkbench.reader.api.APDU
 import io.github.stuartyboarder.kardworkbench.reader.api.ReaderManager
@@ -81,9 +83,9 @@ internal class SimulatedReaderManager : ReaderManager {
             "00B2011400" to "701B5F200F43415244484F4C4445522F544553545F24032912315F25032401019000",
         )
 
-    override fun getReaderList(): List<String> = Card.entries.map { it.readerName }
+    override fun getReaderList(): ReaderListResult = ReaderListResult.Success(Card.entries.map { it.readerName })
 
-    override fun getReaderWithCard(): String = card.readerName
+    override fun getReaderWithCard(): ReaderWithCardResult = ReaderWithCardResult.Found(card.readerName)
 
     override fun connect(reader: String): CardConnectionResult {
         card =

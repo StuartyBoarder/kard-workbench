@@ -8,7 +8,6 @@ import io.github.stuartyboarder.kardworkbench.api.types.ReaderWithCardResult
 import io.github.stuartyboarder.kardworkbench.app.common.UserMessages.genericFailure
 import io.github.stuartyboarder.kardworkbench.app.common.UserMessages.messageContent
 import io.github.stuartyboarder.kardworkbench.app.common.UserMessages.readCardFailure
-import io.github.stuartyboarder.kardworkbench.app.common.UserMessages.readersUnavailable
 import io.github.stuartyboarder.kardworkbench.app.common.storedapdu.ReadStoredApduListResult
 import io.github.stuartyboarder.kardworkbench.app.common.storedapdu.readStoredApduList
 import io.github.stuartyboarder.kardworkbench.emv.api.EmvOperations
@@ -371,9 +370,10 @@ class KardReaderViewModel(
                     ),
             )
         }
-        val unavailable =
-            listResult == ReaderListResult.Unavailable || cardResult == ReaderWithCardResult.Unavailable
-        return ActionOutcome(message = if (unavailable) readersUnavailable() else null)
+        val reason =
+            (listResult as? ReaderListResult.Unavailable)?.reason
+                ?: (cardResult as? ReaderWithCardResult.Unavailable)?.reason
+        return ActionOutcome(message = reason?.messageContent())
     }
 
     override fun log(message: String) {

@@ -5,5 +5,7 @@ sealed interface ReaderListResult {
         val readers: List<String>,
     ) : ReaderListResult
 
-    data object Unavailable : ReaderListResult
+    data class Unavailable(
+        val reason: ReaderUnavailableReason,
+    ) : ReaderListResult
 }

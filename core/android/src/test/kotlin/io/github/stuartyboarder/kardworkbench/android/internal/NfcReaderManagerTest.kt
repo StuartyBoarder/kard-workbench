@@ -3,6 +3,7 @@ package io.github.stuartyboarder.kardworkbench.android.internal
 import android.content.Context
 import android.nfc.NfcAdapter
 import io.github.stuartyboarder.kardworkbench.api.types.ReaderListResult
+import io.github.stuartyboarder.kardworkbench.api.types.ReaderUnavailableReason
 import io.github.stuartyboarder.kardworkbench.api.types.ReaderWithCardResult
 import io.kotest.matchers.shouldBe
 import io.mockk.every
@@ -27,22 +28,23 @@ class NfcReaderManagerTest {
     }
 
     @Test
-    fun `lists no reader when the device has no NFC`() {
+    fun `reports NFC as unsupported when the device has no NFC`() {
         // given
         val readerManager = readerManager(adapter = null)
 
         // expect
-        readerManager.getReaderList() shouldBe ReaderListResult.Success(emptyList())
-        readerManager.getReaderWithCard() shouldBe ReaderWithCardResult.NotFound
+        readerManager.getReaderList() shouldBe ReaderListResult.Unavailable(ReaderUnavailableReason.NFC_NOT_SUPPORTED)
+        readerManager.getReaderWithCard() shouldBe ReaderWithCardResult.Unavailable(ReaderUnavailableReason.NFC_NOT_SUPPORTED)
     }
 
     @Test
-    fun `lists no reader when NFC is turned off`() {
+    fun `reports NFC as disabled when it is turned off`() {
         // given
         val readerManager = readerManager(adapter(enabled = false))
 
         // expect
-        readerManager.getReaderList() shouldBe ReaderListResult.Success(emptyList())
+        readerManager.getReaderList() shouldBe ReaderListResult.Unavailable(ReaderUnavailableReason.NFC_DISABLED)
+        readerManager.getReaderWithCard() shouldBe ReaderWithCardResult.Unavailable(ReaderUnavailableReason.NFC_DISABLED)
     }
 
     @Test

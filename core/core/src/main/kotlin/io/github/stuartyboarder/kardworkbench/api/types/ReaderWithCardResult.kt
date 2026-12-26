@@ -7,5 +7,7 @@ sealed interface ReaderWithCardResult {
 
     data object NotFound : ReaderWithCardResult
 
-    data object Unavailable : ReaderWithCardResult
+    data class Unavailable(
+        val reason: ReaderUnavailableReason,
+    ) : ReaderWithCardResult
 }

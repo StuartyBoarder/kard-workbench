@@ -1,6 +1,7 @@
 package io.github.stuartyboarder.kardworkbench.app.common
 
 import io.github.stuartyboarder.kardworkbench.api.types.CardConnectionResult
+import io.github.stuartyboarder.kardworkbench.api.types.ReaderUnavailableReason
 import io.github.stuartyboarder.kardworkbench.api.types.StatusWord
 import io.github.stuartyboarder.kardworkbench.app.common.storedapdu.ReadStoredApduListResult
 import io.github.stuartyboarder.kardworkbench.emv.api.ReadEmvCardResult
@@ -221,12 +222,22 @@ internal object UserMessages {
             }
         }
 
-    fun readersUnavailable() =
+    fun ReaderUnavailableReason.messageContent() =
         MessageContent(
             severity = MessageSeverity.ERROR,
             message =
-                "Could not reach the smart card service. " +
-                    "Check that PC/SC (pcscd on Linux) is running, then refresh the reader list.",
+                when (this) {
+                    ReaderUnavailableReason.SMART_CARD_SERVICE_UNREACHABLE -> {
+                        "Could not reach the smart card service. " +
+                            "Check that PC/SC (pcscd on Linux) is running, then refresh the reader list."
+                    }
+                    ReaderUnavailableReason.NFC_DISABLED -> {
+                        "NFC is turned off. Turn it on in your device settings, then refresh the reader list."
+                    }
+                    ReaderUnavailableReason.NFC_NOT_SUPPORTED -> {
+                        "This device does not support NFC. Turn on the Simulator switch to try the app."
+                    }
+                },
         )
 
     fun readCardFailure() =

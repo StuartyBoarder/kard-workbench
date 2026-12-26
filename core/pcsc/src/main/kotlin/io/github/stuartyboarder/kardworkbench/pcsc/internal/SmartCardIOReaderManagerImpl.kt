@@ -3,6 +3,7 @@ package io.github.stuartyboarder.kardworkbench.pcsc.internal
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.github.stuartyboarder.kardworkbench.api.types.CardConnectionResult
 import io.github.stuartyboarder.kardworkbench.api.types.ReaderListResult
+import io.github.stuartyboarder.kardworkbench.api.types.ReaderUnavailableReason
 import io.github.stuartyboarder.kardworkbench.api.types.ReaderWithCardResult
 import io.github.stuartyboarder.kardworkbench.reader.api.APDU
 import io.github.stuartyboarder.kardworkbench.reader.api.ReaderManager
@@ -28,11 +29,12 @@ internal class SmartCardIOReaderManagerImpl(
     override fun getReaderList(): ReaderListResult =
         listTerminals()
             ?.let { terminals -> ReaderListResult.Success(terminals.map { it.name }) }
-            ?: ReaderListResult.Unavailable
+            ?: ReaderListResult.Unavailable(ReaderUnavailableReason.SMART_CARD_SERVICE_UNREACHABLE)
 
     override fun getReaderWithCard(): ReaderWithCardResult {
         val terminals =
-            listTerminals(CardTerminals.State.CARD_PRESENT) ?: return ReaderWithCardResult.Unavailable
+            listTerminals(CardTerminals.State.CARD_PRESENT)
+                ?: return ReaderWithCardResult.Unavailable(ReaderUnavailableReason.SMART_CARD_SERVICE_UNREACHABLE)
         return terminals.firstOrNull()?.let { ReaderWithCardResult.Found(it.name) } ?: ReaderWithCardResult.NotFound
     }
 

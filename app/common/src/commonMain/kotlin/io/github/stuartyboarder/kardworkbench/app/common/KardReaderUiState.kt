@@ -52,8 +52,11 @@ data class KardReaderUiState(
     val messages: PersistentList<UserMessage> = persistentListOf(),
     val isAboutVisible: Boolean = false,
     val themeMode: ThemeMode = ThemeMode.DARK,
-    val isBusy: Boolean = false,
-)
+    val pendingActions: Int = 0,
+) {
+    val isBusy: Boolean
+        get() = pendingActions > 0
+}
 
 data class ReaderState(
     val isSimulator: Boolean = false,

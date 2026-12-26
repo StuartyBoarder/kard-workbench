@@ -82,7 +82,8 @@ class KardReaderViewModel(
     private val scriptOperations =
         scriptOperations ?: ScriptOperations(this.iso7816Operations, log, activeReader)
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    // One action at a time: a reader session is not safe for concurrent use.
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
 
     init {
         log.setSink(this)
@@ -276,7 +277,7 @@ class KardReaderViewModel(
         id: MessageId,
         block: () -> ActionOutcome,
     ) {
-        setBusy(true)
+        _uiState.update { it.copy(pendingActions = it.pendingActions + 1) }
         scope.launch {
             try {
                 val outcome = block()
@@ -285,7 +286,7 @@ class KardReaderViewModel(
                 logTechnicalFailure(id, e)
                 _uiState.update { it.showMessage(id, id.genericFailure()) }
             } finally {
-                setBusy(false)
+                _uiState.update { it.copy(pendingActions = it.pendingActions - 1) }
             }
         }
     }
@@ -379,10 +380,6 @@ class KardReaderViewModel(
 
     override fun logAll(messages: List<String>) {
         _uiState.update { it.copy(logMessages = it.logMessages.addingAll(messages)) }
-    }
-
-    private fun setBusy(busy: Boolean) {
-        _uiState.update { it.copy(isBusy = busy) }
     }
 
     private fun logTechnicalFailure(

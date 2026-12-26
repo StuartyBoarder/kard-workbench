@@ -9,6 +9,7 @@ import io.github.stuartyboarder.kardworkbench.reader.api.SendRawCommandResult
 import kotlinx.io.bytestring.ByteString
 import java.util.HexFormat
 import javax.smartcardio.CardChannel
+import javax.smartcardio.CardException
 import javax.smartcardio.CardTerminal
 import javax.smartcardio.CardTerminals
 import javax.smartcardio.CommandAPDU
@@ -22,18 +23,17 @@ internal class SmartCardIOReaderManagerImpl(
     private var service: CardChannel? = null
     private var connectedReader: String? = null
 
-    override fun getReaderList(): List<String> =
-        terminalFactory
-            .terminals()
-            .list()
-            .map { it.name }
+    override fun getReaderList(): List<String> = listTerminals().map { it.name }
 
-    override fun getReaderWithCard(): String? =
-        terminalFactory
-            .terminals()
-            .list(CardTerminals.State.CARD_PRESENT)
-            .firstOrNull()
-            ?.name
+    override fun getReaderWithCard(): String? = listTerminals(CardTerminals.State.CARD_PRESENT).firstOrNull()?.name
+
+    private fun listTerminals(state: CardTerminals.State = CardTerminals.State.ALL): List<CardTerminal> =
+        try {
+            terminalFactory.terminals().list(state)
+        } catch (e: CardException) {
+            logger.debug(e) { "Unable to reach the PC/SC stack" }
+            emptyList()
+        }
 
     override fun connect(reader: String): CardConnectionResult {
         val terminal = getCardTerminal(reader)

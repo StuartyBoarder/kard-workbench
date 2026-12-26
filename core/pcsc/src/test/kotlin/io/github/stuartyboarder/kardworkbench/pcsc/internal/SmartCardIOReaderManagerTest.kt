@@ -21,6 +21,7 @@ import java.util.HexFormat
 import javax.smartcardio.ATR
 import javax.smartcardio.Card
 import javax.smartcardio.CardChannel
+import javax.smartcardio.CardException
 import javax.smartcardio.CardTerminal
 import javax.smartcardio.CardTerminals
 import javax.smartcardio.CommandAPDU
@@ -56,7 +57,7 @@ class SmartCardIOReaderManagerTest {
     fun `lists readers from the terminal factory`() {
         val reader1 = terminal("Fake Reader 1")
         val reader2 = terminal("Fake Reader 2")
-        every { terminals.list() } returns listOf(reader1, reader2)
+        every { terminals.list(CardTerminals.State.ALL) } returns listOf(reader1, reader2)
 
         val readers = readerManager.getReaderList()
 
@@ -70,6 +71,20 @@ class SmartCardIOReaderManagerTest {
         every { terminals.list(CardTerminals.State.CARD_PRESENT) } returns listOf(reader1, reader2)
 
         readerManager.getReaderWithCard() shouldBe "Fake Reader 1"
+    }
+
+    @Test
+    fun `returns no readers when PC SC cannot list terminals`() {
+        every { terminals.list(CardTerminals.State.ALL) } throws CardException("PC/SC unavailable")
+
+        readerManager.getReaderList() shouldBe emptyList()
+    }
+
+    @Test
+    fun `returns no reader with a card when PC SC cannot list terminals`() {
+        every { terminals.list(CardTerminals.State.CARD_PRESENT) } throws CardException("PC/SC unavailable")
+
+        readerManager.getReaderWithCard() shouldBe null
     }
 
     @Test

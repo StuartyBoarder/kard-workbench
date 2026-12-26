@@ -1,5 +1,23 @@
 # Changelog
 
+## [3.0.0](https://github.com/StuartyBoarder/kard-workbench/compare/v2.3.0...v3.0.0) (2026-12-26)
+
+
+### ⚠ BREAKING CHANGES
+
+* **api:** ReaderManager.getReaderList/getReaderWithCard and ReaderOperations.readerList/readerWithCard now return ReaderListResult and ReaderWithCardResult.
+
+### Features
+
+* **api:** report when PC/SC is unavailable from reader lookups ([#209](https://github.com/StuartyBoarder/kard-workbench/issues/209)) ([4d9da57](https://github.com/StuartyBoarder/kard-workbench/commit/4d9da579ecd692d3c33fe529b504f809e2ee05b8))
+* **ui:** show focused details when a card panel is clicked ([#212](https://github.com/StuartyBoarder/kard-workbench/issues/212)) ([822ac09](https://github.com/StuartyBoarder/kard-workbench/commit/822ac092ca3c737fa156c96dfc064be5ad0bbaed))
+
+
+### Bug Fixes
+
+* **itso:** tighten value record data group parsing ([#211](https://github.com/StuartyBoarder/kard-workbench/issues/211)) ([703148c](https://github.com/StuartyBoarder/kard-workbench/commit/703148cad10e9a7d4a0e1bec715ab79b73452334)), refs [#69](https://github.com/StuartyBoarder/kard-workbench/issues/69)
+* **ui:** drop the PC/SC library path override ([#208](https://github.com/StuartyBoarder/kard-workbench/issues/208)) ([f397d1d](https://github.com/StuartyBoarder/kard-workbench/commit/f397d1d74c81b4ed8e59a0434aaedb62497e7ed9))
+
 ## [2.3.0](https://github.com/StuartyBoarder/kard-workbench/compare/v2.2.1...v2.3.0) (2026-12-25)
 
 

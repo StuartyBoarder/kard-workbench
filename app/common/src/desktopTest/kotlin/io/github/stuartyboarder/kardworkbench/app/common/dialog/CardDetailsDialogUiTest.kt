@@ -24,7 +24,7 @@ class CardDetailsDialogUiTest {
             // given: a 360 x 800 dp phone window
             setContent {
                 MaterialTheme {
-                    ItsoShellDetails(successfulItsoRead(), onDismiss = {})
+                    DetailsDialog(detailsTree("ITSO Shell", successfulItsoRead()), onDismiss = {})
                 }
             }
 

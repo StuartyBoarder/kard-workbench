@@ -67,7 +67,8 @@ Replace `1.7.0` with the latest release, and see
 1. Launch the app. To try it without hardware, turn on **Simulator**.
 2. Press **CONNECT READER**.
 3. Press **Read Card**, which detects ITSO (CMD2 or CMD7) and EMV cards, and the
-   results appear in the **Card Details** panel.
+   results appear in the **Card Details** panel. Click the shell, an
+   IPE, the card or an application there to see the details of just that item.
 4. Want real hardware? Turn **Simulator** off, pick your reader and connect.
 
 The **Simulator** switch keeps your log, loaded script and entered values, so you

@@ -1,5 +1,6 @@
 package io.github.stuartyboarder.kardworkbench.app.common.card
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,8 +25,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.stuartyboarder.kardworkbench.app.common.OutlineButton
 import io.github.stuartyboarder.kardworkbench.app.common.SectionCard
-import io.github.stuartyboarder.kardworkbench.app.common.dialog.EmvCardDetails
-import io.github.stuartyboarder.kardworkbench.app.common.dialog.ItsoShellDetails
+import io.github.stuartyboarder.kardworkbench.app.common.dialog.DetailsDialog
+import io.github.stuartyboarder.kardworkbench.app.common.dialog.TreeNode
+import io.github.stuartyboarder.kardworkbench.app.common.dialog.detailsTree
 import io.github.stuartyboarder.kardworkbench.app.common.itso.itsoFvcLabel
 import io.github.stuartyboarder.kardworkbench.app.common.itso.itsoTypeLabel
 import io.github.stuartyboarder.kardworkbench.emv.api.EmvApplicationSummary
@@ -45,79 +47,98 @@ fun CardDetailsCard(
     itsoShellResult: ReadItsoShellResult.Success? = null,
     emvCardResult: ReadEmvCardResult.Success? = null,
 ) {
-    var showDetails by remember(itsoShellResult, emvCardResult) { mutableStateOf(false) }
+    var details by remember(itsoShellResult, emvCardResult) { mutableStateOf<TreeNode?>(null) }
 
-    if (showDetails) {
-        if (itsoShellResult != null) {
-            ItsoShellDetails(itsoShellResult, onDismiss = { showDetails = false })
-        } else if (emvCardResult != null) {
-            EmvCardDetails(emvCardResult, onDismiss = { showDetails = false })
-        }
-    }
+    details?.let { DetailsDialog(it, onDismiss = { details = null }) }
 
     SectionCard(
         title = "Card Details",
         badge = "D",
         modifier = modifier,
-        action = { OutlineButton("Details", itsoShellResult != null || emvCardResult != null) { showDetails = true } },
+        action = {
+            OutlineButton("Details", itsoShellResult != null || emvCardResult != null) {
+                details =
+                    if (itsoShellResult != null) {
+                        detailsTree("ITSO Shell", itsoShellResult)
+                    } else {
+                        detailsTree("EMV Card", checkNotNull(emvCardResult))
+                    }
+            }
+        },
     ) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            val showItem = { tree: TreeNode -> details = tree }
+
             if (itsoShellResult != null) {
-                InfoRow {
-                    val env = itsoShellResult.shellEnvironment
-                    row("ISRN", env.isrn.value)
-                    row("FVC", env.fvc.itsoFvcLabel())
-                    row("Expiry Date", env.expiryDate.toString())
-                }
-                val ipeEntries = itsoShellResult.ipes
-                if (ipeEntries.isEmpty()) {
-                    InfoRow {
-                        row("IPE", "No IPEs")
-                    }
-                } else {
-                    ipeEntries.forEach { ipe ->
-                        InfoRow {
-                            row("Type", ipe.entry.typ.itsoTypeLabel())
-                            pair(
-                                "OID",
-                                ipe.entry.oid.toString(),
-                                "PTYP",
-                                ipe.entry.typ.toString(),
-                            )
-                            row("Expiry Date", ipe.entry.expiryDate.toString())
-                            when (ipe) {
-                                is IpeTyp16 -> {
-                                    row("DOB", ipe.dateOfBirth?.localDate.toString())
-                                }
-                                is IpeTyp23 -> {
-                                    row(
-                                        "Trip",
-                                        "${ipe.origin1?.toDisplayString()} to ${ipe.destination1?.toDisplayString()}",
-                                    )
-                                }
-                                else -> {
-                                }
-                            }
-                        }
-                    }
-                }
+                ItsoPanels(itsoShellResult, showItem)
             } else if (emvCardResult != null) {
-                val card = emvCardResult.card
-                InfoRow {
-                    row("PAN", card.maskedPan ?: "Unknown")
-                    row("Type", card.type ?: "Unknown")
-                    row("Expiry Date", card.expiryDate?.toString() ?: "Unknown")
+                EmvPanels(emvCardResult.card, showItem)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ItsoPanels(
+    result: ReadItsoShellResult.Success,
+    onShow: (TreeNode) -> Unit,
+) {
+    val env = result.shellEnvironment
+    InfoRow(onClick = { onShow(detailsTree("Shell Environment", env)) }) {
+        row("ISRN", env.isrn.value)
+        row("FVC", env.fvc.itsoFvcLabel())
+        row("Expiry Date", env.expiryDate.toString())
+    }
+
+    if (result.ipes.isEmpty()) {
+        InfoRow {
+            row("IPE", "No IPEs")
+        }
+    }
+    result.ipes.forEach { ipe ->
+        InfoRow(onClick = { onShow(detailsTree("IPE OID ${ipe.entry.oid}", ipe)) }) {
+            row("Type", ipe.entry.typ.itsoTypeLabel())
+            pair(
+                "OID",
+                ipe.entry.oid.toString(),
+                "PTYP",
+                ipe.entry.typ.toString(),
+            )
+            row("Expiry Date", ipe.entry.expiryDate.toString())
+            when (ipe) {
+                is IpeTyp16 -> {
+                    row("DOB", ipe.dateOfBirth?.localDate.toString())
                 }
-                card.applications.forEach { application ->
-                    InfoRow {
-                        row("Application", application.label ?: "Unknown")
-                        row("AID", application.aid ?: "Unknown")
-                    }
+                is IpeTyp23 -> {
+                    row(
+                        "Trip",
+                        "${ipe.origin1?.toDisplayString()} to ${ipe.destination1?.toDisplayString()}",
+                    )
+                }
+                else -> {
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun EmvPanels(
+    card: EmvCardSummary,
+    onShow: (TreeNode) -> Unit,
+) {
+    InfoRow(onClick = { onShow(detailsTree("Card", card)) }) {
+        row("PAN", card.maskedPan ?: "Unknown")
+        row("Type", card.type ?: "Unknown")
+        row("Expiry Date", card.expiryDate?.toString() ?: "Unknown")
+    }
+    card.applications.forEachIndexed { index, application ->
+        InfoRow(onClick = { onShow(detailsTree("Application ${index + 1}", application)) }) {
+            row("Application", application.label ?: "Unknown")
+            row("AID", application.aid ?: "Unknown")
         }
     }
 }
@@ -165,6 +186,7 @@ class InfoRowScope {
 @Composable
 internal fun InfoRow(
     modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
     content: InfoRowScope.() -> Unit,
 ) {
     OutlinedCard(
@@ -174,6 +196,7 @@ internal fun InfoRow(
             modifier =
                 Modifier
                     .fillMaxWidth()
+                    .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
                     .padding(10.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {

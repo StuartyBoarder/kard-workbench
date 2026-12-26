@@ -38,8 +38,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import io.github.stuartyboarder.kardworkbench.app.common.AppTheme
 import io.github.stuartyboarder.kardworkbench.app.common.PrimaryButton
-import io.github.stuartyboarder.kardworkbench.emv.api.ReadEmvCardResult
-import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
@@ -54,7 +52,7 @@ import kotlin.time.Clock
 
 private const val DISCRIMINATOR = "kind"
 
-private val treeJson =
+internal val treeJson =
     Json {
         encodeDefaults = true
         classDiscriminator = DISCRIMINATOR
@@ -103,32 +101,17 @@ internal fun TreeNode.expandablePaths(path: String = label): Set<String> =
         setOf(path) + children.flatMap { it.expandablePaths("$path/${it.label}") }
     }
 
-@Composable
-internal fun EmvCardDetails(
-    result: ReadEmvCardResult.Success,
-    onDismiss: () -> Unit,
-) {
-    CardDetails(result = result, rootLabel = "EMV Card", onDismiss = onDismiss)
-}
+/** Builds the tree for [DetailsDialog] from any serializable value. */
+internal inline fun <reified T> detailsTree(
+    title: String,
+    value: T,
+): TreeNode = treeJson.encodeToJsonElement(value).toTree(title)
 
 @Composable
-internal fun ItsoShellDetails(
-    result: ReadItsoShellResult.Success,
+internal fun DetailsDialog(
+    tree: TreeNode,
     onDismiss: () -> Unit,
 ) {
-    CardDetails(result = result, rootLabel = "ITSO Shell", onDismiss = onDismiss)
-}
-
-@Composable
-private inline fun <reified T> CardDetails(
-    result: T,
-    rootLabel: String,
-    noinline onDismiss: () -> Unit,
-) {
-    val tree =
-        remember(result, rootLabel) {
-            treeJson.encodeToJsonElement(result).toTree(rootLabel)
-        }
     var expanded by remember(tree) { mutableStateOf(setOf(tree.label)) }
 
     DetailsPanel(

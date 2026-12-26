@@ -3,9 +3,12 @@ package io.github.stuartyboarder.kardworkbench.app.common
 import io.github.stuartyboarder.kardworkbench.api.CardLog
 import io.github.stuartyboarder.kardworkbench.api.LogSink
 import io.github.stuartyboarder.kardworkbench.api.ReaderOperations
+import io.github.stuartyboarder.kardworkbench.api.types.ReaderListResult
+import io.github.stuartyboarder.kardworkbench.api.types.ReaderWithCardResult
 import io.github.stuartyboarder.kardworkbench.app.common.UserMessages.genericFailure
 import io.github.stuartyboarder.kardworkbench.app.common.UserMessages.messageContent
 import io.github.stuartyboarder.kardworkbench.app.common.UserMessages.readCardFailure
+import io.github.stuartyboarder.kardworkbench.app.common.UserMessages.readersUnavailable
 import io.github.stuartyboarder.kardworkbench.app.common.storedapdu.ReadStoredApduListResult
 import io.github.stuartyboarder.kardworkbench.app.common.storedapdu.readStoredApduList
 import io.github.stuartyboarder.kardworkbench.emv.api.EmvOperations
@@ -114,7 +117,6 @@ class KardReaderViewModel(
         if (update is KardReaderIntent.SetSimulator && update.enabled != wasSimulator) {
             runAction(MessageId.REFRESH_READERS) {
                 refreshReaders()
-                ActionOutcome()
             }
         }
     }
@@ -180,7 +182,6 @@ class KardReaderViewModel(
             KardReaderIntent.RefreshReaders -> {
                 runAction(MessageId.REFRESH_READERS) {
                     refreshReaders()
-                    ActionOutcome()
                 }
             }
             KardReaderIntent.Connect -> {
@@ -353,9 +354,11 @@ class KardReaderViewModel(
         }
     }
 
-    private fun refreshReaders() {
-        val readers = readerOperations.readerList
-        val readerWithCard = readerOperations.readerWithCard
+    private fun refreshReaders(): ActionOutcome {
+        val listResult = readerOperations.readerList
+        val cardResult = readerOperations.readerWithCard
+        val readers = (listResult as? ReaderListResult.Success)?.readers.orEmpty()
+        val readerWithCard = (cardResult as? ReaderWithCardResult.Found)?.reader
         _uiState.update { state ->
             state.copy(
                 readerState =
@@ -368,6 +371,9 @@ class KardReaderViewModel(
                     ),
             )
         }
+        val unavailable =
+            listResult == ReaderListResult.Unavailable || cardResult == ReaderWithCardResult.Unavailable
+        return ActionOutcome(message = if (unavailable) readersUnavailable() else null)
     }
 
     override fun log(message: String) {

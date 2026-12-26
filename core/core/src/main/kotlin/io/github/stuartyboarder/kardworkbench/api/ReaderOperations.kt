@@ -1,6 +1,8 @@
 package io.github.stuartyboarder.kardworkbench.api
 
 import io.github.stuartyboarder.kardworkbench.api.types.CardConnectionResult
+import io.github.stuartyboarder.kardworkbench.api.types.ReaderListResult
+import io.github.stuartyboarder.kardworkbench.api.types.ReaderWithCardResult
 import io.github.stuartyboarder.kardworkbench.internal.ReaderOperationsAdapter
 import io.github.stuartyboarder.kardworkbench.reader.api.ReaderManager
 import io.github.stuartyboarder.kardworkbench.reader.internal.LoggingReaderManager
@@ -14,9 +16,9 @@ fun ReaderOperations(
     )
 
 interface ReaderOperations {
-    val readerList: List<String>
+    val readerList: ReaderListResult
 
-    val readerWithCard: String?
+    val readerWithCard: ReaderWithCardResult
 
     fun waitForCardInsert(
         reader: String,

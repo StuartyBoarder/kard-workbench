@@ -8,6 +8,8 @@ import android.nfc.tech.IsoDep
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.github.stuartyboarder.kardworkbench.android.api.AndroidReaderManager
 import io.github.stuartyboarder.kardworkbench.api.types.CardConnectionResult
+import io.github.stuartyboarder.kardworkbench.api.types.ReaderListResult
+import io.github.stuartyboarder.kardworkbench.api.types.ReaderWithCardResult
 import io.github.stuartyboarder.kardworkbench.reader.api.APDU
 import io.github.stuartyboarder.kardworkbench.reader.api.SendCommandResult
 import io.github.stuartyboarder.kardworkbench.reader.api.SendRawCommandResult
@@ -43,10 +45,12 @@ internal class NfcReaderManager :
     }
 
     // Empty when the device has no NFC hardware or NFC is turned off.
-    override fun getReaderList(): List<String> =
-        if (nfcAdapter?.isEnabled == true) listOf("NFC Adapter") else emptyList()
+    override fun getReaderList(): ReaderListResult = ReaderListResult.Success(readers())
 
-    override fun getReaderWithCard(): String? = getReaderList().firstOrNull()
+    override fun getReaderWithCard(): ReaderWithCardResult =
+        readers().firstOrNull()?.let(ReaderWithCardResult::Found) ?: ReaderWithCardResult.NotFound
+
+    private fun readers(): List<String> = if (nfcAdapter?.isEnabled == true) listOf("NFC Adapter") else emptyList()
 
     override fun connect(reader: String): CardConnectionResult = connectToTag()
 

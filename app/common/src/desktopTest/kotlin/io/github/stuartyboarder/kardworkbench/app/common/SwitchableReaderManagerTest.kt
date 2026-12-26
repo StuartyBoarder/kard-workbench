@@ -1,5 +1,6 @@
 package io.github.stuartyboarder.kardworkbench.app.common
 
+import io.github.stuartyboarder.kardworkbench.api.types.ReaderListResult
 import io.github.stuartyboarder.kardworkbench.reader.api.ReaderManager
 import io.github.stuartyboarder.kardworkbench.reader.api.simulatedReaderManager
 import io.kotest.matchers.shouldBe
@@ -12,13 +13,13 @@ class SwitchableReaderManagerTest {
         val simulator = simulatedReaderManager()
         val platform =
             object : ReaderManager by simulator {
-                override fun getReaderList() = listOf("NFC Reader")
+                override fun getReaderList() = ReaderListResult.Success(listOf("NFC Reader"))
             }
         var isSimulator = false
         val readerManager = SwitchableReaderManager(platform, simulator) { isSimulator }
 
         // expect
-        readerManager.getReaderList() shouldBe listOf("NFC Reader")
+        readerManager.getReaderList() shouldBe ReaderListResult.Success(listOf("NFC Reader"))
         isSimulator = true
         readerManager.getReaderList() shouldBe simulator.getReaderList()
     }

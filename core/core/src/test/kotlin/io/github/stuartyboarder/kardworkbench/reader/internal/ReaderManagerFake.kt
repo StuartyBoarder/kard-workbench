@@ -1,6 +1,8 @@
 package io.github.stuartyboarder.kardworkbench.reader.internal
 
 import io.github.stuartyboarder.kardworkbench.api.types.CardConnectionResult
+import io.github.stuartyboarder.kardworkbench.api.types.ReaderListResult
+import io.github.stuartyboarder.kardworkbench.api.types.ReaderWithCardResult
 import io.github.stuartyboarder.kardworkbench.api.types.StatusWord
 import io.github.stuartyboarder.kardworkbench.reader.api.APDU
 import io.github.stuartyboarder.kardworkbench.reader.api.ReaderManager
@@ -25,9 +27,10 @@ internal class ReaderManagerFake(
 ) : ReaderManager {
     val sentCommands = mutableListOf<String>()
 
-    override fun getReaderList(): List<String> = readers
+    override fun getReaderList(): ReaderListResult = ReaderListResult.Success(readers)
 
-    override fun getReaderWithCard(): String? = readers.firstOrNull()
+    override fun getReaderWithCard(): ReaderWithCardResult =
+        readers.firstOrNull()?.let(ReaderWithCardResult::Found) ?: ReaderWithCardResult.NotFound
 
     override fun connect(reader: String) = CardConnectionResult.Connected(atr)
 

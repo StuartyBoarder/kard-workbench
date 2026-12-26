@@ -1,6 +1,8 @@
 package io.github.stuartyboarder.kardworkbench.ui
 
 import io.github.stuartyboarder.kardworkbench.api.types.CardConnectionResult
+import io.github.stuartyboarder.kardworkbench.api.types.ReaderListResult
+import io.github.stuartyboarder.kardworkbench.api.types.ReaderWithCardResult
 import io.github.stuartyboarder.kardworkbench.app.common.KardReaderIntent
 import io.github.stuartyboarder.kardworkbench.app.common.KardReaderViewModel
 import io.github.stuartyboarder.kardworkbench.app.common.storedapdu.ReadStoredApduListResult
@@ -19,9 +21,9 @@ class KardReaderViewModelReaderInjectionTest {
     fun `uses the injected platform reader when the simulator is off`() {
         val readerManager =
             object : ReaderManager {
-                override fun getReaderList() = listOf("NFC Reader")
+                override fun getReaderList() = ReaderListResult.Success(listOf("NFC Reader"))
 
-                override fun getReaderWithCard(): String? = null
+                override fun getReaderWithCard() = ReaderWithCardResult.NotFound
 
                 override fun connect(reader: String): CardConnectionResult = CardConnectionResult.NotConnected
 

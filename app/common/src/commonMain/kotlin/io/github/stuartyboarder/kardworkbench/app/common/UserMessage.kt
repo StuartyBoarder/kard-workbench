@@ -221,6 +221,14 @@ internal object UserMessages {
             }
         }
 
+    fun readersUnavailable() =
+        MessageContent(
+            severity = MessageSeverity.ERROR,
+            message =
+                "Could not reach the smart card service. " +
+                    "Check that PC/SC (pcscd on Linux) is running, then refresh the reader list.",
+        )
+
     fun readCardFailure() =
         MessageContent(
             severity = MessageSeverity.WARNING,

@@ -1,12 +1,13 @@
 package io.github.stuartyboarder.kardworkbench.pcsc.internal
 
 import io.github.stuartyboarder.kardworkbench.api.types.CardConnectionResult
+import io.github.stuartyboarder.kardworkbench.api.types.ReaderListResult
+import io.github.stuartyboarder.kardworkbench.api.types.ReaderWithCardResult
 import io.github.stuartyboarder.kardworkbench.api.types.StatusWord
 import io.github.stuartyboarder.kardworkbench.reader.api.APDU
 import io.github.stuartyboarder.kardworkbench.reader.api.SendCommandResult
 import io.github.stuartyboarder.kardworkbench.reader.api.SendRawCommandResult
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeTypeOf
 import io.mockk.every
@@ -61,7 +62,7 @@ class SmartCardIOReaderManagerTest {
 
         val readers = readerManager.getReaderList()
 
-        readers shouldContainExactly listOf("Fake Reader 1", "Fake Reader 2")
+        readers shouldBe ReaderListResult.Success(listOf("Fake Reader 1", "Fake Reader 2"))
     }
 
     @Test
@@ -70,21 +71,28 @@ class SmartCardIOReaderManagerTest {
         val reader2 = terminal("Fake Reader 2")
         every { terminals.list(CardTerminals.State.CARD_PRESENT) } returns listOf(reader1, reader2)
 
-        readerManager.getReaderWithCard() shouldBe "Fake Reader 1"
+        readerManager.getReaderWithCard() shouldBe ReaderWithCardResult.Found("Fake Reader 1")
     }
 
     @Test
-    fun `returns no readers when PC SC cannot list terminals`() {
+    fun `reports readers unavailable when PC SC cannot list terminals`() {
         every { terminals.list(CardTerminals.State.ALL) } throws CardException("PC/SC unavailable")
 
-        readerManager.getReaderList() shouldBe emptyList()
+        readerManager.getReaderList() shouldBe ReaderListResult.Unavailable
     }
 
     @Test
-    fun `returns no reader with a card when PC SC cannot list terminals`() {
+    fun `reports the card reader unavailable when PC SC cannot list terminals`() {
         every { terminals.list(CardTerminals.State.CARD_PRESENT) } throws CardException("PC/SC unavailable")
 
-        readerManager.getReaderWithCard() shouldBe null
+        readerManager.getReaderWithCard() shouldBe ReaderWithCardResult.Unavailable
+    }
+
+    @Test
+    fun `reports no reader found when no reader has a card`() {
+        every { terminals.list(CardTerminals.State.CARD_PRESENT) } returns emptyList()
+
+        readerManager.getReaderWithCard() shouldBe ReaderWithCardResult.NotFound
     }
 
     @Test

@@ -1,6 +1,7 @@
 package io.github.stuartyboarder.kardworkbench.api
 
 import io.github.stuartyboarder.kardworkbench.api.types.CardConnectionResult
+import io.github.stuartyboarder.kardworkbench.api.types.ReaderListResult
 import io.github.stuartyboarder.kardworkbench.iso7816.api.Iso7816Operations
 import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManagerFake
 import io.kotest.matchers.shouldBe
@@ -13,7 +14,7 @@ class ReaderManagerInjectionTest {
 
         val operations = ReaderOperations(CardLog(), readerManager)
 
-        operations.readerList shouldBe listOf("NFC Reader")
+        operations.readerList shouldBe ReaderListResult.Success(listOf("NFC Reader"))
         operations.waitForCardInsert("NFC Reader", 100L) shouldBe CardConnectionResult.Connected(readerManager.atr)
     }
 

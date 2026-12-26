@@ -190,14 +190,15 @@ fun MainScreen(
                                         .verticalScroll(rememberScrollState()),
                                 ) {
                                     when (commandMode) {
-                                        CommandMode.APDU ->
+                                        CommandMode.APDU -> {
                                             ApduCard(
                                                 apduState = state.apduState,
                                                 enabled = !state.isBusy,
                                                 send = viewModel::onIntent,
                                                 hexPadState = hexPadState,
                                             )
-                                        CommandMode.QUICK ->
+                                        }
+                                        CommandMode.QUICK -> {
                                             QuickApduCard(
                                                 selectFileState = state.selectFileState,
                                                 readBinaryState = state.readBinaryState,
@@ -208,20 +209,25 @@ fun MainScreen(
                                                 compact = true,
                                                 hexPadState = hexPadState,
                                             )
-                                        CommandMode.SCRIPT ->
+                                        }
+                                        CommandMode.SCRIPT -> {
                                             ScriptCard(state.scriptState, !state.isBusy, viewModel::onIntent, {})
+                                        }
                                     }
                                 }
                                 if (!hexPadState.active) {
-                                    LastLogLine(state.logMessages.lastOrNull()) { destination = Destination.LOG }
+                                    LastLogLine(state.logMessages.last { it.isNotBlank() }) {
+                                        destination = Destination.LOG
+                                    }
                                 }
                             }
-                            Destination.LOG ->
+                            Destination.LOG -> {
                                 LogCard(
                                     logMessages = state.logMessages,
                                     send = viewModel::onIntent,
                                     modifier = Modifier.weight(1f),
                                 )
+                            }
                         }
                     }
 

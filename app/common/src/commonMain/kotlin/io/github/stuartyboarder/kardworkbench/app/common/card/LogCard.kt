@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.selection.DisableSelection
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
@@ -84,9 +86,11 @@ fun LogCard(
                         )
                     }
                 } else {
-                    LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
-                        itemsIndexed(visibleLines) { _, line ->
-                            LogLine(line)
+                    SelectionContainer {
+                        LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+                            itemsIndexed(visibleLines) { _, line ->
+                                LogLine(line)
+                            }
                         }
                     }
                 }
@@ -98,7 +102,9 @@ fun LogCard(
 @Composable
 private fun LogLine(line: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-        Text("›", style = monoStyle(11, MaterialTheme.colorScheme.primary))
+        DisableSelection {
+            Text("›", style = monoStyle(11, MaterialTheme.colorScheme.primary))
+        }
         Spacer(Modifier.width(6.dp))
         Text(line, style = monoStyle(11, logLineColor(line)))
     }

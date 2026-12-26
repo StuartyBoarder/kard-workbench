@@ -25,9 +25,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.stuartyboarder.kardworkbench.app.common.OutlineButton
 import io.github.stuartyboarder.kardworkbench.app.common.SectionCard
-import io.github.stuartyboarder.kardworkbench.app.common.dialog.DetailsFocus
-import io.github.stuartyboarder.kardworkbench.app.common.dialog.EmvCardDetails
-import io.github.stuartyboarder.kardworkbench.app.common.dialog.ItsoShellDetails
+import io.github.stuartyboarder.kardworkbench.app.common.dialog.CardDetailsDialog
+import io.github.stuartyboarder.kardworkbench.app.common.dialog.DetailsView
+import io.github.stuartyboarder.kardworkbench.app.common.dialog.TreeNode
+import io.github.stuartyboarder.kardworkbench.app.common.dialog.detailsTree
+import io.github.stuartyboarder.kardworkbench.app.common.dialog.expandablePaths
 import io.github.stuartyboarder.kardworkbench.app.common.itso.itsoFvcLabel
 import io.github.stuartyboarder.kardworkbench.app.common.itso.itsoTypeLabel
 import io.github.stuartyboarder.kardworkbench.emv.api.EmvApplicationSummary
@@ -47,23 +49,9 @@ fun CardDetailsCard(
     itsoShellResult: ReadItsoShellResult.Success? = null,
     emvCardResult: ReadEmvCardResult.Success? = null,
 ) {
-    // What the details dialog is showing: nothing, the whole card (null focus) or one part of it.
-    var details by remember(itsoShellResult, emvCardResult) { mutableStateOf<DetailsRequest?>(null) }
+    var details by remember(itsoShellResult, emvCardResult) { mutableStateOf<DetailsView?>(null) }
 
-    fun showOnly(
-        title: String,
-        vararg path: String,
-    ) {
-        details = DetailsRequest(DetailsFocus(title, path.toList()))
-    }
-
-    details?.let { request ->
-        if (itsoShellResult != null) {
-            ItsoShellDetails(itsoShellResult, onDismiss = { details = null }, focus = request.focus)
-        } else if (emvCardResult != null) {
-            EmvCardDetails(emvCardResult, onDismiss = { details = null }, focus = request.focus)
-        }
-    }
+    details?.let { CardDetailsDialog(it, onDismiss = { details = null }) }
 
     SectionCard(
         title = "Card Details",
@@ -71,7 +59,13 @@ fun CardDetailsCard(
         modifier = modifier,
         action = {
             OutlineButton("Details", itsoShellResult != null || emvCardResult != null) {
-                details = DetailsRequest(focus = null)
+                val tree =
+                    if (itsoShellResult != null) {
+                        detailsTree("ITSO Shell", itsoShellResult)
+                    } else {
+                        detailsTree("EMV Card", checkNotNull(emvCardResult))
+                    }
+                details = DetailsView(tree)
             }
         },
     ) {
@@ -79,68 +73,79 @@ fun CardDetailsCard(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            // A single item is small enough to open fully.
+            val showItem = { tree: TreeNode -> details = DetailsView(tree, tree.expandablePaths()) }
+
             if (itsoShellResult != null) {
-                InfoRow(onClick = { showOnly("Shell Environment", "shellEnvironment") }) {
-                    val env = itsoShellResult.shellEnvironment
-                    row("ISRN", env.isrn.value)
-                    row("FVC", env.fvc.itsoFvcLabel())
-                    row("Expiry Date", env.expiryDate.toString())
-                }
-                val ipeEntries = itsoShellResult.ipes
-                if (ipeEntries.isEmpty()) {
-                    InfoRow {
-                        row("IPE", "No IPEs")
-                    }
-                } else {
-                    ipeEntries.forEachIndexed { index, ipe ->
-                        InfoRow(onClick = { showOnly("IPE OID ${ipe.entry.oid}", "ipes", "${index + 1}") }) {
-                            row("Type", ipe.entry.typ.itsoTypeLabel())
-                            pair(
-                                "OID",
-                                ipe.entry.oid.toString(),
-                                "PTYP",
-                                ipe.entry.typ.toString(),
-                            )
-                            row("Expiry Date", ipe.entry.expiryDate.toString())
-                            when (ipe) {
-                                is IpeTyp16 -> {
-                                    row("DOB", ipe.dateOfBirth?.localDate.toString())
-                                }
-                                is IpeTyp23 -> {
-                                    row(
-                                        "Trip",
-                                        "${ipe.origin1?.toDisplayString()} to ${ipe.destination1?.toDisplayString()}",
-                                    )
-                                }
-                                else -> {
-                                }
-                            }
-                        }
-                    }
-                }
+                ItsoPanels(itsoShellResult, showItem)
             } else if (emvCardResult != null) {
-                val card = emvCardResult.card
-                InfoRow(onClick = { showOnly("Card", "card") }) {
-                    row("PAN", card.maskedPan ?: "Unknown")
-                    row("Type", card.type ?: "Unknown")
-                    row("Expiry Date", card.expiryDate?.toString() ?: "Unknown")
+                EmvPanels(emvCardResult.card, showItem)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ItsoPanels(
+    result: ReadItsoShellResult.Success,
+    onShow: (TreeNode) -> Unit,
+) {
+    val env = result.shellEnvironment
+    InfoRow(onClick = { onShow(detailsTree("Shell Environment", env)) }) {
+        row("ISRN", env.isrn.value)
+        row("FVC", env.fvc.itsoFvcLabel())
+        row("Expiry Date", env.expiryDate.toString())
+    }
+
+    if (result.ipes.isEmpty()) {
+        InfoRow {
+            row("IPE", "No IPEs")
+        }
+    }
+    result.ipes.forEach { ipe ->
+        InfoRow(onClick = { onShow(detailsTree("IPE OID ${ipe.entry.oid}", ipe)) }) {
+            row("Type", ipe.entry.typ.itsoTypeLabel())
+            pair(
+                "OID",
+                ipe.entry.oid.toString(),
+                "PTYP",
+                ipe.entry.typ.toString(),
+            )
+            row("Expiry Date", ipe.entry.expiryDate.toString())
+            when (ipe) {
+                is IpeTyp16 -> {
+                    row("DOB", ipe.dateOfBirth?.localDate.toString())
                 }
-                card.applications.forEachIndexed { index, application ->
-                    InfoRow(
-                        onClick = { showOnly("Application ${index + 1}", "card", "applications", "${index + 1}") },
-                    ) {
-                        row("Application", application.label ?: "Unknown")
-                        row("AID", application.aid ?: "Unknown")
-                    }
+                is IpeTyp23 -> {
+                    row(
+                        "Trip",
+                        "${ipe.origin1?.toDisplayString()} to ${ipe.destination1?.toDisplayString()}",
+                    )
+                }
+                else -> {
                 }
             }
         }
     }
 }
 
-private data class DetailsRequest(
-    val focus: DetailsFocus?,
-)
+@Composable
+private fun EmvPanels(
+    card: EmvCardSummary,
+    onShow: (TreeNode) -> Unit,
+) {
+    InfoRow(onClick = { onShow(detailsTree("Card", card)) }) {
+        row("PAN", card.maskedPan ?: "Unknown")
+        row("Type", card.type ?: "Unknown")
+        row("Expiry Date", card.expiryDate?.toString() ?: "Unknown")
+    }
+    card.applications.forEachIndexed { index, application ->
+        InfoRow(onClick = { onShow(detailsTree("Application ${index + 1}", application)) }) {
+            row("Application", application.label ?: "Unknown")
+            row("AID", application.aid ?: "Unknown")
+        }
+    }
+}
 
 @DslMarker
 annotation class InfoRowDsl

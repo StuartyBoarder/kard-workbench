@@ -38,8 +38,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import io.github.stuartyboarder.kardworkbench.app.common.AppTheme
 import io.github.stuartyboarder.kardworkbench.app.common.PrimaryButton
-import io.github.stuartyboarder.kardworkbench.emv.api.ReadEmvCardResult
-import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
@@ -54,7 +52,7 @@ import kotlin.time.Clock
 
 private const val DISCRIMINATOR = "kind"
 
-private val treeJson =
+internal val treeJson =
     Json {
         encodeDefaults = true
         classDiscriminator = DISCRIMINATOR
@@ -96,17 +94,6 @@ internal fun JsonElement.toTree(label: String): TreeNode =
         }
     }
 
-// A single part of the card, addressed by the field names leading to it (array items count from 1).
-internal data class DetailsFocus(
-    val title: String,
-    val path: List<String>,
-)
-
-internal fun TreeNode.focusOn(focus: DetailsFocus): TreeNode =
-    focus.path
-        .fold(this) { node, label -> node.children.first { it.label == label } }
-        .copy(label = focus.title)
-
 internal fun TreeNode.expandablePaths(path: String = label): Set<String> =
     if (children.isEmpty()) {
         emptySet()
@@ -114,40 +101,24 @@ internal fun TreeNode.expandablePaths(path: String = label): Set<String> =
         setOf(path) + children.flatMap { it.expandablePaths("$path/${it.label}") }
     }
 
-@Composable
-internal fun EmvCardDetails(
-    result: ReadEmvCardResult.Success,
-    onDismiss: () -> Unit,
-    focus: DetailsFocus? = null,
-) {
-    CardDetails(result = result, rootLabel = "EMV Card", focus = focus, onDismiss = onDismiss)
-}
+/** A tree to show in the details dialog, and which of its nodes start open. */
+internal data class DetailsView(
+    val tree: TreeNode,
+    val expanded: Set<String> = setOf(tree.label),
+)
+
+internal inline fun <reified T> detailsTree(
+    title: String,
+    value: T,
+): TreeNode = treeJson.encodeToJsonElement(value).toTree(title)
 
 @Composable
-internal fun ItsoShellDetails(
-    result: ReadItsoShellResult.Success,
+internal fun CardDetailsDialog(
+    view: DetailsView,
     onDismiss: () -> Unit,
-    focus: DetailsFocus? = null,
 ) {
-    CardDetails(result = result, rootLabel = "ITSO Shell", focus = focus, onDismiss = onDismiss)
-}
-
-@Composable
-private inline fun <reified T> CardDetails(
-    result: T,
-    rootLabel: String,
-    focus: DetailsFocus?,
-    noinline onDismiss: () -> Unit,
-) {
-    val tree =
-        remember(result, rootLabel, focus) {
-            val full = treeJson.encodeToJsonElement(result).toTree(rootLabel)
-            if (focus == null) full else full.focusOn(focus)
-        }
-    // A focused view is small enough to open fully; the whole card starts collapsed.
-    var expanded by remember(tree) {
-        mutableStateOf(if (focus == null) setOf(tree.label) else tree.expandablePaths())
-    }
+    val tree = view.tree
+    var expanded by remember(view) { mutableStateOf(view.expanded) }
 
     DetailsPanel(
         onDismiss = onDismiss,

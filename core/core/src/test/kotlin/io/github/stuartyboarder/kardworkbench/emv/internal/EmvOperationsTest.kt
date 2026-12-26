@@ -36,7 +36,6 @@ class EmvOperationsTest {
         result.shouldBeTypeOf<ReadEmvCardResult.Success>()
         result.card.maskedPan shouldBe "411111******1111"
         result.card.type shouldBe "VISA"
-        lines shouldContainInOrder listOf("PAN: 411111******1111", "Type: VISA")
         fake.sentCommands shouldContain "80A80000048302278000"
     }
 

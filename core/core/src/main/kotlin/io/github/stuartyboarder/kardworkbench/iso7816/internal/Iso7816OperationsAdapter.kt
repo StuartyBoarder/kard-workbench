@@ -104,9 +104,8 @@ internal class Iso7816OperationsAdapter(
                                 response.status.sw == SW_END_OF_FILE -> {
                                     append(response.data)
                                 }
-                                // Reading exactly to the end leaves the next offset outside the file.
                                 response.status.sw == SW_OFFSET_OUTSIDE_FILE && offset > 0 -> {
-                                    Unit
+                                    // Reading exactly to the end leaves the next offset outside the file.
                                 }
                                 else -> {
                                     truncated = true

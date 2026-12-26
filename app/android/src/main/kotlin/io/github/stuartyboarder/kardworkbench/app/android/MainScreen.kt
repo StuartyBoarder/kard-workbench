@@ -55,6 +55,7 @@ import io.github.stuartyboarder.kardworkbench.app.common.card.ScriptCard
 import io.github.stuartyboarder.kardworkbench.app.common.dialog.aboutDialog
 import io.github.stuartyboarder.kardworkbench.app.common.notification.NotificationCenter
 import io.github.stuartyboarder.kardworkbench.app.common.paletteFor
+import kotlinx.coroutines.flow.first
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -84,6 +85,8 @@ fun MainScreen(
     // The simulator has no card to tap, so read it when the Card screen is showing.
     LaunchedEffect(destination, state.readerState.isSimulator) {
         if (destination == Destination.CARD && state.readerState.isSimulator) {
+            // Switching the simulator on also refreshes the readers, so wait for that to finish.
+            viewModel.uiState.first { !it.isBusy }
             viewModel.onIntent(KardReaderIntent.ReadCard)
         }
     }
@@ -226,6 +229,7 @@ fun MainScreen(
                                     logMessages = state.logMessages,
                                     send = viewModel::onIntent,
                                     modifier = Modifier.weight(1f),
+                                    enabled = !state.isBusy,
                                 )
                             }
                         }

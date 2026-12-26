@@ -30,6 +30,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -82,8 +83,7 @@ class KardReaderViewModel(
     private val scriptOperations =
         scriptOperations ?: ScriptOperations(this.iso7816Operations, log, activeReader)
 
-    // One action at a time: a reader session is not safe for concurrent use.
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     init {
         log.setSink(this)
@@ -264,12 +264,11 @@ class KardReaderViewModel(
     }
 
     private fun handleReadCardAction(action: KardReaderIntent.ReadCardAction) {
-        _uiState.update { it.copy(itsoShellResult = null, emvCardResult = null) }
         when (action) {
             KardReaderIntent.ReadShellCmd2 -> readItsoShell(itsoOperations::readShellCmd2)
             KardReaderIntent.ReadShellCmd7 -> readItsoShell(itsoOperations::readShellCmd7)
             KardReaderIntent.ReadEmvCard -> readEmvCard()
-            KardReaderIntent.ReadCard -> perform(MessageId.READ_CARD) { readAnyCard() }
+            KardReaderIntent.ReadCard -> performCardRead(MessageId.READ_CARD) { readAnyCard() }
         }
     }
 
@@ -277,7 +276,8 @@ class KardReaderViewModel(
         id: MessageId,
         block: () -> ActionOutcome,
     ) {
-        _uiState.update { it.copy(pendingActions = it.pendingActions + 1) }
+        // A reader session is not safe for concurrent use, so ignore anything that arrives mid-action.
+        if (_uiState.getAndUpdate { it.copy(isBusy = true) }.isBusy) return
         scope.launch {
             try {
                 val outcome = block()
@@ -286,7 +286,7 @@ class KardReaderViewModel(
                 logTechnicalFailure(id, e)
                 _uiState.update { it.showMessage(id, id.genericFailure()) }
             } finally {
-                _uiState.update { it.copy(pendingActions = it.pendingActions - 1) }
+                _uiState.update { it.copy(isBusy = false) }
             }
         }
     }
@@ -298,8 +298,18 @@ class KardReaderViewModel(
         runAction(id) { block(_uiState.value) }
     }
 
+    private fun performCardRead(
+        id: MessageId,
+        read: () -> ActionOutcome,
+    ) {
+        runAction(id) {
+            _uiState.update { it.copy(itsoShellResult = null, emvCardResult = null) }
+            read()
+        }
+    }
+
     private fun readItsoShell(read: () -> ReadItsoShellResult) {
-        perform(MessageId.READ_ITSO_SHELL) {
+        performCardRead(MessageId.READ_ITSO_SHELL) {
             val result = read()
             ActionOutcome(
                 result =
@@ -340,7 +350,7 @@ class KardReaderViewModel(
     }
 
     private fun readEmvCard() {
-        perform(MessageId.READ_EMV_CARD) {
+        performCardRead(MessageId.READ_EMV_CARD) {
             val result = emvOperations.readCard()
             ActionOutcome(
                 result =

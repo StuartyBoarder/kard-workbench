@@ -166,6 +166,7 @@ private fun workspace(
             Modifier
                 .weight(1f)
                 .fillMaxHeight(),
+            enabled = !state.isBusy,
         )
     }
 }

@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import io.github.stuartyboarder.kardworkbench.api.LogItem
 import io.github.stuartyboarder.kardworkbench.app.common.KardReaderIntent
 import io.github.stuartyboarder.kardworkbench.app.common.ThemeMode
+import io.github.stuartyboarder.kardworkbench.app.common.label
 
 @Composable
 internal fun actionRail(
@@ -95,9 +96,6 @@ internal fun railButton(
         Text(text)
     }
 }
-
-private val LogItem.label: String
-    get() = if (this == LogItem.COMMENTS) "Comments" else name
 
 @Composable
 private fun railSwitch(

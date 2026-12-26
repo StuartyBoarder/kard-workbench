@@ -156,6 +156,7 @@ private class RecordingClipboard : Clipboard {
         entry = clipEntry
     }
 
+    @Suppress("OVERRIDE_DEPRECATION")
     override val nativeClipboard: NativeClipboard
         get() = error("Not used by this test")
 }

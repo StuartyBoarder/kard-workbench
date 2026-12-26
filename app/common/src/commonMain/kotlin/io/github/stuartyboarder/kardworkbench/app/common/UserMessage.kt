@@ -234,10 +234,14 @@ internal object UserMessages {
                 )
             }
             ReaderListResult.NfcDisabled -> {
-                readersUnavailable("NFC is turned off. Turn it on in your device settings, then refresh the reader list.")
+                readersUnavailable(
+                    "NFC is turned off. Turn it on in your device settings, then refresh the reader list.",
+                )
             }
             ReaderListResult.NfcNotSupported -> {
-                readersUnavailable("This device does not support NFC. Turn on the Simulator switch to try the app.")
+                readersUnavailable(
+                    "This device does not support NFC. Turn on the Simulator switch to try the app.",
+                )
             }
         }
 

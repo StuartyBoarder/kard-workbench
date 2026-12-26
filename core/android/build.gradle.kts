@@ -15,6 +15,12 @@ android {
         debug {
             enableUnitTestCoverage = true
         }
+        release {
+            ndk {
+                // Bundles native symbol tables from Skiko/AndroidX into the .aab
+                debugSymbolLevel = "FULL"
+            }
+        }
     }
 }
 

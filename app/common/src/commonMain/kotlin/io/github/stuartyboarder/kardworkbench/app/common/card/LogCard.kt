@@ -38,6 +38,7 @@ fun LogCard(
     logMessages: List<String>,
     send: (KardReaderIntent) -> Unit,
     modifier: Modifier = Modifier.Companion,
+    enabled: Boolean = true,
 ) {
     var query by remember { mutableStateOf("") }
     val visibleLines =
@@ -66,7 +67,7 @@ fun LogCard(
         "L",
         modifier,
         {
-            OutlineButton("CLEAR") { send(KardReaderIntent.ClearLog) }
+            OutlineButton("CLEAR", enabled) { send(KardReaderIntent.ClearLog) }
         },
     ) {
         CodeField(

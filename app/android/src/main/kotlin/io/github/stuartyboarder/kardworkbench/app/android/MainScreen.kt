@@ -1,25 +1,22 @@
 package io.github.stuartyboarder.kardworkbench.app.android
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryScrollableTabRow
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -30,7 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,7 +55,6 @@ import io.github.stuartyboarder.kardworkbench.app.common.card.ScriptCard
 import io.github.stuartyboarder.kardworkbench.app.common.dialog.aboutDialog
 import io.github.stuartyboarder.kardworkbench.app.common.notification.NotificationCenter
 import io.github.stuartyboarder.kardworkbench.app.common.paletteFor
-import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -68,9 +64,9 @@ fun MainScreen(
 ) {
     val viewModel = remember(readerManager) { KardReaderViewModel(readerManager = readerManager) }
     val state by viewModel.uiState.collectAsState()
-    val tabs = listOf("Reader", "APDU", "Quick APDU", "Script", "Details", "Log")
-    val pagerState = rememberPagerState(pageCount = { tabs.size })
-    val coroutineScope = rememberCoroutineScope()
+    var destination by rememberSaveable { mutableStateOf(Destination.CARD) }
+    var commandMode by rememberSaveable { mutableStateOf(CommandMode.APDU) }
+    var showReaderSheet by rememberSaveable { mutableStateOf(false) }
     val hexPadState = remember { HexPadState() }
     val focusManager = LocalFocusManager.current
     var showNotifications by remember { mutableStateOf(false) }
@@ -79,18 +75,20 @@ fun MainScreen(
         value = loadAboutInfo(context)
     }
 
-    // Swiping to another page should dismiss the keypad with the field that owned it.
-    LaunchedEffect(pagerState.currentPage) {
+    // Leaving a screen should dismiss the keypad with the field that owned it.
+    LaunchedEffect(destination, commandMode) {
         focusManager.clearFocus(force = true)
         hexPadState.clear()
     }
 
-    // The simulator has no card to tap, so read it when the Details page is showing.
-    LaunchedEffect(pagerState.currentPage, state.readerState.isSimulator) {
-        if (pagerState.currentPage == 4 && state.readerState.isSimulator) {
+    // The simulator has no card to tap, so read it when the Card screen is showing.
+    LaunchedEffect(destination, state.readerState.isSimulator) {
+        if (destination == Destination.CARD && state.readerState.isSimulator) {
             viewModel.onIntent(KardReaderIntent.ReadCard)
         }
     }
+
+    BackHandler(enabled = destination != Destination.CARD) { destination = Destination.CARD }
 
     // Refresh on launch and on return to the app, as NFC may have been switched on or off.
     val isWindowFocused = LocalWindowInfo.current.isWindowFocused
@@ -98,9 +96,9 @@ fun MainScreen(
         if (isWindowFocused) viewModel.onIntent(KardReaderIntent.RefreshReaders)
     }
 
-    // TODO remove hard coding
-    LaunchedEffect(pagerState.currentPage) {
-        if (pagerState.currentPage == 4) {
+    // Card taps are only read while the Card screen is showing.
+    LaunchedEffect(destination) {
+        if (destination == Destination.CARD) {
             readerManager.register {
                 viewModel.onIntent(KardReaderIntent.ReadCard)
             }
@@ -157,62 +155,49 @@ fun MainScreen(
                                     .navigationBarsPadding(),
                             onDone = { focusManager.clearFocus(force = true) },
                         )
+                    } else {
+                        DestinationBar(destination) { destination = it }
                     }
                 },
             ) { innerPadding ->
-                Column(
+                Box(
                     modifier =
                         Modifier
                             .fillMaxSize()
-                            .padding(innerPadding)
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                            .padding(innerPadding),
                 ) {
-                    // Visual indicator + tap-to-switch support
-                    PrimaryScrollableTabRow(
-                        selectedTabIndex = pagerState.currentPage,
-                        edgePadding = 0.dp,
-                        modifier = Modifier.padding(bottom = 8.dp),
-                    ) {
-                        tabs.forEachIndexed { index, title ->
-                            Tab(
-                                selected = pagerState.currentPage == index,
-                                onClick = { coroutineScope.launch { pagerState.animateScrollToPage(index) } },
-                                text = { Text(title) },
-                            )
-                        }
-                    }
-
-                    Box(
+                    Column(
                         modifier =
                             Modifier
-                                .weight(1f)
-                                .fillMaxWidth(),
+                                .fillMaxSize()
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        HorizontalPager(
-                            state = pagerState,
-                            modifier = Modifier.fillMaxSize(),
-                        ) { page ->
-                            Column(Modifier.fillMaxSize()) {
-                                when (page) {
-                                    0 -> {
-                                        ReaderCard(state.readerState, !state.isBusy, viewModel::onIntent)
-                                    }
-                                    1 -> {
-                                        ApduCard(
-                                            apduState = state.apduState,
-                                            enabled = !state.isBusy,
-                                            send = viewModel::onIntent,
-                                            hexPadState = hexPadState,
-                                        )
-                                        Spacer(Modifier.height(10.dp))
-                                        LogCard(
-                                            logMessages = state.logMessages,
-                                            send = viewModel::onIntent,
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                    }
-                                    2 -> {
-                                        Column(Modifier.verticalScroll(rememberScrollState())) {
+                        when (destination) {
+                            Destination.CARD -> {
+                                ReaderStatusBar(state.readerState) { showReaderSheet = true }
+                                CardDetailsCard(
+                                    modifier = Modifier.weight(1f),
+                                    itsoShellResult = state.itsoShellResult,
+                                    emvCardResult = state.emvCardResult,
+                                )
+                            }
+                            Destination.COMMANDS -> {
+                                CommandModePicker(commandMode) { commandMode = it }
+                                Column(
+                                    Modifier
+                                        .weight(1f)
+                                        .verticalScroll(rememberScrollState()),
+                                ) {
+                                    when (commandMode) {
+                                        CommandMode.APDU ->
+                                            ApduCard(
+                                                apduState = state.apduState,
+                                                enabled = !state.isBusy,
+                                                send = viewModel::onIntent,
+                                                hexPadState = hexPadState,
+                                            )
+                                        CommandMode.QUICK ->
                                             QuickApduCard(
                                                 selectFileState = state.selectFileState,
                                                 readBinaryState = state.readBinaryState,
@@ -223,60 +208,51 @@ fun MainScreen(
                                                 compact = true,
                                                 hexPadState = hexPadState,
                                             )
-                                            Spacer(Modifier.height(10.dp))
-                                            LogCard(
-                                                logMessages = state.logMessages,
-                                                send = viewModel::onIntent,
-                                                modifier = Modifier.height(500.dp),
-                                            )
-                                        }
-                                    }
-                                    3 -> {
-                                        ScriptCard(state.scriptState, !state.isBusy, viewModel::onIntent, {})
-                                        Spacer(Modifier.height(10.dp))
-                                        LogCard(
-                                            logMessages = state.logMessages,
-                                            send = viewModel::onIntent,
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                    }
-                                    4 -> {
-                                        CardDetailsCard(
-                                            modifier = Modifier.weight(1f),
-                                            itsoShellResult = state.itsoShellResult,
-                                            emvCardResult = state.emvCardResult,
-                                        )
-                                    }
-                                    5 -> {
-                                        LogCard(
-                                            logMessages = state.logMessages,
-                                            send = viewModel::onIntent,
-                                            modifier = Modifier.fillMaxSize(),
-                                        )
+                                        CommandMode.SCRIPT ->
+                                            ScriptCard(state.scriptState, !state.isBusy, viewModel::onIntent, {})
                                     }
                                 }
+                                if (!hexPadState.active) {
+                                    LastLogLine(state.logMessages.lastOrNull()) { destination = Destination.LOG }
+                                }
                             }
+                            Destination.LOG ->
+                                LogCard(
+                                    logMessages = state.logMessages,
+                                    send = viewModel::onIntent,
+                                    modifier = Modifier.weight(1f),
+                                )
                         }
-
-                        NotificationCenter(
-                            messages = state.messages,
-                            selectedSeverity = null,
-                            send = viewModel::onIntent,
-                            onNewNotification = { showNotifications = false },
-                            showAll = showNotifications,
-                            modifier =
-                                Modifier
-                                    .align(Alignment.BottomCenter)
-                                    .padding(bottom = 8.dp),
-                        )
-                        aboutDialog(
-                            isVisible = state.isAboutVisible,
-                            version = aboutInfo.version,
-                            appLicense = aboutInfo.appLicense,
-                            librariesJson = aboutInfo.librariesJson,
-                            send = viewModel::onIntent,
-                        )
                     }
+
+                    NotificationCenter(
+                        messages = state.messages,
+                        selectedSeverity = null,
+                        send = viewModel::onIntent,
+                        onNewNotification = { showNotifications = false },
+                        showAll = showNotifications,
+                        modifier =
+                            Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(bottom = 8.dp),
+                    )
+                    aboutDialog(
+                        isVisible = state.isAboutVisible,
+                        version = aboutInfo.version,
+                        appLicense = aboutInfo.appLicense,
+                        librariesJson = aboutInfo.librariesJson,
+                        send = viewModel::onIntent,
+                    )
+                }
+            }
+            if (showReaderSheet) {
+                ModalBottomSheet(onDismissRequest = { showReaderSheet = false }) {
+                    ReaderCard(
+                        state.readerState,
+                        !state.isBusy,
+                        viewModel::onIntent,
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                    )
                 }
             }
         }

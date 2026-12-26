@@ -61,8 +61,8 @@ interface CardLog {
                 LogItem.COMMENTS to true,
                 LogItem.ATR to true,
                 LogItem.APDU to true,
-                LogItem.EMV to true,
-                LogItem.ITSO to true,
+                LogItem.EMV to false,
+                LogItem.ITSO to false,
                 LogItem.PAN to false,
             )
     }

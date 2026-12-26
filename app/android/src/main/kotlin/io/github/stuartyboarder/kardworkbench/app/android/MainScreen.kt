@@ -68,6 +68,7 @@ fun MainScreen(
     var destination by rememberSaveable { mutableStateOf(Destination.CARD) }
     var commandMode by rememberSaveable { mutableStateOf(CommandMode.APDU) }
     var showReaderSheet by rememberSaveable { mutableStateOf(false) }
+    var showSettings by rememberSaveable { mutableStateOf(false) }
     val hexPadState = remember { HexPadState() }
     val focusManager = LocalFocusManager.current
     var showNotifications by remember { mutableStateOf(false) }
@@ -137,6 +138,12 @@ fun MainScreen(
                                             },
                                         ),
                                     contentDescription = "Notifications",
+                                )
+                            }
+                            IconButton(onClick = { showSettings = true }) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_settings),
+                                    contentDescription = "Settings",
                                 )
                             }
                             IconButton(onClick = { viewModel.onIntent(KardReaderIntent.OpenAbout) }) {
@@ -254,6 +261,9 @@ fun MainScreen(
                         send = viewModel::onIntent,
                     )
                 }
+            }
+            if (showSettings) {
+                LogSettingsSheet(state.logSettings, viewModel::onIntent) { showSettings = false }
             }
             if (showReaderSheet) {
                 ModalBottomSheet(onDismissRequest = { showReaderSheet = false }) {

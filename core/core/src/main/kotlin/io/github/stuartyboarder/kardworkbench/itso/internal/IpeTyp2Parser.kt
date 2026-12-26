@@ -40,14 +40,7 @@ internal fun List<ByteString>.parseIpeTyp2(
 
     val iin = reader.readPaddingAndIin(header.byteLength, bitMap.iinPresent)
 
-    val valueRecordDataGroups =
-        if (entry.valueGroupPresent) {
-            drop(1).map {
-                it.parseValueRecordDataGroup(entry, TYP2_VG_FORMAT_REVISION)
-            }
-        } else {
-            null
-        }
+    val valueRecordDataGroups = parseValueRecordDataGroups(entry, TYP2_VG_FORMAT_REVISION)
 
     return IpeTyp2(
         entryIndex = entryIndex,

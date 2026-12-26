@@ -13,6 +13,12 @@ import kotlinx.io.bytestring.ByteString
 
 private val logger = KotlinLogging.logger {}
 
+// ITSO TS 1000-2, clause 7.2: a 2-byte value group header followed by 15-byte value records.
+// A Value Group Extension is at least its 2-byte VGXLength and VGXRef (clause 7.5).
+private const val VALUE_GROUP_HEADER_BYTES = 2
+internal const val VALUE_RECORD_BYTES = 15
+private const val MIN_VALUE_GROUP_EXTENSION_BYTES = 2
+
 // TYP 2, TYP 14, TYP 16, TYP 22 and TYP 23 have typed parsers; every other TYP keeps its raw
 // payload. A typed IPE that cannot be parsed is also returned as unparsed data so callers still
 // see the original bytes.
@@ -57,6 +63,25 @@ internal fun List<ByteString>.parseIpeData(
         )
     }
 
+// The groups following the IPE Data Group, in SCT order. The directory entry's VGP flag decides
+// whether they are value groups; a disagreement with the chain is logged and the IPE is kept.
+internal fun List<ByteString>.parseValueRecordDataGroups(
+    entry: DirectoryEntry.Ipe,
+    expectedFormatRevision: Int,
+): List<ValueRecordDataGroup>? {
+    val groups = drop(1)
+    if (!entry.valueGroupPresent) {
+        if (groups.isNotEmpty()) {
+            logger.warn { "TYP ${entry.typ} IPE has no value group flag, ignoring ${groups.size} trailing groups" }
+        }
+        return null
+    }
+    if (groups.isEmpty()) {
+        logger.warn { "TYP ${entry.typ} IPE has the value group flag set but no value groups" }
+    }
+    return groups.map { it.parseValueRecordDataGroup(entry, expectedFormatRevision) }
+}
+
 internal fun ByteString.parseValueRecordDataGroup(
     entry: DirectoryEntry.Ipe,
     expectedFormatRevision: Int,
@@ -68,15 +93,36 @@ internal fun ByteString.parseValueRecordDataGroup(
             "unsupported VGFormatRevision ${header.formatRevision}"
         }
         val bitMap = ValueRecordBitMap.fromInt(header.bitMap)
+        val recordsEnd = VALUE_GROUP_HEADER_BYTES + bitMap.numValueRecord * VALUE_RECORD_BYTES
+        require(recordsEnd <= header.byteLength) {
+            "${bitMap.numValueRecord} value records do not fit in VGLength of ${header.byteLength} bytes"
+        }
+        require(header.byteLength <= size) {
+            "VGLength of ${header.byteLength} bytes exceeds the $size bytes available"
+        }
         val valueRecords =
             buildList {
                 repeat(bitMap.numValueRecord) {
-                    add(reader.readBytes(15).parseValueRecord(entry))
+                    add(reader.readBytes(VALUE_RECORD_BYTES).parseValueRecord(entry))
                 }
+            }
+        val remainder = reader.readBytes(header.byteLength - recordsEnd)
+        val extension =
+            if (bitMap.vgxPresent) {
+                require(remainder.size >= MIN_VALUE_GROUP_EXTENSION_BYTES) {
+                    "VGX flag set but VGLength leaves no room for an extension"
+                }
+                remainder
+            } else {
+                require((0 until remainder.size).all { remainder[it] == 0.toByte() }) {
+                    "Non-zero value group padding"
+                }
+                null
             }
         ValueRecordDataGroup.Parsed(
             header = header,
             valueRecords = valueRecords,
+            extension = extension,
         )
     }.getOrElse {
         logger.error(it) { "Error parsing ValueRecordDataGroup: $it" }
@@ -119,8 +165,13 @@ private data class ValueRecordBitMap(
     companion object {
         fun fromInt(raw: Int): ValueRecordBitMap {
             val presence = (raw shr 1) and 0x1F
+            // Records are marked by a run of leading ones: 00000, 10000, 11000 ... 11111.
+            val numValueRecord = presence.countOneBits()
+            require(presence == (0x1F shl (5 - numValueRecord)) and 0x1F) {
+                "invalid VGBitMap ${raw.toString(2).padStart(6, '0')}"
+            }
             return ValueRecordBitMap(
-                numValueRecord = presence.countOneBits(),
+                numValueRecord = numValueRecord,
                 vgxPresent = raw and 0x01 == 0x01,
             )
         }

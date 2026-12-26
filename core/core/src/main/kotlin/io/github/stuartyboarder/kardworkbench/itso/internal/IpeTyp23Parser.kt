@@ -101,14 +101,7 @@ internal fun List<ByteString>.parseIpeTyp23(
 
     val iin = reader.readPaddingAndIin(header.byteLength, bitMap.iinPresent)
 
-    val valueRecordDataGroups =
-        if (entry.valueGroupPresent) {
-            drop(1).map {
-                it.parseValueRecordDataGroup(entry, header.formatRevision + 8)
-            }
-        } else {
-            null
-        }
+    val valueRecordDataGroups = parseValueRecordDataGroups(entry, header.formatRevision + 8)
 
     return IpeTyp23(
         entryIndex = entryIndex,
@@ -145,11 +138,13 @@ internal fun List<ByteString>.parseIpeTyp23(
 }
 
 internal fun ByteString.parseIpeTyp23ValueRecord(): ValueRecord {
+    require(size == VALUE_RECORD_BYTES) { "value record needs $VALUE_RECORD_BYTES bytes, got $size" }
     val reader = BitReader(this)
     val common = reader.readValueRecordCommon()
     val countRemainingRidesJourneys = reader.readByte().toInt() and 0xFF
     val countTransfers = reader.readByte().toInt() and 0xFF
     val typ23ValueFlags = reader.readByte().toInt() and 0xFF
+    // The last two bytes are RFU and deliberately not read.
 
     return IpeTyp23ValueRecord(
         transactionType = common.transactionType,

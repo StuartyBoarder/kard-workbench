@@ -36,6 +36,9 @@ sealed interface ValueRecordDataGroup {
     data class Parsed(
         val header: ValueGroupHeader,
         val valueRecords: List<ValueRecord>,
+        // Set when VGBitMap flags a Value Group Extension (ITSO TS 1000-2, clause 7.5): the
+        // undecoded bytes from the last value record to the end of VGLength, padding included.
+        val extension: ByteString? = null,
     ) : ValueRecordDataGroup
 
     @Serializable

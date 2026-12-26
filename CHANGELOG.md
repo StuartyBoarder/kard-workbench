@@ -1,5 +1,20 @@
 # Changelog
 
+## [3.1.0](https://github.com/StuartyBoarder/kard-workbench/compare/v3.0.0...v3.1.0) (2026-12-26)
+
+
+### Features
+
+* **android:** add log settings ([#218](https://github.com/StuartyBoarder/kard-workbench/issues/218)) ([734a2ac](https://github.com/StuartyBoarder/kard-workbench/commit/734a2acb0675edd751ff83921d9c404ef335ba54))
+* **ui:** replace Android tab pager with bottom navigation ([#214](https://github.com/StuartyBoarder/kard-workbench/issues/214)) ([1977bc4](https://github.com/StuartyBoarder/kard-workbench/commit/1977bc4e86bc6d7dfaf6c213c9bcf363d4595355))
+
+
+### Bug Fixes
+
+* allow live log text to be selected and copied ([#213](https://github.com/StuartyBoarder/kard-workbench/issues/213)) ([76e94ce](https://github.com/StuartyBoarder/kard-workbench/commit/76e94ce91008132ce7b2c770764b004fe4ce221f))
+* end binary file reads on the right status words ([#216](https://github.com/StuartyBoarder/kard-workbench/issues/216)) ([73d79f6](https://github.com/StuartyBoarder/kard-workbench/commit/73d79f6b8f5ea32d5c0b43db42710ff02f2e6210))
+* ignore new actions while one is running ([#217](https://github.com/StuartyBoarder/kard-workbench/issues/217)) ([a5bccff](https://github.com/StuartyBoarder/kard-workbench/commit/a5bccffafe0843e2390306ce8f5262ad3c68127b))
+
 ## [3.0.0](https://github.com/StuartyBoarder/kard-workbench/compare/v2.3.0...v3.0.0) (2026-12-26)
 
 

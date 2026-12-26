@@ -6,8 +6,13 @@ import kotlinx.io.bytestring.ByteString
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 
-// ITSO TS 1000-5:2025-03, clause 2.10, Tables 31, 31a, 31b and 32, 32a, 32b: the typed contents
-// of the TYP 23 IPE. Optional elements are null when their IPEBitMap bit is absent.
+// ITSO TS 1000-5:2025-03, clause 2.10: the typed contents of the TYP 23 IPE (Tables 31, 31a,
+// 31b and 32, 32a, 32b) and of its value records (Tables 33, 33a, 33b, see IpeTyp23ValueRecord).
+// Optional elements are null when their IPEBitMap bit is absent.
+//
+// valueRecordDataGroups keeps the VRDG copies in Sector Chain Table order, including any that
+// could not be parsed. Position alone does not always identify the current copy, so use
+// valueRecords, which orders by TS#, to find the latest record.
 @Serializable
 data class IpeTyp23(
     override val entryIndex: Int,
@@ -59,4 +64,8 @@ data class IpeTyp23ValueRecord(
     val countRemainingRidesJourneys: Int,
     val countTransfers: Int,
     val typ23ValueFlags: Int,
-) : ParsedValueRecord
+) : ParsedValueRecord {
+    // TYP23ValueFlags, Table 33.
+    val autoRenew: Boolean get() = typ23ValueFlags and 0x01 != 0
+    val usedChecked: Boolean get() = typ23ValueFlags and 0x02 != 0
+}

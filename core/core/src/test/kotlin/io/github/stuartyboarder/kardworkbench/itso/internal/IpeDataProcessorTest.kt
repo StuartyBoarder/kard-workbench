@@ -352,6 +352,19 @@ class IpeDataProcessorTest {
         }
 
         @Test
+        fun `sizes a value group as VGLength plus InstanceID and Seal`() {
+            // given VGLength 5 (20 bytes) + 8 byte InstanceID + 8 byte Seal, then sector padding
+            val ipeBytes = ipeBytes(32, endSentinel = 0x0A)
+            val vrdgBytes = ipeBytes(36, endSentinel = 0x0B, padding = 12)
+
+            // when
+            val result = listOf(ipeBytes, vrdgBytes).combineIpeSectors()
+
+            // then
+            result.dataGroups()[1] shouldBe vrdgBytes.substring(0, 36)
+        }
+
+        @Test
         fun `reports an incomplete trailing group`() {
             // given
             val complete = ipeBytes(32, endSentinel = 0x0A)

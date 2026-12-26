@@ -15,6 +15,7 @@ import io.github.stuartyboarder.kardworkbench.itso.api.ValueRecordParseFailureRe
 import io.github.stuartyboarder.kardworkbench.itso.internal.DateDecoder.decodeDateTime
 import io.kotest.assertions.assertSoftly
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -325,6 +326,39 @@ class IpeTyp23ParserTest {
     }
 
     @Nested
+    inner class IpeTyp23ValueRecordFields {
+        @Test
+        fun `requires a full 15 byte value record`() {
+            // expect
+            shouldThrow<IllegalArgumentException> {
+                typ23ValueRecord().substring(0, 13).parseIpeTyp23ValueRecord()
+            }
+        }
+
+        @Test
+        fun `decodes the auto renew flag from bit 0`() {
+            // when
+            val result = typ23ValueRecord(typ23ValueFlags = 0x01).parseIpeTyp23ValueRecord()
+
+            // then
+            result.shouldBeTypeOf<IpeTyp23ValueRecord>()
+            result.autoRenew shouldBe true
+            result.usedChecked shouldBe false
+        }
+
+        @Test
+        fun `decodes the used checked flag from bit 1`() {
+            // when
+            val result = typ23ValueRecord(typ23ValueFlags = 0x02).parseIpeTyp23ValueRecord()
+
+            // then
+            result.shouldBeTypeOf<IpeTyp23ValueRecord>()
+            result.autoRenew shouldBe false
+            result.usedChecked shouldBe true
+        }
+    }
+
+    @Nested
     inner class IpeTyp23ValueRecordDataGroupParsing {
         @Test
         fun `parses a typ 23 ipe with a value record data group`() {
@@ -425,6 +459,113 @@ class IpeTyp23ParserTest {
                     .single()
                     .shouldBeTypeOf<ValueRecordDataGroup.Unparsed>()
             unparsed.reason shouldBe ValueRecordParseFailureReason.MalformedData
+        }
+
+        @Test
+        fun `rejects value records that overrun VGLength`() {
+            // given two records in the buffer but a VGLength that only covers one
+            val group =
+                valueRecordDataGroup(1, listOf(typ23ValueRecord(), typ23ValueRecord()))
+                    .withByte(0) { (it and 0x03) or (5 shl 2) }
+
+            // expect
+            parseSingleGroup(group).shouldBeTypeOf<ValueRecordDataGroup.Unparsed>()
+        }
+
+        @Test
+        fun `rejects a VGLength longer than the data`() {
+            // given
+            val group =
+                valueRecordDataGroup(1, listOf(typ23ValueRecord()))
+                    .withByte(0) { (it and 0x03) or (6 shl 2) }
+
+            // expect
+            parseSingleGroup(group).shouldBeTypeOf<ValueRecordDataGroup.Unparsed>()
+        }
+
+        @Test
+        fun `rejects non-zero value group padding`() {
+            // given one record ends at byte 17 of 20
+            val group = valueRecordDataGroup(1, listOf(typ23ValueRecord())).withByte(19) { 0x01 }
+
+            // expect
+            parseSingleGroup(group).shouldBeTypeOf<ValueRecordDataGroup.Unparsed>()
+        }
+
+        @Test
+        fun `ignores bytes beyond VGLength`() {
+            // given
+            val bytes = valueRecordDataGroup(1, listOf(typ23ValueRecord())).toByteArray() + ByteArray(16) { 1 }
+            val group = ByteString(*bytes)
+
+            // expect
+            parseSingleGroup(group).shouldBeTypeOf<ValueRecordDataGroup.Parsed>()
+        }
+
+        @Test
+        fun `preserves a value group extension`() {
+            // given the VGX bit (bit 4 of byte 1) is set and bytes follow the record
+            val group =
+                valueRecordDataGroup(1, listOf(typ23ValueRecord()))
+                    .withByte(1) { it or 0x10 }
+                    .withByte(17) { 0x04 }
+                    .withByte(19) { 0x7F }
+
+            // when
+            val result = parseSingleGroup(group)
+
+            // then
+            result.shouldBeTypeOf<ValueRecordDataGroup.Parsed>().extension shouldBe "04007F".hexToByteString()
+        }
+
+        @Test
+        fun `rejects a VGBitMap with a gap in its records`() {
+            // given VGBitMap 101000
+            val group =
+                valueRecordDataGroup(1, listOf(typ23ValueRecord(), typ23ValueRecord()))
+                    .withByte(0) { (it and 0xFC) or 0x02 }
+                    .withByte(1) { (it and 0x0F) or 0x80 }
+
+            // expect
+            parseSingleGroup(group).shouldBeTypeOf<ValueRecordDataGroup.Unparsed>()
+        }
+
+        @Test
+        fun `returns no value groups when the flag is set but none follow`() {
+            // when
+            val result = parseTyp23WithValueGroups(typ23Payload(1, OptionalElements()), emptyList())
+
+            // then
+            result.valueRecordDataGroups.shouldNotBeNull().shouldBeEmpty()
+        }
+
+        @Test
+        fun `ignores trailing groups when the flag is not set`() {
+            // given
+            val group = valueRecordDataGroup(1, listOf(typ23ValueRecord()))
+
+            // when
+            val result =
+                listOf(typ23Payload(1, OptionalElements()), group)
+                    .parseIpeTyp23(entryIndex = 1, entry = ipeDirEntry(typ = 23))
+
+            // then
+            result.valueRecordDataGroups.shouldBeNull()
+        }
+
+        private fun parseSingleGroup(group: ByteString) =
+            parseTyp23WithValueGroups(typ23Payload(1, OptionalElements()), listOf(group))
+                .valueRecordDataGroups
+                .shouldNotBeNull()
+                .single()
+
+        private fun ByteString.withByte(
+            index: Int,
+            change: (Int) -> Int,
+        ): ByteString {
+            val bytes = toByteArray()
+            bytes[index] = change(bytes[index].toInt() and 0xFF).toByte()
+            return ByteString(*bytes)
         }
 
         @Test

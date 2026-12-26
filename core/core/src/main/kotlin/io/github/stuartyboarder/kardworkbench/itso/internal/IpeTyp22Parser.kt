@@ -122,14 +122,7 @@ internal fun List<ByteString>.parseIpeTyp22(
 
     val iin = reader.readPaddingAndIin(header.byteLength, bitMap.iinPresent)
 
-    val valueRecordDataGroups =
-        if (entry.valueGroupPresent) {
-            drop(1).map {
-                it.parseValueRecordDataGroup(entry, ifr + 8)
-            }
-        } else {
-            null
-        }
+    val valueRecordDataGroups = parseValueRecordDataGroups(entry, ifr + 8)
 
     return IpeTyp22(
         entryIndex = entryIndex,

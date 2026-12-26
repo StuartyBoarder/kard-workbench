@@ -101,24 +101,18 @@ internal fun TreeNode.expandablePaths(path: String = label): Set<String> =
         setOf(path) + children.flatMap { it.expandablePaths("$path/${it.label}") }
     }
 
-/** A tree to show in the details dialog, and which of its nodes start open. */
-internal data class DetailsView(
-    val tree: TreeNode,
-    val expanded: Set<String> = setOf(tree.label),
-)
-
+/** Builds the tree for [DetailsDialog] from any serializable value. */
 internal inline fun <reified T> detailsTree(
     title: String,
     value: T,
 ): TreeNode = treeJson.encodeToJsonElement(value).toTree(title)
 
 @Composable
-internal fun CardDetailsDialog(
-    view: DetailsView,
+internal fun DetailsDialog(
+    tree: TreeNode,
     onDismiss: () -> Unit,
 ) {
-    val tree = view.tree
-    var expanded by remember(view) { mutableStateOf(view.expanded) }
+    var expanded by remember(tree) { mutableStateOf(setOf(tree.label)) }
 
     DetailsPanel(
         onDismiss = onDismiss,

@@ -25,11 +25,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.stuartyboarder.kardworkbench.app.common.OutlineButton
 import io.github.stuartyboarder.kardworkbench.app.common.SectionCard
-import io.github.stuartyboarder.kardworkbench.app.common.dialog.CardDetailsDialog
-import io.github.stuartyboarder.kardworkbench.app.common.dialog.DetailsView
+import io.github.stuartyboarder.kardworkbench.app.common.dialog.DetailsDialog
 import io.github.stuartyboarder.kardworkbench.app.common.dialog.TreeNode
 import io.github.stuartyboarder.kardworkbench.app.common.dialog.detailsTree
-import io.github.stuartyboarder.kardworkbench.app.common.dialog.expandablePaths
 import io.github.stuartyboarder.kardworkbench.app.common.itso.itsoFvcLabel
 import io.github.stuartyboarder.kardworkbench.app.common.itso.itsoTypeLabel
 import io.github.stuartyboarder.kardworkbench.emv.api.EmvApplicationSummary
@@ -49,9 +47,9 @@ fun CardDetailsCard(
     itsoShellResult: ReadItsoShellResult.Success? = null,
     emvCardResult: ReadEmvCardResult.Success? = null,
 ) {
-    var details by remember(itsoShellResult, emvCardResult) { mutableStateOf<DetailsView?>(null) }
+    var details by remember(itsoShellResult, emvCardResult) { mutableStateOf<TreeNode?>(null) }
 
-    details?.let { CardDetailsDialog(it, onDismiss = { details = null }) }
+    details?.let { DetailsDialog(it, onDismiss = { details = null }) }
 
     SectionCard(
         title = "Card Details",
@@ -59,13 +57,12 @@ fun CardDetailsCard(
         modifier = modifier,
         action = {
             OutlineButton("Details", itsoShellResult != null || emvCardResult != null) {
-                val tree =
+                details =
                     if (itsoShellResult != null) {
                         detailsTree("ITSO Shell", itsoShellResult)
                     } else {
                         detailsTree("EMV Card", checkNotNull(emvCardResult))
                     }
-                details = DetailsView(tree)
             }
         },
     ) {
@@ -73,8 +70,7 @@ fun CardDetailsCard(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            // A single item is small enough to open fully.
-            val showItem = { tree: TreeNode -> details = DetailsView(tree, tree.expandablePaths()) }
+            val showItem = { tree: TreeNode -> details = tree }
 
             if (itsoShellResult != null) {
                 ItsoPanels(itsoShellResult, showItem)

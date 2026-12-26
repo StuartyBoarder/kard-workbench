@@ -1,5 +1,6 @@
 package io.github.stuartyboarder.kardworkbench.app.common.card
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,6 +25,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.stuartyboarder.kardworkbench.app.common.OutlineButton
 import io.github.stuartyboarder.kardworkbench.app.common.SectionCard
+import io.github.stuartyboarder.kardworkbench.app.common.dialog.DetailsFocus
 import io.github.stuartyboarder.kardworkbench.app.common.dialog.EmvCardDetails
 import io.github.stuartyboarder.kardworkbench.app.common.dialog.ItsoShellDetails
 import io.github.stuartyboarder.kardworkbench.app.common.itso.itsoFvcLabel
@@ -45,13 +47,21 @@ fun CardDetailsCard(
     itsoShellResult: ReadItsoShellResult.Success? = null,
     emvCardResult: ReadEmvCardResult.Success? = null,
 ) {
-    var showDetails by remember(itsoShellResult, emvCardResult) { mutableStateOf(false) }
+    // What the details dialog is showing: nothing, the whole card (null focus) or one part of it.
+    var details by remember(itsoShellResult, emvCardResult) { mutableStateOf<DetailsRequest?>(null) }
 
-    if (showDetails) {
+    fun showOnly(
+        title: String,
+        vararg path: String,
+    ) {
+        details = DetailsRequest(DetailsFocus(title, path.toList()))
+    }
+
+    details?.let { request ->
         if (itsoShellResult != null) {
-            ItsoShellDetails(itsoShellResult, onDismiss = { showDetails = false })
+            ItsoShellDetails(itsoShellResult, onDismiss = { details = null }, focus = request.focus)
         } else if (emvCardResult != null) {
-            EmvCardDetails(emvCardResult, onDismiss = { showDetails = false })
+            EmvCardDetails(emvCardResult, onDismiss = { details = null }, focus = request.focus)
         }
     }
 
@@ -59,14 +69,18 @@ fun CardDetailsCard(
         title = "Card Details",
         badge = "D",
         modifier = modifier,
-        action = { OutlineButton("Details", itsoShellResult != null || emvCardResult != null) { showDetails = true } },
+        action = {
+            OutlineButton("Details", itsoShellResult != null || emvCardResult != null) {
+                details = DetailsRequest(focus = null)
+            }
+        },
     ) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (itsoShellResult != null) {
-                InfoRow {
+                InfoRow(onClick = { showOnly("Shell Environment", "shellEnvironment") }) {
                     val env = itsoShellResult.shellEnvironment
                     row("ISRN", env.isrn.value)
                     row("FVC", env.fvc.itsoFvcLabel())
@@ -78,8 +92,8 @@ fun CardDetailsCard(
                         row("IPE", "No IPEs")
                     }
                 } else {
-                    ipeEntries.forEach { ipe ->
-                        InfoRow {
+                    ipeEntries.forEachIndexed { index, ipe ->
+                        InfoRow(onClick = { showOnly("IPE OID ${ipe.entry.oid}", "ipes", "${index + 1}") }) {
                             row("Type", ipe.entry.typ.itsoTypeLabel())
                             pair(
                                 "OID",
@@ -106,13 +120,15 @@ fun CardDetailsCard(
                 }
             } else if (emvCardResult != null) {
                 val card = emvCardResult.card
-                InfoRow {
+                InfoRow(onClick = { showOnly("Card", "card") }) {
                     row("PAN", card.maskedPan ?: "Unknown")
                     row("Type", card.type ?: "Unknown")
                     row("Expiry Date", card.expiryDate?.toString() ?: "Unknown")
                 }
-                card.applications.forEach { application ->
-                    InfoRow {
+                card.applications.forEachIndexed { index, application ->
+                    InfoRow(
+                        onClick = { showOnly("Application ${index + 1}", "card", "applications", "${index + 1}") },
+                    ) {
                         row("Application", application.label ?: "Unknown")
                         row("AID", application.aid ?: "Unknown")
                     }
@@ -121,6 +137,10 @@ fun CardDetailsCard(
         }
     }
 }
+
+private data class DetailsRequest(
+    val focus: DetailsFocus?,
+)
 
 @DslMarker
 annotation class InfoRowDsl
@@ -165,6 +185,7 @@ class InfoRowScope {
 @Composable
 internal fun InfoRow(
     modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
     content: InfoRowScope.() -> Unit,
 ) {
     OutlinedCard(
@@ -174,6 +195,7 @@ internal fun InfoRow(
             modifier =
                 Modifier
                     .fillMaxWidth()
+                    .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
                     .padding(10.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {

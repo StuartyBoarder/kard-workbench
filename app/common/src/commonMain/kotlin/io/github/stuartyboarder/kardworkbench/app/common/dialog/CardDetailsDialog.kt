@@ -96,6 +96,17 @@ internal fun JsonElement.toTree(label: String): TreeNode =
         }
     }
 
+// A single part of the card, addressed by the field names leading to it (array items count from 1).
+internal data class DetailsFocus(
+    val title: String,
+    val path: List<String>,
+)
+
+internal fun TreeNode.focusOn(focus: DetailsFocus): TreeNode =
+    focus.path
+        .fold(this) { node, label -> node.children.first { it.label == label } }
+        .copy(label = focus.title)
+
 internal fun TreeNode.expandablePaths(path: String = label): Set<String> =
     if (children.isEmpty()) {
         emptySet()
@@ -107,29 +118,36 @@ internal fun TreeNode.expandablePaths(path: String = label): Set<String> =
 internal fun EmvCardDetails(
     result: ReadEmvCardResult.Success,
     onDismiss: () -> Unit,
+    focus: DetailsFocus? = null,
 ) {
-    CardDetails(result = result, rootLabel = "EMV Card", onDismiss = onDismiss)
+    CardDetails(result = result, rootLabel = "EMV Card", focus = focus, onDismiss = onDismiss)
 }
 
 @Composable
 internal fun ItsoShellDetails(
     result: ReadItsoShellResult.Success,
     onDismiss: () -> Unit,
+    focus: DetailsFocus? = null,
 ) {
-    CardDetails(result = result, rootLabel = "ITSO Shell", onDismiss = onDismiss)
+    CardDetails(result = result, rootLabel = "ITSO Shell", focus = focus, onDismiss = onDismiss)
 }
 
 @Composable
 private inline fun <reified T> CardDetails(
     result: T,
     rootLabel: String,
+    focus: DetailsFocus?,
     noinline onDismiss: () -> Unit,
 ) {
     val tree =
-        remember(result, rootLabel) {
-            treeJson.encodeToJsonElement(result).toTree(rootLabel)
+        remember(result, rootLabel, focus) {
+            val full = treeJson.encodeToJsonElement(result).toTree(rootLabel)
+            if (focus == null) full else full.focusOn(focus)
         }
-    var expanded by remember(tree) { mutableStateOf(setOf(tree.label)) }
+    // A focused view is small enough to open fully; the whole card starts collapsed.
+    var expanded by remember(tree) {
+        mutableStateOf(if (focus == null) setOf(tree.label) else tree.expandablePaths())
+    }
 
     DetailsPanel(
         onDismiss = onDismiss,

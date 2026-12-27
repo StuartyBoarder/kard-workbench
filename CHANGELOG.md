@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.2.0](https://github.com/StuartyBoarder/kard-workbench/compare/v3.1.0...v3.2.0) (2026-12-27)
+
+
+### Features
+
+* **itso:** decode complex capping value group extensions ([#219](https://github.com/StuartyBoarder/kard-workbench/issues/219)) ([f263027](https://github.com/StuartyBoarder/kard-workbench/commit/f263027ea5049d9c6f5ec8c2b2b11b73adad7dc1))
+* **ui:** show IPE details as cards ([#220](https://github.com/StuartyBoarder/kard-workbench/issues/220)) ([e1c11c6](https://github.com/StuartyBoarder/kard-workbench/commit/e1c11c6df289124b0d1eee89bd57834d4a350cc2))
+
 ## [3.1.0](https://github.com/StuartyBoarder/kard-workbench/compare/v3.0.0...v3.1.0) (2026-12-26)
 
 

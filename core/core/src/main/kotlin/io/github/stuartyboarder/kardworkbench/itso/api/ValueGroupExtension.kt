@@ -1,12 +1,32 @@
+@file:UseSerializers(ByteStringHexSerializer::class)
+
 package io.github.stuartyboarder.kardworkbench.itso.api
 
+import kotlinx.io.bytestring.ByteString
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
 
-// ITSO TS 1000-2:2025-03, clause 7.5 and TS 1000-5:2025-03, clause 4.1: a decoded Value Group
-// Extension. Amounts, rules and transaction types are kept as encoded; their meaning depends on
-// the capping rule that CapStrategyCode selects together with the IIN and OID.
+// ITSO TS 1000-2:2025-03, clause 7.5: a Value Group Extension, decoded where possible.
 @Serializable
 sealed interface ValueGroupExtension {
+    // payload is the bytes from the last value record to the end of VGLength, padding included.
+    @Serializable
+    data class Unparsed(
+        val payload: ByteString,
+        val reason: ValueGroupExtensionParseFailureReason,
+    ) : ValueGroupExtension
+}
+
+enum class ValueGroupExtensionParseFailureReason {
+    UnsupportedReference,
+    MalformedData,
+}
+
+// ITSO TS 1000-5:2025-03, clause 4.1: the decoded data sets. Amounts, rules and transaction
+// types are kept as encoded; their meaning depends on the capping rule that CapStrategyCode selects
+// together with the IIN and OID.
+@Serializable
+sealed interface ParsedValueGroupExtension : ValueGroupExtension {
     val reference: Int
     val capStrategyCode: Int
     val accumulators: List<CapAccumulator>
@@ -17,7 +37,7 @@ sealed interface ValueGroupExtension {
         override val capStrategyCode: Int,
         override val accumulators: List<CapAccumulator>,
         val location: Loc1?,
-    ) : ValueGroupExtension {
+    ) : ParsedValueGroupExtension {
         override val reference: Int get() = 1
     }
 
@@ -26,7 +46,7 @@ sealed interface ValueGroupExtension {
     data class ComplexCappingFull(
         override val capStrategyCode: Int,
         override val accumulators: List<CapAccumulator>,
-    ) : ValueGroupExtension {
+    ) : ParsedValueGroupExtension {
         override val reference: Int get() = 2
     }
 }

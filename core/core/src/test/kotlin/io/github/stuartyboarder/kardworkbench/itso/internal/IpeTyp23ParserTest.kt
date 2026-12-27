@@ -10,6 +10,8 @@ import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Type
 import io.github.stuartyboarder.kardworkbench.itso.api.PaymentAmount
 import io.github.stuartyboarder.kardworkbench.itso.api.PaymentMethod
 import io.github.stuartyboarder.kardworkbench.itso.api.Percentage
+import io.github.stuartyboarder.kardworkbench.itso.api.ValueGroupExtension
+import io.github.stuartyboarder.kardworkbench.itso.api.ValueGroupExtensionParseFailureReason
 import io.github.stuartyboarder.kardworkbench.itso.api.ValueRecordDataGroup
 import io.github.stuartyboarder.kardworkbench.itso.api.ValueRecordParseFailureReason
 import io.github.stuartyboarder.kardworkbench.itso.internal.DateDecoder.decodeDateTime
@@ -515,7 +517,11 @@ class IpeTyp23ParserTest {
             val result = parseSingleGroup(group)
 
             // then
-            result.shouldBeTypeOf<ValueRecordDataGroup.Parsed>().extension shouldBe "04007F".hexToByteString()
+            result.shouldBeTypeOf<ValueRecordDataGroup.Parsed>().extension shouldBe
+                ValueGroupExtension.Unparsed(
+                    "04007F".hexToByteString(),
+                    ValueGroupExtensionParseFailureReason.UnsupportedReference,
+                )
         }
 
         @Test

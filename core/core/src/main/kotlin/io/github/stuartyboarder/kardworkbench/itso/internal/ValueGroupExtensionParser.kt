@@ -1,18 +1,36 @@
 package io.github.stuartyboarder.kardworkbench.itso.internal
 
+import io.github.oshai.kotlinlogging.KotlinLogging
 import io.github.stuartyboarder.kardworkbench.itso.api.CapAccumulator
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1
+import io.github.stuartyboarder.kardworkbench.itso.api.ParsedValueGroupExtension
 import io.github.stuartyboarder.kardworkbench.itso.api.ValueGroupExtension
+import io.github.stuartyboarder.kardworkbench.itso.api.ValueGroupExtensionParseFailureReason
 import io.github.stuartyboarder.kardworkbench.util.BitReader
 import kotlinx.io.bytestring.ByteString
+
+private val logger = KotlinLogging.logger {}
 
 private const val BLOCK_BYTES = 4
 private const val CAP_ACCUMULATOR_SETS = 4
 
 // ITSO TS 1000-2:2025-03, clause 7.5: VGXLength (6 bits, in blocks, including itself and its
-// padding) then VGXRef (10 bits). Returns null for a reference this library does not decode,
-// including the extended and ASN.1 codings flagged by the top two bits of VGXRef.
-internal fun ByteString.parseValueGroupExtension(): ValueGroupExtension? {
+// padding) then VGXRef (10 bits). A bad extension must not cost the caller the value records,
+// so it is returned as unparsed rather than failing the group.
+internal fun ByteString.parseValueGroupExtension(): ValueGroupExtension =
+    runCatching {
+        parseCapExtension() ?: unparsed(ValueGroupExtensionParseFailureReason.UnsupportedReference)
+    }.getOrElse {
+        logger.warn(it) { "Error parsing Value Group Extension" }
+        unparsed(ValueGroupExtensionParseFailureReason.MalformedData)
+    }
+
+private fun ByteString.unparsed(reason: ValueGroupExtensionParseFailureReason) =
+    ValueGroupExtension.Unparsed(payload = this, reason = reason)
+
+// Null for a reference this library does not decode, including the extended and ASN.1 codings
+// flagged by the top two bits of VGXRef.
+private fun ByteString.parseCapExtension(): ParsedValueGroupExtension? {
     val header = BitReader(this)
     val length = header.readBits(6) * BLOCK_BYTES
     val reference = header.readBits(10)
@@ -28,7 +46,7 @@ internal fun ByteString.parseValueGroupExtension(): ValueGroupExtension? {
     val extension =
         if (reference == 1) {
             val accumulators = List(CAP_ACCUMULATOR_SETS) { reader.readReducedCapAccumulator() }
-            ValueGroupExtension.ComplexCappingReduced(capStrategyCode, accumulators, reader.readCapLocation())
+            ParsedValueGroupExtension.ComplexCappingReduced(capStrategyCode, accumulators, reader.readCapLocation())
         } else {
             reader.readFullCapExtension(capStrategyCode)
         }
@@ -50,7 +68,7 @@ private fun BitReader.readReducedCapAccumulator() =
     )
 
 // Table AD2: four 11-byte sets, followed by a location and time for each set in turn.
-private fun BitReader.readFullCapExtension(capStrategyCode: Int): ValueGroupExtension.ComplexCappingFull {
+private fun BitReader.readFullCapExtension(capStrategyCode: Int): ParsedValueGroupExtension.ComplexCappingFull {
     val sets =
         List(CAP_ACCUMULATOR_SETS) {
             CapAccumulator(
@@ -63,7 +81,7 @@ private fun BitReader.readFullCapExtension(capStrategyCode: Int): ValueGroupExte
                 dayCount = readBits(16),
             )
         }
-    return ValueGroupExtension.ComplexCappingFull(
+    return ParsedValueGroupExtension.ComplexCappingFull(
         capStrategyCode = capStrategyCode,
         accumulators = sets.map { it.copy(location = readCapLocation(), dateTimeStamp = readItsoDateTime()) },
     )

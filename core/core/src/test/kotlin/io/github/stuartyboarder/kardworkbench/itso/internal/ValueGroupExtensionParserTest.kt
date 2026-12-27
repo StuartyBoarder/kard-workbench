@@ -2,8 +2,9 @@ package io.github.stuartyboarder.kardworkbench.itso.internal
 
 import io.github.stuartyboarder.kardworkbench.itso.api.CapAccumulator
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Payload
+import io.github.stuartyboarder.kardworkbench.itso.api.ParsedValueGroupExtension
 import io.github.stuartyboarder.kardworkbench.itso.api.ValueGroupExtension
-import io.kotest.assertions.throwables.shouldThrow
+import io.github.stuartyboarder.kardworkbench.itso.api.ValueGroupExtensionParseFailureReason
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
@@ -33,7 +34,7 @@ class ValueGroupExtensionParserTest {
         val extension = data.parseValueGroupExtension()
 
         // then
-        val reduced = extension.shouldBeInstanceOf<ValueGroupExtension.ComplexCappingReduced>()
+        val reduced = extension.shouldBeInstanceOf<ParsedValueGroupExtension.ComplexCappingReduced>()
         reduced.capStrategyCode shouldBe 0xABCD
         reduced.accumulators shouldHaveSize 4
         reduced.accumulators.last() shouldBe
@@ -59,7 +60,7 @@ class ValueGroupExtensionParserTest {
         val extension = data.parseValueGroupExtension()
 
         // then
-        val full = extension.shouldBeInstanceOf<ValueGroupExtension.ComplexCappingFull>()
+        val full = extension.shouldBeInstanceOf<ParsedValueGroupExtension.ComplexCappingFull>()
         full.accumulators.map { it.lastFarePaid } shouldBe List(4) { 250 }
         full.accumulators.map { it.uncapped } shouldBe List(4) { 100 }
         full.accumulators[1].location?.locationCode shouldBe Loc1Payload.ShortRailNlc("9813")
@@ -68,21 +69,25 @@ class ValueGroupExtensionParserTest {
     }
 
     @Test
-    fun `leaves other references undecoded`() {
+    fun `keeps the bytes of other references as unparsed`() {
         // expect
-        bytes("04030000").parseValueGroupExtension().shouldBeNull()
-        bytes("05010000").parseValueGroupExtension().shouldBeNull()
+        listOf("04030000", "05010000").forEach {
+            bytes(it).parseValueGroupExtension() shouldBe
+                ValueGroupExtension.Unparsed(bytes(it), ValueGroupExtensionParseFailureReason.UnsupportedReference)
+        }
     }
 
     @Test
-    fun `rejects a VGXLength longer than the data`() {
+    fun `keeps the bytes of a VGXLength longer than the data as unparsed`() {
         // expect
-        shouldThrow<IllegalArgumentException> { bytes("30010000").parseValueGroupExtension() }
+        bytes("30010000").parseValueGroupExtension() shouldBe
+            ValueGroupExtension.Unparsed(bytes("30010000"), ValueGroupExtensionParseFailureReason.MalformedData)
     }
 
     @Test
-    fun `rejects a VGXLength too short for its data set`() {
+    fun `keeps the bytes of a VGXLength too short for its data set as unparsed`() {
         // expect
-        shouldThrow<IllegalArgumentException> { bytes("0401ABCD").parseValueGroupExtension() }
+        bytes("0401ABCD").parseValueGroupExtension() shouldBe
+            ValueGroupExtension.Unparsed(bytes("0401ABCD"), ValueGroupExtensionParseFailureReason.MalformedData)
     }
 }

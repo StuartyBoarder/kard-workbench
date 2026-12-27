@@ -112,7 +112,7 @@ internal fun ByteString.parseValueRecordDataGroup(
                 require(remainder.size >= MIN_VALUE_GROUP_EXTENSION_BYTES) {
                     "VGX flag set but VGLength leaves no room for an extension"
                 }
-                remainder
+                remainder.parseValueGroupExtension()
             } else {
                 require((0 until remainder.size).all { remainder[it] == 0.toByte() }) {
                     "Non-zero value group padding"
@@ -123,13 +123,6 @@ internal fun ByteString.parseValueRecordDataGroup(
             header = header,
             valueRecords = valueRecords,
             extension = extension,
-            // A bad extension must not cost the caller the value records, so it only loses the typed form.
-            decodedExtension =
-                extension?.let { bytes ->
-                    runCatching { bytes.parseValueGroupExtension() }
-                        .onFailure { logger.warn(it) { "Error parsing Value Group Extension" } }
-                        .getOrNull()
-                },
         )
     }.getOrElse {
         logger.error(it) { "Error parsing ValueRecordDataGroup: $it" }

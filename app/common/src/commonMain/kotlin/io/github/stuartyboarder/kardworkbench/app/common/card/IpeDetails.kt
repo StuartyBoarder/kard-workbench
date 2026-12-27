@@ -22,7 +22,9 @@ import io.github.stuartyboarder.kardworkbench.itso.api.IpeHeader
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp16
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp2
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp22
+import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp22ValueRecord
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp23
+import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp23ValueRecord
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp2Flags
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp2ValueFlags
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp2ValueRecord
@@ -59,29 +61,29 @@ private fun IpeDetailsContent(ipe: IpeData) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(ipe.entry.typ.itsoTypeLabel(), style = MaterialTheme.typography.titleMedium)
             IpeDataCard(ipe)
-            when (ipe) {
-                is IpeTyp2 -> {
-                    ipe.valueRecords.forEach { record ->
-                        DetailsSection("Transaction ${record.transactionSequenceNumber}") {
-                            valueRecordRows(record)
+            ipe.valueGroups().filterIsInstance<ParsedValueRecord>().forEach { record ->
+                DetailsSection("Transaction ${record.transactionSequenceNumber}") {
+                    valueRecordRows(record)
+                    when (record) {
+                        is IpeTyp2ValueRecord -> {
                             row("Balance", record.value.toString())
-                            row("Auto top-up", record.typ2ValueFlags.autoTopUp.toString())
+                            row("Auto top-up enabled", record.typ2ValueFlags.autoTopUp.toString())
+                        }
+                        is IpeTyp22ValueRecord -> {
+                            row("Active Pass Expiry", record.expiryDateCurrent.toString())
+                            row("Remaining Passes", record.numberRemainingPasses.toString())
+                            row("Stored Pass Expiry", record.expiryDateSp.toString())
+                        }
+                        is IpeTyp23ValueRecord -> {
+                            row("Remaining Rides", record.countRemainingRidesJourneys.toString())
                         }
                     }
                 }
-                is IpeTyp22 -> {
-                    TODO()
-                }
-                is IpeTyp23 -> {
-                    TODO()
-                }
-                else -> {}
             }
         }
     }
 }
 
-/** A titled card. Each block of IPE information gets its own. */
 @Composable
 private fun DetailsSection(
     title: String,
@@ -141,6 +143,14 @@ private fun InfoRowScope.valueRecordRows(record: ValueRecord) {
         }
     }
 }
+
+internal fun IpeData.valueGroups(): List<ValueRecord> =
+    when (this) {
+        is IpeTyp2 -> valueRecords
+        is IpeTyp22 -> valueRecords
+        is IpeTyp23 -> valueRecords
+        else -> null
+    }.orEmpty()
 
 @Preview
 @Composable

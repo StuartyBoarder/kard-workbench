@@ -53,8 +53,8 @@ internal class SimulatedReaderManager : ReaderManager {
             readCmd7Sector(1) to success(STR_DATA.hexToByteString()),
             readCmd7Sector(2) to success(ipeSector(0x40, lengthBlocks = 16)),
             readCmd7Sector(3) to success(ipeSector(0x80, lengthBlocks = 8)),
-            readCmd7Sector(4) to success(STR_VRDG.hexToByteString()),
-            readCmd7Sector(5) to success(STR_VRDG.hexToByteString()),
+            readCmd7Sector(4) to success(STR_VRDG_A.hexToByteString()),
+            readCmd7Sector(5) to success(STR_VRDG_B.hexToByteString()),
             // Hardware anti-tear uses only copy B, so S-2 holds no directory copy.
             readCmd7Sector(6) to success("00".repeat(ITSO_SECTOR_SIZE)),
             readCmd7Sector(7) to success(directoryCmd7),
@@ -68,8 +68,8 @@ internal class SimulatedReaderManager : ReaderManager {
             selectPath("0101") to STR_DATA.hexToByteString(),
             selectPath("0102") to ipeSector(0x40, lengthBlocks = 16),
             selectPath("0103") to ipeSector(0x80, lengthBlocks = 8),
-            selectPath("0104") to STR_VRDG.hexToByteString(),
-            selectPath("0105") to STR_VRDG.hexToByteString(),
+            selectPath("0104") to STR_VRDG_A.hexToByteString(),
+            selectPath("0105") to STR_VRDG_B.hexToByteString(),
             selectPath("0106") to directoryCmd2A,
             selectPath("0107") to directoryCmd2B,
         )
@@ -151,7 +151,16 @@ internal class SimulatedReaderManager : ReaderManager {
         private const val INSTANCE_ID = "11111111111111111111111111111111"
         private const val STR_DATA =
             "1801ff12340001f403e8138800fa012c0fa000015123000000000000000000000000000000000000$INSTANCE_ID"
-        private const val STR_VRDG = "230910043333334444444455019053d5e51002333333444444445500c853d5e5$INSTANCE_ID"
+        private const val STR_VRDG_A =
+            "2309" +
+                "7004333333444444445501f403d5e5" +
+                "7002333333444444445505dc03d5e5" +
+                INSTANCE_ID
+        private const val STR_VRDG_B =
+            "2309" +
+                "7003333333444444445503e803d5e5" +
+                "1001333333444444445507d003d5e5" +
+                INSTANCE_ID
         private const val ITSO_SECTOR_SIZE = 128
 
         // Packed 3-bit SCT entries for sectors 1..5: [4, 7, 7, 5, 7].

@@ -145,7 +145,7 @@ class ApiSerializationTest {
             )
         private val valueRecord =
             IpeTyp23ValueRecord(
-                transactionType = 1,
+                transactionType = TransactionType.Sale,
                 transactionSequenceNumber = 2,
                 dateTimeStamp = dateTime,
                 isamIdModifier = "0102".hexToByteString(),
@@ -178,7 +178,7 @@ class ApiSerializationTest {
             )
         private val typ22ValueRecord =
             IpeTyp22ValueRecord(
-                transactionType = 1,
+                transactionType = TransactionType.Sale,
                 transactionSequenceNumber = 2,
                 dateTimeStamp = dateTime,
                 isamIdModifier = "0102".hexToByteString(),
@@ -358,13 +358,12 @@ class ApiSerializationTest {
             )
         private val typ2ValueRecord =
             IpeTyp2ValueRecord(
-                transactionType = 1,
+                transactionType = TransactionType.Sale,
                 transactionSequenceNumber = 2,
                 dateTimeStamp = dateTime,
                 isamIdModifier = "01020304".hexToByteString(),
                 actionSequenceNumber = 3,
-                value = -200,
-                valueCurrency = currency,
+                value = Amount(-200L, currency),
                 countJourneyLegs = 2,
                 cumulativeFare = 450,
                 typ2ValueFlags = typ2ValueFlags,

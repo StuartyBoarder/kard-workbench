@@ -3,6 +3,9 @@ package io.github.stuartyboarder.kardworkbench.itso.api
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.serialization.Serializable
+import java.math.BigDecimal
+import java.text.NumberFormat
+import java.util.Locale
 
 private const val BLOCK_SIZE = 4
 
@@ -236,3 +239,69 @@ data class PaymentAmount(
     val methodOfPayment: PaymentMethod,
     val vatSalesTax: Percentage,
 )
+
+@Serializable
+data class Amount(
+    val amount: Long,
+    val currency: Currency,
+) {
+    override fun toString(): String {
+        // 1. Scale up to total minor units (pence), using BigDecimal to avoid Long overflow
+        val totalMinorUnits =
+            BigDecimal
+                .valueOf(amount)
+                .multiply(BigDecimal.valueOf(currency.scale.multiplier.toLong()))
+
+        // 2. Convert minor units (pence) to major units (pounds) by shifting 2 decimal places
+        val majorAmount = totalMinorUnits.movePointLeft(2)
+
+        return when (currency.type) {
+            Currency.Type.Local -> NumberFormat.getCurrencyInstance(Locale.UK).format(majorAmount)
+            Currency.Type.Global -> NumberFormat.getCurrencyInstance(Locale.US).format(majorAmount)
+            Currency.Type.Tokens -> "${majorAmount.stripTrailingZeros().toPlainString()} Tokens"
+            Currency.Type.ProductOwnerTokens -> "${majorAmount.stripTrailingZeros().toPlainString()} PO Tokens"
+        }
+    }
+}
+
+// ITSO TS 1000-5:2025-03, A.20: TransactionType = EventTypeCode (ENUMERATED, 0..31).
+// Entries are declared in spec order, so each ordinal is its encoded value.
+enum class TransactionType {
+    NotSpecified, // 0
+    Sale, // 1
+    ValidationOutwardJourneyIfReturnTicket, // 2
+    UndoPreviousEventWithoutRefund, // 3
+    StrLoad, // 4
+    StrAutoload, // 5
+    ValidationReturnJourney, // 6
+    StrDebit, // 7
+    Exchange, // 8
+    RedeemLoyaltyPoints, // 9
+    UndoPreviousEventWithRefund, // 10
+    CheckIn, // 11
+    CheckOut, // 12
+    ActivateStoredTicket, // 13
+    RecordOfMultipleLegJourney, // 14
+    CtaPaymentReceived, // 15
+    CheckInTransfer, // 16
+    BeInTransfer, // 17
+    UserModification, // 18
+    Consumed, // 19
+    MarkedAsBlocked, // 20
+    UndoBlocking, // 21
+    BeIn, // 22
+    BeOut, // 23
+    Interruption, // 24
+    RefundAuthorised, // 25
+    RfuCen1, // 26
+    RfuCen2, // 27
+    RfuCen3, // 28
+    NetworkIdSpecific1, // 29
+    NetworkIdSpecific2, // 30
+    NetworkIdSpecific3, // 31
+    ;
+
+    companion object {
+        fun fromCode(code: Int): TransactionType = entries.getOrElse(code) { NotSpecified }
+    }
+}

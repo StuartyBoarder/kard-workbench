@@ -33,7 +33,9 @@ import io.github.stuartyboarder.kardworkbench.app.common.itso.itsoTypeLabel
 import io.github.stuartyboarder.kardworkbench.emv.api.EmvApplicationSummary
 import io.github.stuartyboarder.kardworkbench.emv.api.EmvCardSummary
 import io.github.stuartyboarder.kardworkbench.emv.api.ReadEmvCardResult
+import io.github.stuartyboarder.kardworkbench.itso.api.IpeData
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp16
+import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp2
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp23
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Payload
@@ -49,7 +51,10 @@ fun CardDetailsCard(
 ) {
     var details by remember(itsoShellResult, emvCardResult) { mutableStateOf<TreeNode?>(null) }
 
+    var selectedIpe by remember(itsoShellResult, emvCardResult) { mutableStateOf<IpeData?>(null) }
+
     details?.let { DetailsDialog(it, onDismiss = { details = null }) }
+    selectedIpe?.let { IpeDetailsDialog(it, onDismiss = { selectedIpe = null }) }
 
     SectionCard(
         title = "Card Details",
@@ -73,7 +78,7 @@ fun CardDetailsCard(
             val showItem = { tree: TreeNode -> details = tree }
 
             if (itsoShellResult != null) {
-                ItsoPanels(itsoShellResult, showItem)
+                ItsoPanels(itsoShellResult, showItem, onShowIpe = { selectedIpe = it })
             } else if (emvCardResult != null) {
                 EmvPanels(emvCardResult.card, showItem)
             }
@@ -85,6 +90,7 @@ fun CardDetailsCard(
 private fun ItsoPanels(
     result: ReadItsoShellResult.Success,
     onShow: (TreeNode) -> Unit,
+    onShowIpe: (IpeData) -> Unit,
 ) {
     val env = result.shellEnvironment
     InfoRow(onClick = { onShow(detailsTree("Shell Environment", env)) }) {
@@ -99,7 +105,7 @@ private fun ItsoPanels(
         }
     }
     result.ipes.forEach { ipe ->
-        InfoRow(onClick = { onShow(detailsTree("IPE OID ${ipe.entry.oid}", ipe)) }) {
+        InfoRow(onClick = { onShowIpe(ipe) }) {
             row("Type", ipe.entry.typ.itsoTypeLabel())
             pair(
                 "OID",
@@ -109,6 +115,15 @@ private fun ItsoPanels(
             )
             row("Expiry Date", ipe.entry.expiryDate.toString())
             when (ipe) {
+                is IpeTyp2 -> {
+                    row(
+                        "Balance",
+                        ipe.valueRecords
+                            .first()
+                            .value
+                            .toString(),
+                    )
+                }
                 is IpeTyp16 -> {
                     row("DOB", ipe.dateOfBirth?.localDate.toString())
                 }
@@ -150,6 +165,7 @@ data class InfoEntry(
     val label: String,
     val value: String,
     val valueColor: Color? = null,
+    val wrap: Boolean = false,
 )
 
 @InfoRowDsl
@@ -161,8 +177,9 @@ class InfoRowScope {
         label: String,
         value: String,
         valueColor: Color? = null,
+        wrap: Boolean = false,
     ) {
-        rows.add(listOf(InfoEntry(label, value, valueColor)))
+        rows.add(listOf(InfoEntry(label, value, valueColor, wrap)))
     }
 
     /** Two-column row (2 items side by side) */
@@ -205,7 +222,7 @@ internal fun InfoRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    rowItems.forEach { (label, value, valueColor) ->
+                    rowItems.forEach { (label, value, valueColor, wrap) ->
                         if (label.isEmpty() && value.isEmpty()) {
                             Spacer(Modifier.weight(1f))
                         } else {
@@ -222,7 +239,7 @@ internal fun InfoRow(
                                     text = value,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = valueColor ?: MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1,
+                                    maxLines = if (wrap) Int.MAX_VALUE else 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }

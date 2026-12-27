@@ -56,7 +56,7 @@ data class IpeTyp23(
 
 @Serializable
 data class IpeTyp23ValueRecord(
-    override val transactionType: Int,
+    override val transactionType: TransactionType,
     override val transactionSequenceNumber: Int,
     override val dateTimeStamp: ItsoDateTime,
     override val isamIdModifier: ByteString,

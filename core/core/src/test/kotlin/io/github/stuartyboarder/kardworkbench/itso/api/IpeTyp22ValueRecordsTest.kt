@@ -40,7 +40,7 @@ class IpeTyp22ValueRecordsTest {
 
     private fun record(transactionSequenceNumber: Int) =
         IpeTyp22ValueRecord(
-            transactionType = 0,
+            transactionType = TransactionType.NotSpecified,
             transactionSequenceNumber = transactionSequenceNumber,
             dateTimeStamp = ItsoDateTime.Invalid(0),
             isamIdModifier = ByteString(0, 0, 0, 0),

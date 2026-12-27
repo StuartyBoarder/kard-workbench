@@ -64,7 +64,7 @@ sealed interface ValueRecord {
 // keeps its flat serialized shape.
 @Serializable
 sealed interface ParsedValueRecord : ValueRecord {
-    val transactionType: Int
+    val transactionType: TransactionType
     val transactionSequenceNumber: Int
     val dateTimeStamp: ItsoDateTime
     val isamIdModifier: ByteString

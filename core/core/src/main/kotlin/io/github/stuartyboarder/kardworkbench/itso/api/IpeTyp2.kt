@@ -59,13 +59,12 @@ data class IpeTyp2ValueFlags(
 // complement) balance, so it is negative when the product is overdrawn.
 @Serializable
 data class IpeTyp2ValueRecord(
-    override val transactionType: Int,
+    override val transactionType: TransactionType,
     override val transactionSequenceNumber: Int,
     override val dateTimeStamp: ItsoDateTime,
     override val isamIdModifier: ByteString,
     override val actionSequenceNumber: Int,
-    val value: Int,
-    val valueCurrency: Currency,
+    val value: Amount,
     val countJourneyLegs: Int,
     val cumulativeFare: Int,
     val typ2ValueFlags: IpeTyp2ValueFlags,

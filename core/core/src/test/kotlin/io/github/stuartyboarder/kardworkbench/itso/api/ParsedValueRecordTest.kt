@@ -13,7 +13,7 @@ class ParsedValueRecordTest {
         val records: List<ParsedValueRecord> =
             listOf(
                 IpeTyp22ValueRecord(
-                    transactionType = 1,
+                    transactionType = TransactionType.Sale,
                     transactionSequenceNumber = 2,
                     dateTimeStamp = dateTime,
                     isamIdModifier = "44444444".hexToByteString(),
@@ -24,7 +24,7 @@ class ParsedValueRecordTest {
                     expiryDateCurrent = ItsoDate.Invalid(0),
                 ),
                 IpeTyp23ValueRecord(
-                    transactionType = 5,
+                    transactionType = TransactionType.StrAutoload,
                     transactionSequenceNumber = 6,
                     dateTimeStamp = dateTime,
                     isamIdModifier = "55555555".hexToByteString(),
@@ -36,7 +36,7 @@ class ParsedValueRecordTest {
             )
 
         // then
-        records.map { it.transactionType } shouldBe listOf(1, 5)
+        records.map { it.transactionType } shouldBe listOf(TransactionType.Sale, TransactionType.StrAutoload)
         records.map { it.transactionSequenceNumber } shouldBe listOf(2, 6)
         records.map { it.dateTimeStamp } shouldBe listOf(dateTime, dateTime)
         records.map { it.isamIdModifier } shouldBe

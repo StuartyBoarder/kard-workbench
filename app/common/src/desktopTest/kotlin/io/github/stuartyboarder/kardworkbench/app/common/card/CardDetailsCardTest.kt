@@ -12,9 +12,18 @@ import io.github.stuartyboarder.kardworkbench.app.common.successfulItsoRead
 import io.github.stuartyboarder.kardworkbench.emv.api.EmvApplicationSummary
 import io.github.stuartyboarder.kardworkbench.emv.api.EmvCardSummary
 import io.github.stuartyboarder.kardworkbench.emv.api.ReadEmvCardResult
+import io.github.stuartyboarder.kardworkbench.itso.api.Currency
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeData
+import io.github.stuartyboarder.kardworkbench.itso.api.IpeHeader
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeParseFailureReason
+import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp2
+import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp2Flags
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDate
+import io.github.stuartyboarder.kardworkbench.itso.api.PaymentAmount
+import io.github.stuartyboarder.kardworkbench.itso.api.PaymentMethod
+import io.github.stuartyboarder.kardworkbench.itso.api.Percentage
+import io.github.stuartyboarder.kardworkbench.itso.api.ValueRecordDataGroup
+import io.github.stuartyboarder.kardworkbench.itso.api.ValueRecordParseFailureReason
 import kotlinx.datetime.LocalDate
 import kotlinx.io.bytestring.ByteString
 import org.junit.jupiter.api.Test
@@ -114,44 +123,6 @@ class CardDetailsCardTest {
             onNodeWithText("Sector Size").assertExists()
             onNodeWithText("ITSO Shell").assertDoesNotExist()
             onNodeWithText("Directory").assertDoesNotExist()
-        }
-
-    @Test
-    fun `opens only the clicked ipe when an ipe panel is clicked`() =
-        runComposeUiTest {
-            // given
-            val expiry = ItsoDate.Valid(date = LocalDate(2030, 1, 1), rawBits = 0x1F3A)
-            val result =
-                successfulItsoRead().copy(
-                    ipes =
-                        listOf(
-                            IpeData.UnparsedIpeData(
-                                entryIndex = 0,
-                                entry = ipe(oid = 111, type = 2, subType = 0, expiryDate = expiry),
-                                payload = ByteString(),
-                                reason = IpeParseFailureReason.UnsupportedTyp,
-                            ),
-                            IpeData.UnparsedIpeData(
-                                entryIndex = 1,
-                                entry = ipe(oid = 222, type = 2, subType = 0, expiryDate = expiry),
-                                payload = ByteString(),
-                                reason = IpeParseFailureReason.UnsupportedTyp,
-                            ),
-                        ),
-                )
-            setContent {
-                MaterialTheme {
-                    CardDetailsCard(itsoShellResult = result)
-                }
-            }
-
-            // when
-            onNodeWithText("222").performClick()
-
-            // then
-            onNodeWithText("IPE OID 222").assertIsDisplayed()
-            onNodeWithText("IPE OID 111").assertDoesNotExist()
-            onNodeWithText("Shell Environment").assertDoesNotExist()
         }
 
     @Test

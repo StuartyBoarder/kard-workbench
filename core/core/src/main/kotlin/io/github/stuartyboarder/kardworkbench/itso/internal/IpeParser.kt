@@ -5,6 +5,7 @@ import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeData
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeParseFailureReason
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDateTime
+import io.github.stuartyboarder.kardworkbench.itso.api.TransactionType
 import io.github.stuartyboarder.kardworkbench.itso.api.ValueRecord
 import io.github.stuartyboarder.kardworkbench.itso.api.ValueRecordDataGroup
 import io.github.stuartyboarder.kardworkbench.itso.api.ValueRecordParseFailureReason
@@ -142,7 +143,7 @@ internal fun ByteString.parseValueRecord(entry: DirectoryEntry.Ipe): ValueRecord
 
 // ITSO TS 1000-2:2025-03, clause 7.2.3, Table 14: every value record begins with the same fields.
 internal data class ValueRecordCommonFields(
-    val transactionType: Int,
+    val transactionType: TransactionType,
     val transactionSequenceNumber: Int,
     val dateTimeStamp: ItsoDateTime,
     val isamIdModifier: ByteString,
@@ -151,7 +152,7 @@ internal data class ValueRecordCommonFields(
 
 internal fun BitReader.readValueRecordCommon(): ValueRecordCommonFields =
     ValueRecordCommonFields(
-        transactionType = readBits(4),
+        transactionType = readTransactionType(),
         transactionSequenceNumber = readBits(12),
         dateTimeStamp = readItsoDateTime(),
         isamIdModifier = readBytes(4),

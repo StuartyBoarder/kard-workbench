@@ -82,7 +82,7 @@ data class IpeTyp22ValueFlags(
 // ITSO TS 1000-5:2025-03, Tables 29, 29a and 3.29: one TYP 22 value record.
 @Serializable
 data class IpeTyp22ValueRecord(
-    override val transactionType: Int,
+    override val transactionType: TransactionType,
     override val transactionSequenceNumber: Int,
     override val dateTimeStamp: ItsoDateTime,
     override val isamIdModifier: ByteString,

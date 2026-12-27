@@ -116,7 +116,7 @@ class IpeTyp23ValueRecordsTest {
         transactionSequenceNumber: Int,
         dateTimeStamp: Int = transactionSequenceNumber,
     ) = IpeTyp23ValueRecord(
-        transactionType = 0,
+        transactionType = TransactionType.NotSpecified,
         transactionSequenceNumber = transactionSequenceNumber,
         dateTimeStamp =
             ItsoDateTime.Valid(

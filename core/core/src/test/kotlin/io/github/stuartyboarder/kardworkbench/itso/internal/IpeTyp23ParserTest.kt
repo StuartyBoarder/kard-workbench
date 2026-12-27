@@ -10,6 +10,7 @@ import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Type
 import io.github.stuartyboarder.kardworkbench.itso.api.PaymentAmount
 import io.github.stuartyboarder.kardworkbench.itso.api.PaymentMethod
 import io.github.stuartyboarder.kardworkbench.itso.api.Percentage
+import io.github.stuartyboarder.kardworkbench.itso.api.TransactionType
 import io.github.stuartyboarder.kardworkbench.itso.api.ValueGroupExtension
 import io.github.stuartyboarder.kardworkbench.itso.api.ValueGroupExtensionParseFailureReason
 import io.github.stuartyboarder.kardworkbench.itso.api.ValueRecordDataGroup
@@ -315,7 +316,7 @@ class IpeTyp23ParserTest {
             // then
             result.shouldBeTypeOf<IpeTyp23ValueRecord>()
             assertSoftly(result) {
-                transactionType shouldBe 0x1
+                transactionType shouldBe TransactionType.Sale
                 transactionSequenceNumber shouldBe 0x222
                 dateTimeStamp shouldBe 0x333333.decodeDateTime()
                 isamIdModifier shouldBe "44444444".hexToByteString()

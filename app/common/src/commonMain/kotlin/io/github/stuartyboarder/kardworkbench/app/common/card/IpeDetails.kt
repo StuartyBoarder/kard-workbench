@@ -63,7 +63,9 @@ private fun IpeDataCard(ipe: IpeData) {
         row("Expiry Date", ipe.entry.expiryDate.toString())
         // Add the fields for each IPE type here.
         when (ipe) {
-            is IpeTyp16 -> row("DOB", ipe.dateOfBirth?.localDate?.toString() ?: "Unknown")
+            is IpeTyp16 -> {
+                row("DOB", ipe.dateOfBirth?.localDate?.toString() ?: "Unknown")
+            }
             is IpeTyp23 -> {
                 row("Origin", ipe.origin1?.toDisplayString() ?: "Unknown")
                 row("Destination", ipe.destination1?.toDisplayString() ?: "Unknown")

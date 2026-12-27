@@ -12,9 +12,18 @@ import io.github.stuartyboarder.kardworkbench.app.common.successfulItsoRead
 import io.github.stuartyboarder.kardworkbench.emv.api.EmvApplicationSummary
 import io.github.stuartyboarder.kardworkbench.emv.api.EmvCardSummary
 import io.github.stuartyboarder.kardworkbench.emv.api.ReadEmvCardResult
+import io.github.stuartyboarder.kardworkbench.itso.api.Currency
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeData
+import io.github.stuartyboarder.kardworkbench.itso.api.IpeHeader
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeParseFailureReason
+import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp2
+import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp2Flags
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDate
+import io.github.stuartyboarder.kardworkbench.itso.api.PaymentAmount
+import io.github.stuartyboarder.kardworkbench.itso.api.PaymentMethod
+import io.github.stuartyboarder.kardworkbench.itso.api.Percentage
+import io.github.stuartyboarder.kardworkbench.itso.api.ValueRecordDataGroup
+import io.github.stuartyboarder.kardworkbench.itso.api.ValueRecordParseFailureReason
 import kotlinx.datetime.LocalDate
 import kotlinx.io.bytestring.ByteString
 import org.junit.jupiter.api.Test
@@ -150,9 +159,63 @@ class CardDetailsCardTest {
 
             // then
             onNodeWithText("IPE OID 222").assertIsDisplayed()
+            onNodeWithText("IPE Data").assertIsDisplayed()
+            onNodeWithText("UnsupportedTyp").assertIsDisplayed()
             onNodeWithText("IPE OID 111").assertDoesNotExist()
             onNodeWithText("Shell Environment").assertDoesNotExist()
         }
+
+    @Test
+    fun `shows each value group on its own card`() =
+        runComposeUiTest {
+            // given
+            val group =
+                ValueRecordDataGroup.Unparsed(
+                    payload = ByteString(),
+                    reason = ValueRecordParseFailureReason.MalformedData,
+                )
+            setContent {
+                MaterialTheme {
+                    CardDetailsCard(
+                        itsoShellResult = successfulItsoRead().copy(ipes = listOf(typ2Ipe(listOf(group, group)))),
+                    )
+                }
+            }
+
+            // when
+            onNodeWithText("333").performClick()
+
+            // then
+            onNodeWithText("IPE Data").assertExists()
+            onNodeWithText("Value Group 1").assertExists()
+            onNodeWithText("Value Group 2").assertExists()
+        }
+
+    private fun typ2Ipe(groups: List<ValueRecordDataGroup>): IpeTyp2 {
+        val date = ItsoDate.Valid(date = LocalDate(2030, 1, 1), rawBits = 0x1F3A)
+        return IpeTyp2(
+            entryIndex = 0,
+            entry = ipe(oid = 333, type = 2, subType = 0, expiryDate = date),
+            ipeHeader = IpeHeader(length = 8, bitMap = 0, formatRevision = 1),
+            removeDate = 0,
+            productRetailer = 0,
+            typ2Flags = IpeTyp2Flags(raw = 0, printTicket = false, printReceipt = false),
+            threshold = 0,
+            topUpAmount = 0,
+            maxValue2 = 0,
+            maximumNegativeAmount = 0,
+            deposit =
+                PaymentAmount(
+                    amount = 0,
+                    currency = Currency.fromNibble(0),
+                    methodOfPayment = PaymentMethod.fromCode(0),
+                    vatSalesTax = Percentage(0),
+                ),
+            startDateAutoTopUp = date,
+            iin = null,
+            valueRecordDataGroups = groups,
+        )
+    }
 
     @Test
     fun `opens only the clicked application when an emv application panel is clicked`() =

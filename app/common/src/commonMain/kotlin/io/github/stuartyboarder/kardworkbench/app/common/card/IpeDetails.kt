@@ -34,6 +34,7 @@ import io.github.stuartyboarder.kardworkbench.itso.api.ParsedValueRecord
 import io.github.stuartyboarder.kardworkbench.itso.api.PaymentAmount
 import io.github.stuartyboarder.kardworkbench.itso.api.PaymentMethod
 import io.github.stuartyboarder.kardworkbench.itso.api.Percentage
+import io.github.stuartyboarder.kardworkbench.itso.api.TransactionType
 import io.github.stuartyboarder.kardworkbench.itso.api.ValueGroupHeader
 import io.github.stuartyboarder.kardworkbench.itso.api.ValueRecord
 import io.github.stuartyboarder.kardworkbench.itso.api.ValueRecordDataGroup
@@ -198,7 +199,7 @@ internal fun previewIpeTyp2(): IpeTyp2 {
                     valueRecords =
                         listOf(
                             IpeTyp2ValueRecord(
-                                transactionType = 1,
+                                transactionType = TransactionType.Sale,
                                 transactionSequenceNumber = 546,
                                 dateTimeStamp =
                                     ItsoDateTime.Valid(

@@ -6,20 +6,38 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.stuartyboarder.kardworkbench.app.common.PrimaryButton
 import io.github.stuartyboarder.kardworkbench.app.common.dialog.DetailsPanel
 import io.github.stuartyboarder.kardworkbench.app.common.itso.itsoTypeLabel
+import io.github.stuartyboarder.kardworkbench.itso.api.Amount
+import io.github.stuartyboarder.kardworkbench.itso.api.Currency
+import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeData
+import io.github.stuartyboarder.kardworkbench.itso.api.IpeHeader
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp16
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp2
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp22
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp23
+import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp2Flags
+import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp2ValueFlags
+import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp2ValueRecord
+import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDate
+import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDateTime
 import io.github.stuartyboarder.kardworkbench.itso.api.ParsedValueRecord
+import io.github.stuartyboarder.kardworkbench.itso.api.PaymentAmount
+import io.github.stuartyboarder.kardworkbench.itso.api.PaymentMethod
+import io.github.stuartyboarder.kardworkbench.itso.api.Percentage
+import io.github.stuartyboarder.kardworkbench.itso.api.ValueGroupHeader
 import io.github.stuartyboarder.kardworkbench.itso.api.ValueRecord
 import io.github.stuartyboarder.kardworkbench.itso.api.ValueRecordDataGroup
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.io.bytestring.ByteString
 import kotlinx.io.bytestring.toHexString
 
 @Composable
@@ -31,13 +49,33 @@ internal fun IpeDetailsDialog(
         onDismiss = onDismiss,
         actions = { PrimaryButton("Close", onClick = onDismiss) },
     ) {
-        SelectionContainer {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("IPE OID ${ipe.entry.oid}", style = MaterialTheme.typography.titleMedium)
-                IpeDataCard(ipe)
-                ipe.valueGroups().forEachIndexed { index, group ->
-                    ValueGroupCard("Value Group ${index + 1}", group)
+        IpeDetailsContent(ipe)
+    }
+}
+
+@Composable
+private fun IpeDetailsContent(ipe: IpeData) {
+    SelectionContainer {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(ipe.entry.typ.itsoTypeLabel(), style = MaterialTheme.typography.titleMedium)
+            IpeDataCard(ipe)
+            when (ipe) {
+                is IpeTyp2 -> {
+                    ipe.valueRecords.forEach { record ->
+                        DetailsSection("Transaction ${record.transactionSequenceNumber}") {
+                            valueRecordRows(record)
+                            row("Balance", record.value.toString())
+                            row("Auto top-up", record.typ2ValueFlags.autoTopUp.toString())
+                        }
+                    }
                 }
+                is IpeTyp22 -> {
+                    TODO()
+                }
+                is IpeTyp23 -> {
+                    TODO()
+                }
+                else -> {}
             }
         }
     }
@@ -63,6 +101,10 @@ private fun IpeDataCard(ipe: IpeData) {
         row("Expiry Date", ipe.entry.expiryDate.toString())
         // Add the fields for each IPE type here.
         when (ipe) {
+            is IpeTyp2 -> {
+                pair("Top-up Threshold", ipe.threshold.toString(), "Top-up Amount", ipe.topUpAmount.toString())
+                pair("Max Balance", ipe.maxValue2.toString(), "Max Negative", ipe.maximumNegativeAmount.toString())
+            }
             is IpeTyp16 -> {
                 row("DOB", ipe.dateOfBirth?.localDate?.toString() ?: "Unknown")
             }
@@ -83,34 +125,9 @@ private fun IpeDataCard(ipe: IpeData) {
     }
 }
 
-@Composable
-private fun ValueGroupCard(
-    title: String,
-    group: ValueRecordDataGroup,
-) {
-    DetailsSection(title) {
-        when (group) {
-            is ValueRecordDataGroup.Parsed -> {
-                if (group.valueRecords.isEmpty()) {
-                    row("Records", "None")
-                }
-                group.valueRecords.forEachIndexed { index, record -> valueRecordRows(index + 1, record) }
-            }
-            is ValueRecordDataGroup.Unparsed -> {
-                row("Not parsed", group.reason.name)
-                row("Data", group.payload.toHexString(), wrap = true)
-            }
-        }
-    }
-}
-
-private fun InfoRowScope.valueRecordRows(
-    number: Int,
-    record: ValueRecord,
-) {
+private fun InfoRowScope.valueRecordRows(record: ValueRecord) {
     when (record) {
         is ParsedValueRecord -> {
-            pair("Record", number.toString(), "TS#", record.transactionSequenceNumber.toString())
             pair(
                 "Transaction Type",
                 record.transactionType.toString(),
@@ -120,16 +137,79 @@ private fun InfoRowScope.valueRecordRows(
             row("Date", record.dateTimeStamp.toString())
         }
         is ValueRecord.UnparsedValueRecord -> {
-            row("Record", number.toString())
             row("Data", record.data.toHexString(), wrap = true)
         }
     }
 }
 
-private fun IpeData.valueGroups(): List<ValueRecordDataGroup> =
-    when (this) {
-        is IpeTyp2 -> valueRecordDataGroups
-        is IpeTyp22 -> valueRecordDataGroups
-        is IpeTyp23 -> valueRecordDataGroups
-        else -> null
-    }.orEmpty()
+@Preview
+@Composable
+fun IpeDetailsPreview() {
+    MaterialTheme(colorScheme = darkColorScheme()) {
+        IpeDetailsContent(previewIpeTyp2())
+    }
+}
+
+internal fun previewIpeTyp2(): IpeTyp2 {
+    val date = ItsoDate.Valid(date = LocalDate(2030, 1, 1), rawBits = 0x1F3A)
+    return IpeTyp2(
+        entryIndex = 1,
+        entry =
+            DirectoryEntry.Ipe(
+                oidExtensionFlag = false,
+                oid = 333,
+                typ = 2,
+                ptyp = 0,
+                valueGroupPresent = true,
+                iinInIpeDataset = false,
+                expiryDate = date,
+            ),
+        ipeHeader = IpeHeader(length = 6, bitMap = 0, formatRevision = 1),
+        removeDate = 0,
+        productRetailer = 0,
+        typ2Flags = IpeTyp2Flags(raw = 0, printTicket = false, printReceipt = false),
+        threshold = 0,
+        topUpAmount = 0,
+        maxValue2 = 0,
+        maximumNegativeAmount = 0,
+        deposit =
+            PaymentAmount(
+                amount = 0,
+                currency = Currency.fromNibble(0),
+                methodOfPayment = PaymentMethod.Known.Unspecified,
+                vatSalesTax = Percentage(0),
+            ),
+        startDateAutoTopUp = date,
+        iin = null,
+        valueRecordDataGroups =
+            listOf(
+                ValueRecordDataGroup.Parsed(
+                    header = ValueGroupHeader(length = 1, bitMap = 0, formatRevision = 9),
+                    valueRecords =
+                        listOf(
+                            IpeTyp2ValueRecord(
+                                transactionType = 1,
+                                transactionSequenceNumber = 546,
+                                dateTimeStamp =
+                                    ItsoDateTime.Valid(
+                                        value = LocalDateTime(2030, 1, 1, 12, 0),
+                                        rawBits = 0,
+                                    ),
+                                isamIdModifier = ByteString(1, 2, 3, 4),
+                                actionSequenceNumber = 1,
+                                value = Amount(1010L, Currency.fromNibble(0)),
+                                countJourneyLegs = 0,
+                                cumulativeFare = 0,
+                                typ2ValueFlags =
+                                    IpeTyp2ValueFlags(
+                                        raw = 1,
+                                        autoTopUp = true,
+                                        ipePriorityOverride = false,
+                                        autoTopUpInternal = false,
+                                    ),
+                            ),
+                        ),
+                ),
+            ),
+    )
+}

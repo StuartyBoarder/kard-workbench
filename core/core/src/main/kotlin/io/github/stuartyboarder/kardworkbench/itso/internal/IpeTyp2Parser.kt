@@ -1,5 +1,6 @@
 package io.github.stuartyboarder.kardworkbench.itso.internal
 
+import io.github.stuartyboarder.kardworkbench.itso.api.Amount
 import io.github.stuartyboarder.kardworkbench.itso.api.Currency
 import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryEntry
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp2
@@ -83,8 +84,7 @@ internal fun ByteString.parseIpeTyp2ValueRecord(): ValueRecord {
         dateTimeStamp = common.dateTimeStamp,
         isamIdModifier = common.isamIdModifier,
         actionSequenceNumber = common.actionSequenceNumber,
-        value = value,
-        valueCurrency = valueCurrency,
+        value = Amount(value.toLong(), valueCurrency),
         countJourneyLegs = countJourneyLegs,
         cumulativeFare = cumulativeFare,
         typ2ValueFlags = typ2ValueFlags,

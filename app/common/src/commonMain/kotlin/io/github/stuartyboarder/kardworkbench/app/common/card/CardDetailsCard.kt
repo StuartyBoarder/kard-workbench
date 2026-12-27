@@ -35,6 +35,7 @@ import io.github.stuartyboarder.kardworkbench.emv.api.EmvCardSummary
 import io.github.stuartyboarder.kardworkbench.emv.api.ReadEmvCardResult
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeData
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp16
+import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp2
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp23
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Payload
@@ -114,6 +115,15 @@ private fun ItsoPanels(
             )
             row("Expiry Date", ipe.entry.expiryDate.toString())
             when (ipe) {
+                is IpeTyp2 -> {
+                    row(
+                        "Balance",
+                        ipe.valueRecords
+                            .first()
+                            .value
+                            .toString(),
+                    )
+                }
                 is IpeTyp16 -> {
                     row("DOB", ipe.dateOfBirth?.localDate.toString())
                 }

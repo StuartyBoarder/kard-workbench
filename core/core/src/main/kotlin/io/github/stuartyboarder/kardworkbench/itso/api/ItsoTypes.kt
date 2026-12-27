@@ -3,6 +3,9 @@ package io.github.stuartyboarder.kardworkbench.itso.api
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.serialization.Serializable
+import java.math.BigDecimal
+import java.text.NumberFormat
+import java.util.Locale
 
 private const val BLOCK_SIZE = 4
 
@@ -236,3 +239,27 @@ data class PaymentAmount(
     val methodOfPayment: PaymentMethod,
     val vatSalesTax: Percentage,
 )
+
+@Serializable
+data class Amount(
+    val amount: Long,
+    val currency: Currency,
+) {
+    override fun toString(): String {
+        // 1. Scale up to total minor units (pence), using BigDecimal to avoid Long overflow
+        val totalMinorUnits =
+            BigDecimal
+                .valueOf(amount)
+                .multiply(BigDecimal.valueOf(currency.scale.multiplier.toLong()))
+
+        // 2. Convert minor units (pence) to major units (pounds) by shifting 2 decimal places
+        val majorAmount = totalMinorUnits.movePointLeft(2)
+
+        return when (currency.type) {
+            Currency.Type.Local -> NumberFormat.getCurrencyInstance(Locale.UK).format(majorAmount)
+            Currency.Type.Global -> NumberFormat.getCurrencyInstance(Locale.US).format(majorAmount)
+            Currency.Type.Tokens -> "${majorAmount.stripTrailingZeros().toPlainString()} Tokens"
+            Currency.Type.ProductOwnerTokens -> "${majorAmount.stripTrailingZeros().toPlainString()} PO Tokens"
+        }
+    }
+}

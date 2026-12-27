@@ -1,5 +1,6 @@
 package io.github.stuartyboarder.kardworkbench.itso.internal
 
+import io.github.stuartyboarder.kardworkbench.itso.api.Amount
 import io.github.stuartyboarder.kardworkbench.itso.api.Currency
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeData
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeParseFailureReason
@@ -144,8 +145,7 @@ class IpeTyp2ParserTest {
                 dateTimeStamp shouldBe 0x333333.decodeDateTime()
                 isamIdModifier shouldBe "44444444".hexToByteString()
                 actionSequenceNumber shouldBe 0x55
-                value shouldBe 1234
-                valueCurrency shouldBe Currency.fromNibble(0x05)
+                value shouldBe Amount(1234, Currency.fromNibble(0x05))
                 countJourneyLegs shouldBe 3
                 cumulativeFare shouldBe 0x1ABC
                 typ2ValueFlags.raw shouldBe 0x05
@@ -162,14 +162,16 @@ class IpeTyp2ParserTest {
 
             // then
             result.shouldBeTypeOf<IpeTyp2ValueRecord>()
-            result.value shouldBe -200
+            result.value.amount shouldBe -200
         }
 
         @Test
         fun `decodes the extremes of the signed value range`() {
             // expect
-            (typ2ValueRecord(value = 0x7FFF).parseIpeTyp2ValueRecord() as IpeTyp2ValueRecord).value shouldBe 32767
-            (typ2ValueRecord(value = 0x8000).parseIpeTyp2ValueRecord() as IpeTyp2ValueRecord).value shouldBe -32768
+            (typ2ValueRecord(value = 0x7FFF).parseIpeTyp2ValueRecord() as IpeTyp2ValueRecord).value.amount shouldBe
+                32767
+            (typ2ValueRecord(value = 0x8000).parseIpeTyp2ValueRecord() as IpeTyp2ValueRecord).value.amount shouldBe
+                -32768
         }
 
         @Test
@@ -226,7 +228,7 @@ class IpeTyp2ParserTest {
                     .shouldBeTypeOf<ValueRecordDataGroup.Parsed>()
             parsed.header.formatRevision shouldBe 9
             parsed.valueRecords shouldHaveSize count
-            parsed.valueRecords.map { (it as IpeTyp2ValueRecord).value } shouldBe (1..count).map { it * 100 }
+            parsed.valueRecords.map { (it as IpeTyp2ValueRecord).value.amount } shouldBe (1..count).map { it * 100 }
         }
 
         @Test
@@ -251,7 +253,7 @@ class IpeTyp2ParserTest {
             val result = parseTyp2WithValueGroups(typ2Payload(), listOf(current, previous))
 
             // then
-            result.valueRecords.map { it.value } shouldBe listOf(400, 300, 200, 100)
+            result.valueRecords.map { it.value.amount } shouldBe listOf(400, 300, 200, 100)
         }
 
         @Test

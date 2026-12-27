@@ -112,7 +112,7 @@ internal fun ByteString.parseValueRecordDataGroup(
                 require(remainder.size >= MIN_VALUE_GROUP_EXTENSION_BYTES) {
                     "VGX flag set but VGLength leaves no room for an extension"
                 }
-                remainder
+                remainder.parseValueGroupExtension()
             } else {
                 require((0 until remainder.size).all { remainder[it] == 0.toByte() }) {
                     "Non-zero value group padding"

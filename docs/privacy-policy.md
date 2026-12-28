@@ -4,7 +4,7 @@ Last updated Dec 28, 2026
 
 ## Summary
 
-Card data is processed on your own device and is not sent to us or anyone else. The Android app can send crash reports and usage data, and only if you turn that on. The app has no accounts or adverts.
+Card data is processed on your own device. It is only sent elsewhere if it is part of a crash report that you have chosen to share. The Android app can send crash reports and usage data, and only if you turn that on. The app has no accounts or adverts.
 
 This policy covers the Kard Workbench app for Android, Windows and macOS. It is developed by Stuart (GitHub: [StuartyBoarder](https://github.com/StuartyBoarder)), based in Scotland, referred to here as “we”.
 
@@ -27,9 +27,9 @@ Only read cards that you own or have permission to read.
 
 ## Crash reports and usage data (Android)
 
-Both are off unless you turn on **Share crash reports and usage data** in Settings. When it is on, the app uses Google's [Firebase Crashlytics](https://firebase.google.com/support/privacy) to send us reports of crashes. A report contains the type of error, where in the code it happened, details of your device and Android version, the app version, the time, and a random installation identifier. The app removes error messages before reporting a crash, so that card data is not included.
+Both are off unless you turn on **Share crash reports and usage data** in Settings. When it is on, the app uses Google's [Firebase Crashlytics](https://firebase.google.com/support/privacy) to send us reports of crashes. A report contains the type of error and its error message, where in the code it happened, details of your device and Android version, the app version, the time, and a random installation identifier. Error messages can sometimes quote data read from a card or typed into the app, which would then be part of the report.
 
-It also uses [Google Analytics for Firebase](https://firebase.google.com/support/privacy) to record usage events, such as the app being opened, a screen being shown and time spent in the app, with device details, approximate location and a random app identifier. These show what happened before a crash. The app does not add card data to them and does not collect the advertising ID.
+It also uses [Google Analytics for Firebase](https://firebase.google.com/support/privacy) to record usage events, such as the app being opened, a screen being shown and time spent in the app, with device details, approximate location and a random app identifier. These show what happened before a crash. The app does not add card data to usage events and does not collect the advertising ID.
 
 We use this information only to find and fix faults. The legal basis is your consent, which you can withdraw at any time by turning the setting off. Google processes the reports on our behalf, may do so outside the UK, and keeps crash reports for 90 days. Usage data linked to the app identifier is kept for up to 2 months; totals that do not identify you may be kept longer.
 

@@ -19,11 +19,6 @@ internal object CrashReporting {
         // Crashes from before the user opted in must never be sent.
         if (!isEnabled(context)) FirebaseCrashlytics.getInstance().deleteUnsentReports()
 
-        // Wraps the Crashlytics handler so that it never sees exception messages.
-        val next = Thread.getDefaultUncaughtExceptionHandler() ?: return
-        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
-            next.uncaughtException(thread, error.withoutMessages())
-        }
     }
 
     fun setEnabled(

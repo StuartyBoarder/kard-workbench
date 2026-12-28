@@ -113,14 +113,14 @@ private fun assertMandatoryFields(
         typ22Flags.validPmSundays shouldBe true
         typ22Flags.validPublicHoliday shouldBe true
         passbackTimeMinutes shouldBe 15
-        issueDate.toString() shouldBe "1999-09-28 (03E8)"
+        issueDate.toString() shouldBe "1999-09-28"
         expiryTime shouldBe 900
         autoRenewQuantity shouldBe 6
         classCode shouldBe 5
         validityCode shouldBe 7
         if (ifr == 3) {
             validityStartDts.shouldBeNull()
-            validityStartDate.toString() shouldBe "1999-09-28 (03E8)"
+            validityStartDate.toString() shouldBe "1999-09-28"
             validityStartTime shouldBe 900
             typ22Flags.treatmentOfExpiredSp shouldBe true
         } else {
@@ -400,7 +400,7 @@ class IpeTyp22ParserTest {
                 ipeHeader.bitMap shouldBe 0
                 typ22Flags.raw shouldBe 0
                 validityStartDts.shouldBeNull()
-                validityStartDate.toString() shouldBe "1999-09-28 (03E8)"
+                validityStartDate.toString() shouldBe "1999-09-28"
                 validityStartTime shouldBe 900
                 cpicc.shouldBeNull()
                 passDuration.shouldBeNull()

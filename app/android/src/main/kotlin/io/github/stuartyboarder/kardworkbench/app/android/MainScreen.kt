@@ -73,6 +73,11 @@ fun MainScreen(
     val focusManager = LocalFocusManager.current
     var showNotifications by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    var crashReporting by remember {
+        mutableStateOf(
+            if (CrashReporting.isAvailable(context)) CrashReporting.isEnabled(context) else null,
+        )
+    }
     val aboutInfo by produceState(initialValue = AboutInfo()) {
         value = loadAboutInfo(context)
     }
@@ -263,7 +268,16 @@ fun MainScreen(
                 }
             }
             if (showSettings) {
-                LogSettingsSheet(state.logSettings, viewModel::onIntent) { showSettings = false }
+                LogSettingsSheet(
+                    logSettings = state.logSettings,
+                    send = viewModel::onIntent,
+                    crashReporting = crashReporting,
+                    onCrashReportingChange = {
+                        CrashReporting.setEnabled(context, it)
+                        crashReporting = it
+                    },
+                    onDismiss = { showSettings = false },
+                )
             }
             if (showReaderSheet) {
                 ModalBottomSheet(onDismissRequest = { showReaderSheet = false }) {

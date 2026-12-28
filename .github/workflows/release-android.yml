@@ -25,6 +25,7 @@ jobs:
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
       ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
     steps:
       - name: Check release tag
         env:
@@ -59,6 +60,14 @@ jobs:
           fi
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release-signing.jks"
           echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release-signing.jks" >> "$GITHUB_ENV"
+
+      - name: Add Firebase config
+        run: |
+          if [[ -z "$GOOGLE_SERVICES_JSON_BASE64" ]]; then
+            echo "::warning::GOOGLE_SERVICES_JSON_BASE64 is not set. This build has no crash reporting."
+            exit 0
+          fi
+          printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > app/android/google-services.json
 
       - name: Package
         run: ./gradlew :app:android:assembleRelease :app:android:bundleRelease

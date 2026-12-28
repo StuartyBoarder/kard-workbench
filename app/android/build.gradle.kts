@@ -3,6 +3,13 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// Crash reporting needs a Firebase config file, which is not committed.
+// Without it the app still builds and runs, with crash reporting unavailable.
+if (file("google-services.json").exists()) {
+    apply(plugin = libs.plugins.google.services.get().pluginId)
+    apply(plugin = libs.plugins.firebase.crashlytics.get().pluginId)
+}
+
 val releaseVersion = project.version.toString()
 val releaseVersionParts = releaseVersion.split(".").map(String::toInt)
 require(releaseVersionParts.size == 3) { "Version must be X.Y.Z but was '$releaseVersion'" }
@@ -78,6 +85,8 @@ dependencies {
     implementation(project(":core:android"))
     implementation(project(":app:common"))
     implementation(libs.bundles.android)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.crashlytics)
     debugImplementation(libs.compose.ui.tooling)
 
     testImplementation(libs.bundles.testing)

@@ -26,6 +26,8 @@ import io.github.stuartyboarder.kardworkbench.app.common.label
 internal fun LogSettingsSheet(
     logSettings: Map<LogItem, Boolean>,
     send: (KardReaderIntent) -> Unit,
+    crashReporting: Boolean?,
+    onCrashReportingChange: (Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
@@ -48,6 +50,25 @@ internal fun LogSettingsSheet(
                 ) {
                     Text(item.label, Modifier.weight(1f))
                     Switch(checked = checked, onCheckedChange = null)
+                }
+            }
+            // Null when this build has no crash reporting.
+            if (crashReporting != null) {
+                Text(
+                    text = "Privacy",
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp),
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .toggleable(value = crashReporting, role = Role.Switch, onValueChange = onCrashReportingChange)
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                ) {
+                    Text("Send crash reports", Modifier.weight(1f))
+                    Switch(checked = crashReporting, onCheckedChange = null)
                 }
             }
         }

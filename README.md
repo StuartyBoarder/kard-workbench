@@ -74,7 +74,8 @@ Replace `1.7.0` with the latest release, and see
 The **Simulator** switch keeps your log, loaded script and entered values, so you
 can prototype on the simulator and move to a card without starting over. The
 simulator offers a reader for each card type (ITSO CMD2, ITSO CMD7, EMV and
-ISO 7816), and each answers only a fixed set of test commands.
+ISO 7816), and each answers only a fixed set of test commands. Both ITSO cards
+hold one IPE of each supported type (TYP 2, 14, 16, 22 and 23).
 
 ## Features
 

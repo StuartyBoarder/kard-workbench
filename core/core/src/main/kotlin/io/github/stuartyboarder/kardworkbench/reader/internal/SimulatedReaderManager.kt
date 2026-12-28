@@ -47,32 +47,21 @@ internal class SimulatedReaderManager : ReaderManager {
         )
 
     private val cmd7Commands: Map<String, SendCommandResult> =
-        mapOf(
-            SELECT_CMD7 to success(),
-            readCmd7Sector(0) to success(shellHeader(7)),
-            readCmd7Sector(1) to success(STR_DATA.hexToByteString()),
-            readCmd7Sector(2) to success(ipeSector(0x40, lengthBlocks = 16)),
-            readCmd7Sector(3) to success(ipeSector(0x80, lengthBlocks = 8)),
-            readCmd7Sector(4) to success(STR_VRDG_A.hexToByteString()),
-            readCmd7Sector(5) to success(STR_VRDG_B.hexToByteString()),
+        buildMap {
+            put(SELECT_CMD7, success())
+            put(readCmd7Sector(0), success(shellHeader(7)))
+            ipeSectors.forEachIndexed { index, data -> put(readCmd7Sector(index + 1), success(data)) }
             // Hardware anti-tear uses only copy B, so S-2 holds no directory copy.
-            readCmd7Sector(6) to success("00".repeat(ITSO_SECTOR_SIZE)),
-            readCmd7Sector(7) to success(directoryCmd7),
-        )
+            put(readCmd7Sector(SECTOR_COUNT - 2), success("00".repeat(ITSO_SECTOR_SIZE)))
+            put(readCmd7Sector(SECTOR_COUNT - 1), success(directoryA))
+        }
 
     private var selectedCmd2Path: String? = null
 
-    private val cmd2SelectToSectorData =
-        mapOf(
-            selectPath("0100") to shellHeader(2),
-            selectPath("0101") to STR_DATA.hexToByteString(),
-            selectPath("0102") to ipeSector(0x40, lengthBlocks = 16),
-            selectPath("0103") to ipeSector(0x80, lengthBlocks = 8),
-            selectPath("0104") to STR_VRDG_A.hexToByteString(),
-            selectPath("0105") to STR_VRDG_B.hexToByteString(),
-            selectPath("0106") to directoryCmd2A,
-            selectPath("0107") to directoryCmd2B,
-        )
+    private val cmd2SelectToSectorData: Map<String, ByteString> =
+        (listOf(shellHeader(2)) + ipeSectors + directoryA + directoryB)
+            .withIndex()
+            .associate { (sector, data) -> selectPath("01" + sector.toPaddedHex(2)) to data }
 
     private val emvCommands: Map<String, String> =
         mapOf(
@@ -149,25 +138,13 @@ internal class SimulatedReaderManager : ReaderManager {
 
     companion object {
         private const val INSTANCE_ID = "11111111111111111111111111111111"
-        private const val STR_DATA =
-            "1801ff12340001f403e8138800fa012c0fa000015123000000000000000000000000000000000000$INSTANCE_ID"
-        private const val STR_VRDG_A =
-            "2309" +
-                "7004333333444444445501f403d5e5" +
-                "7002333333444444445505dc03d5e5" +
-                INSTANCE_ID
-        private const val STR_VRDG_B =
-            "2309" +
-                "7003333333444444445503e803d5e5" +
-                "1001333333444444445507d003d5e5" +
-                INSTANCE_ID
         private const val ITSO_SECTOR_SIZE = 128
 
-        // Packed 3-bit SCT entries for sectors 1..5: [4, 7, 7, 5, 7].
-        private const val SECTOR_CHAIN_TABLE_CMD2 = "9FDE000000"
+        // Shell, eleven data sectors and two directory sectors.
+        private const val SECTOR_COUNT = 14
 
-        // Packed 3-bit SCT entries for sectors 1..5: [4, 7, 7, 7, 0].
-        private const val SECTOR_CHAIN_TABLE_CMD7 = "9FF0000000"
+        // Packed 4-bit SCT entries for sectors 1..11; 13 ends a chain.
+        private const val SECTOR_CHAIN_TABLE = "6DD8A7D9DBD0"
 
         private fun select(fid: String) = "00A4000002${fid}00"
 
@@ -193,51 +170,304 @@ internal class SimulatedReaderManager : ReaderManager {
                 append("1811")
                 append("633597000100000014")
                 append(fvc.toPaddedHex(2))
-                append("0A031F3A2408030500001234")
+                append("0A0331EE24") // KSC, KVC, expiry 2031-12-31, sector size
+                append(SECTOR_COUNT.toPaddedHex(2))
+                append("0506") // directory entries, SCT bytes
+                append("00001234")
             }.hexToByteString()
 
-        // Table 10-style IPE Dataset headers: IPELength in blocks, IPEBitMap 0x04 and revision 1.
-        private fun ipeSector(
-            startByte: Int,
-            lengthBlocks: Int? = null,
-        ) = ByteString(
-            ByteArray(ITSO_SECTOR_SIZE) { index ->
-                when (index) {
-                    0 -> lengthBlocks?.let { (it shl 2).toByte() } ?: startByte.toByte()
-                    1 -> 0x41.toByte()
-                    else -> (startByte + index).toByte()
-                }
-            },
-        )
+        // One IPE Data Group or Value Record Data Group followed by its 16-byte trailer.
+        private fun ipeSector(dataGroup: String) = (dataGroup + INSTANCE_ID).hexToByteString()
 
-        private val directoryCmd2A =
+        private val TYP2_IPE =
+            ipeSector(
+                "1801" + // TYP 2: length 6 blocks, bitmap 0x00, revision 1
+                    "FF" + // RemoveDate
+                    "1234" + // ProductRetailer
+                    "40" + // TYP2Flags: print receipt
+                    "00C8" + // Threshold
+                    "03E8" + // TopUpAmount
+                    "2328" + // MaxValue2
+                    "00FA" + // MaximumNegativeAmount
+                    "012C" + // DepositAmount
+                    "A5900001" + // StartDateAutoTopUp
+                    "0000" + // deposit method, currency and VAT
+                    "0000", // padding
+            )
+        private val TYP14_IPE =
+            ipeSector(
+                "1802" + // TYP 14: length 6 blocks, bitmap 0x00, revision 2
+                    "FF" + // RemoveDate
+                    "0102" + // CPICC
+                    "41" + // IDFlags: personalised, deposit refundable
+                    "05" + // passback 5 minutes
+                    "05F8EF6C" + // HolderID
+                    "29BA" + // entitlement start 2026-04-01
+                    "C36C00" + // expiry 2031-03-31
+                    "100001F4" + // deposit currency, method, VAT, amount
+                    "03" + // EntitlementCode
+                    "01" + // ConcessionaryClass
+                    "0000", // padding
+            )
+        private val TYP16_IPE =
+            ipeSector(
+                "2C42" + // TYP 16: length 11 blocks, bitmap 0x04, revision 2
+                    "FF" + // RemoveDate
+                    "0102" + // CPICC
+                    "45" + // IDFlags: personalised, female, deposit refundable
+                    "05" + // passback 5 minutes
+                    "19900214" + // date of birth 1990-02-14 (BCD)
+                    "2C" + // language
+                    "05F8EF6C" + // HolderID
+                    "29BA" + // entitlement start 2026-04-01
+                    "C36C" + // expiry 2031-03-31
+                    "10001000" + // deposit and shell deposit method and VAT
+                    "00" + // deposit currencies
+                    "01F4" + // deposit
+                    "012C" + // shell deposit
+                    "03" + // EntitlementCode
+                    "01" + // ConcessionaryClass
+                    "04416C6578" + // name "Alex"
+                    "074578616D706C65", // name "Example"
+            )
+        private val TYP22_IPE =
+            ipeSector(
+                "3022" + // TYP 22: length 12 blocks, bitmap 0x02, revision 2
+                    "FF" + // RemoveDate
+                    "1234" + // ProductRetailer
+                    "0061" + // TYP22Flags: transferable, print ticket and receipt
+                    "0A" + // passback 10 minutes
+                    "AAB88700" + // issue date 2026-12-01, expiry time
+                    "41" + // auto renew quantity, class, validity code
+                    "F012C0" + // validity start 2026-12-01 00:00
+                    "00" + // promotion code
+                    "7F" + // valid on day code
+                    "01" + // adults
+                    "00" + // children
+                    "00" + // concessions
+                    "00" + // currency
+                    "00001194" + // amount paid
+                    "1000" + // method and VAT
+                    "5343545244" + // route code "SCTRD"
+                    "CB0439383133" + // valid at or from Glasgow Central
+                    "CB0439333238" + // valid to Edinburgh
+                    "000000", // padding
+            )
+        private val TYP23_IPE =
+            ipeSector(
+                "34A2" + // TYP 23: length 13 blocks, bitmap 0x0A, revision 2
+                    "FF" + // RemoveDate
+                    "1234" + // ProductRetailer
+                    "00" + // TYP23Flags
+                    "0A" + // passback 10 minutes
+                    "2ABB" + // issue date 2026-12-14
+                    "090E" + // validity code, expiry time
+                    "02" + // class
+                    "01" + // adults
+                    "00" + // children
+                    "00" + // concessions
+                    "00" + // currency
+                    "00000AF0" + // amount paid
+                    "1000" + // method and VAT
+                    "05F8EF6C" + // photocard number
+                    "00" + // promotion code
+                    "0102" + // CPICC
+                    "01" + // mode
+                    "01" + // max transfers
+                    "3C" + // time limit
+                    "0118" + // value of one ride
+                    "00" + // currency
+                    "5343545244" + // route code "SCTRD"
+                    "CB0439393530" + // origin Glasgow Queen Street
+                    "CB0439383838", // destination Stirling
+            )
+        private val TYP2_VALUES_CURRENT =
+            ipeSector(
+                "4F19" + // TYP 2 value group, current: length 19 blocks, bitmap 0x31, revision 9
+                    "700B" + // record: transaction type 7, TS# 11
+                    "F0852F" + // DateTimeStamp 2026-12-21 08:15
+                    "11223344" + // ISAMIDModifier
+                    "01" + // ActionSequenceNumber
+                    "0316" + // value 790
+                    "01" + // currency, journey legs
+                    "0691" + // cumulative fare, auto top-up
+                    "700A" + // record: transaction type 7, TS# 10
+                    "F07684" + // DateTimeStamp 2026-12-18 17:40
+                    "11223344" + // ISAMIDModifier
+                    "01" + // ActionSequenceNumber
+                    "03E8" + // value 1000
+                    "01" + // currency, journey legs
+                    "0691" + // cumulative fare, auto top-up
+                    "2C01" + // VGX: 11 blocks, reference 1
+                    "0001" + // CapStrategyCode
+                    "17" + // accumulator 1: rule, last fare type
+                    "01A4" + // uncapped
+                    "01A4" + // day cap
+                    "04EC" + // multiday cap
+                    "0001" + // day count
+                    "00" + // accumulator 2: rule, last fare type
+                    "0000" + // uncapped
+                    "0000" + // day cap
+                    "0000" + // multiday cap
+                    "0000" + // day count
+                    "00" + // accumulator 3: rule, last fare type
+                    "0000" + // uncapped
+                    "0000" + // day cap
+                    "0000" + // multiday cap
+                    "0000" + // day count
+                    "00" + // accumulator 4: rule, last fare type
+                    "0000" + // uncapped
+                    "0000" + // day cap
+                    "0000" + // multiday cap
+                    "0000" + // day count
+                    "0000" + // no cap location
+                    "0000", // VGX padding
+            )
+        private val TYP2_VALUES_PREVIOUS =
+            ipeSector(
+                "4F19" + // TYP 2 value group, previous: length 19 blocks, bitmap 0x31, revision 9
+                    "4009" + // record: transaction type 4, TS# 9
+                    "F0767F" + // DateTimeStamp 2026-12-18 17:35
+                    "11223344" + // ISAMIDModifier
+                    "01" + // ActionSequenceNumber
+                    "04BA" + // value 1210
+                    "00" + // currency, journey legs
+                    "0001" + // cumulative fare, auto top-up
+                    "7008" + // record: transaction type 7, TS# 8
+                    "F06EAA" + // DateTimeStamp 2026-12-17 08:10
+                    "11223344" + // ISAMIDModifier
+                    "01" + // ActionSequenceNumber
+                    "00D2" + // value 210
+                    "01" + // currency, journey legs
+                    "0691" + // cumulative fare, auto top-up
+                    "2C01" + // VGX: 11 blocks, reference 1
+                    "0001" + // CapStrategyCode
+                    "17" + // accumulator 1: rule, last fare type
+                    "01A4" + // uncapped
+                    "01A4" + // day cap
+                    "04EC" + // multiday cap
+                    "0001" + // day count
+                    "00" + // accumulator 2: rule, last fare type
+                    "0000" + // uncapped
+                    "0000" + // day cap
+                    "0000" + // multiday cap
+                    "0000" + // day count
+                    "00" + // accumulator 3: rule, last fare type
+                    "0000" + // uncapped
+                    "0000" + // day cap
+                    "0000" + // multiday cap
+                    "0000" + // day count
+                    "00" + // accumulator 4: rule, last fare type
+                    "0000" + // uncapped
+                    "0000" + // day cap
+                    "0000" + // multiday cap
+                    "0000" + // day count
+                    "0000" + // no cap location
+                    "0000", // VGX padding
+            )
+        private val TYP22_VALUES_CURRENT =
+            ipeSector(
+                "230A" + // TYP 22 value group, current: length 8 blocks, bitmap 0x30, revision 10
+                    "D007" + // record: transaction type 13, TS# 7
+                    "F01496" + // DateTimeStamp 2026-12-01 07:50
+                    "11223344" + // ISAMIDModifier
+                    "01" + // ActionSequenceNumber
+                    "081ABAEC39" + // 2 passes left, auto renew, pass expiry 2027-01-31, current 2027-12-31
+                    "D006" + // record: transaction type 13, TS# 6
+                    "F00F14" + // DateTimeStamp 2026-11-30 08:20
+                    "11223344" + // ISAMIDModifier
+                    "01" + // ActionSequenceNumber
+                    "0C1ABAEC39", // 3 passes left, auto renew, pass expiry 2027-01-31, current 2027-12-31
+            )
+        private val TYP22_VALUES_PREVIOUS =
+            ipeSector(
+                "160A" + // TYP 22 value group, previous: length 5 blocks, bitmap 0x20, revision 10
+                    "1005" + // record: transaction type 1, TS# 5
+                    "F004B5" + // DateTimeStamp 2026-11-28 12:05
+                    "11223344" + // ISAMIDModifier
+                    "01" + // ActionSequenceNumber
+                    "101ABAEC39" + // 4 passes left, auto renew, pass expiry 2027-01-31, current 2027-12-31
+                    "000000", // padding
+            )
+        private val TYP23_VALUES_CURRENT =
+            ipeSector(
+                "230A" + // TYP 23 value group, current: length 8 blocks, bitmap 0x30, revision 10
+                    "2004" + // record: transaction type 2, TS# 4
+                    "F08B01" + // DateTimeStamp 2026-12-22 09:05
+                    "11223344" + // ISAMIDModifier
+                    "01" + // ActionSequenceNumber
+                    "07" + // 7 rides left
+                    "00" + // transfers
+                    "01" + // auto renew
+                    "0000" + // RFU
+                    "2003" + // record: transaction type 2, TS# 3
+                    "F07480" + // DateTimeStamp 2026-12-18 09:04
+                    "11223344" + // ISAMIDModifier
+                    "01" + // ActionSequenceNumber
+                    "08" + // 8 rides left
+                    "00" + // transfers
+                    "01" + // auto renew
+                    "0000", // RFU
+            )
+        private val TYP23_VALUES_PREVIOUS =
+            ipeSector(
+                "230A" + // TYP 23 value group, previous: length 8 blocks, bitmap 0x30, revision 10
+                    "2002" + // record: transaction type 2, TS# 2
+                    "F0639E" + // DateTimeStamp 2026-12-15 09:02
+                    "11223344" + // ISAMIDModifier
+                    "01" + // ActionSequenceNumber
+                    "09" + // 9 rides left
+                    "00" + // transfers
+                    "01" + // auto renew
+                    "0000" + // RFU
+                    "1001" + // record: transaction type 1, TS# 1
+                    "F05FBE" + // DateTimeStamp 2026-12-14 16:30
+                    "11223344" + // ISAMIDModifier
+                    "01" + // ActionSequenceNumber
+                    "0A" + // 10 rides left
+                    "00" + // transfers
+                    "01" + // auto renew
+                    "0000", // RFU
+            )
+
+        // Sectors 1..5 start the IPEs in directory order; 6..11 hold their value group copies.
+        private val ipeSectors =
+            listOf(
+                TYP2_IPE,
+                TYP14_IPE,
+                TYP16_IPE,
+                TYP22_IPE,
+                TYP23_IPE,
+                TYP2_VALUES_CURRENT,
+                TYP2_VALUES_PREVIOUS,
+                TYP22_VALUES_CURRENT,
+                TYP22_VALUES_PREVIOUS,
+                TYP23_VALUES_CURRENT,
+                TYP23_VALUES_PREVIOUS,
+            )
+
+        private val directoryA =
             buildString {
                 append("0001")
-                append("048C459F3A")
-                append("08D067AB4C")
-                append("0D1488BC5D")
-                append(SECTOR_CHAIN_TABLE_CMD2)
+                append("048C45B1EE") // TYP 2
+                append("08D1C130DB") // TYP 14
+                append("0D160130DB") // TYP 16
+                append("115AC7AC39") // TYP 22
+                append("159EE8AB81") // TYP 23
+                append(SECTOR_CHAIN_TABLE)
                 append("2953010203040011223344556677")
             }.hexToByteString()
 
-        private val directoryCmd2B =
+        private val directoryB =
             buildString {
                 append("0001")
-                append("048C459F3A")
-                append("08D067AB4C")
-                append("0D1488BC5D")
-                append(SECTOR_CHAIN_TABLE_CMD2)
+                append("048C45B1EE") // TYP 2
+                append("08D1C130DB") // TYP 14
+                append("0D160130DB") // TYP 16
+                append("115AC7AC39") // TYP 22
+                append("159EE8AB81") // TYP 23
+                append(SECTOR_CHAIN_TABLE)
                 append("2A53010203040011223344556677")
-            }.hexToByteString()
-
-        private val directoryCmd7 =
-            buildString {
-                append("0001")
-                append("048C459F3A")
-                append("08D067AB4C")
-                append("0D1488BC5D")
-                append(SECTOR_CHAIN_TABLE_CMD7)
-                append("2953010203040011223344556677")
             }.hexToByteString()
 
         private fun success(dataHex: String = "") = success(dataHex.hexToByteString())

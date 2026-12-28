@@ -226,7 +226,7 @@ fun MainScreen(
                                     }
                                 }
                                 if (!hexPadState.active) {
-                                    LastLogLine(state.logMessages.last { it.isNotBlank() }) {
+                                    LastLogLine(state.logMessages.lastOrNull { it.isNotBlank() }) {
                                         destination = Destination.LOG
                                     }
                                 }

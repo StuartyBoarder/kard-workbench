@@ -122,7 +122,7 @@ class TransientTicketRecordParserTest {
         // then
         assertSoftly(result) {
             destination!!.locationType shouldBe Loc1Type.SHORT_RAIL_NLC
-            destination!!.location shouldBe Loc1Payload.ShortRailNlc("1072")
+            destination.location shouldBe Loc1Payload.ShortRailNlc("1072")
             ipePointer shouldBe 4
             origin!!.location shouldBe Loc1Payload.BusFareStageType1("010203".hexToByteString(), 5)
             routingCode!!.location shouldBe Loc1Payload.ShortRailNlc("9813")
@@ -170,10 +170,10 @@ class TransientTicketRecordParserTest {
         // then
         assertSoftly(result) {
             entry!!.isamId shouldBe "0A0B0C0D"
-            entry!!.isamSequenceNumber shouldBe 0x000102
-            entry!!.dateTimeStamp shouldBe TT_DTS.decodeDateTime()
+            entry.isamSequenceNumber shouldBe 0x000102
+            entry.dateTimeStamp shouldBe TT_DTS.decodeDateTime()
             entryOperator!!.oid shouldBe 0x1FE0
-            entryOperator!!.iinIndex shouldBe 1
+            entryOperator.iinIndex shouldBe 1
         }
     }
 

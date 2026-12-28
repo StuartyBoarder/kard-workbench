@@ -17,6 +17,8 @@ import io.github.stuartyboarder.kardworkbench.itso.api.ParsedValueGroupExtension
 import io.github.stuartyboarder.kardworkbench.itso.api.ParsedValueRecord
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
 import io.github.stuartyboarder.kardworkbench.itso.api.ShellEnvironmentDataGroup
+import io.github.stuartyboarder.kardworkbench.itso.api.TransactionType
+import io.github.stuartyboarder.kardworkbench.itso.api.TransientTicketRecord
 import io.github.stuartyboarder.kardworkbench.itso.api.ValueRecordDataGroup
 import io.github.stuartyboarder.kardworkbench.reader.api.APDU
 import io.github.stuartyboarder.kardworkbench.reader.api.ReaderManager
@@ -27,6 +29,7 @@ import io.github.stuartyboarder.kardworkbench.reader.internal.ReaderManagerFake.
 import io.github.stuartyboarder.kardworkbench.util.toHex
 import io.github.stuartyboarder.kardworkbench.util.toPaddedHex
 import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.comparables.shouldBeLessThan
@@ -299,6 +302,52 @@ class ItsoOperationsTest {
     }
 
     @Nested
+    inner class CyclicLog {
+        @Test
+        fun `reads the cmd7 log newest first and skips unused slots`() {
+            // given
+            val operations = ItsoOperations(CardLog(), simulatedReaderManager().apply { connect("ITSO CMD7 Reader") })
+
+            // when
+            val result = operations.readShellCmd7().shouldBeTypeOf<ReadItsoShellResult.Success>()
+
+            // then
+            result.transientTickets
+                .map { it.shouldBeTypeOf<TransientTicketRecord.Parsed>().transactionType }
+                .shouldContainExactly(TransactionType.CheckOut, TransactionType.CheckIn)
+        }
+
+        @Test
+        fun `reads a cmd2 log record from each sector of the log chain`() {
+            // given
+            val (operations, reader) =
+                itsoOperationsAndReader(
+                    SELECT_CMD2 to success(),
+                    READ_PARAM_EF to success("C10403028182C2020040C30101C4014BC50101C702DF10"),
+                    selectCmd2SectorCommand(0) to success(),
+                    READ_BINARY to success(SHELL_ENVIRONMENT_TWO_ENTRIES),
+                    selectCmd2SectorCommand(4) to success(),
+                    READ_BINARY to success(DIRECTORY_WITH_LOG),
+                    selectCmd2SectorCommand(5) to success(),
+                    READ_BINARY to success(DIRECTORY_WITH_LOG),
+                    selectCmd2SectorCommand(2) to success(),
+                    READ_BINARY to success(logRecord("F00001")),
+                    selectCmd2SectorCommand(3) to success(),
+                    READ_BINARY to success(logRecord("F00002")),
+                )
+
+            // when
+            val result = operations.readShellCmd2().shouldBeTypeOf<ReadItsoShellResult.Success>()
+
+            // then
+            result.transientTickets
+                .map { it.shouldBeTypeOf<TransientTicketRecord.Parsed>().dateTimeStamp.rawBits }
+                .shouldContainExactly(0xF00002, 0xF00001)
+            reader.sentCommands shouldContain selectCmd2SectorCommand(3).toHexString("")
+        }
+    }
+
+    @Nested
     inner class Cmd2 {
         @Test
         fun `returns the sector data from the cmd2 shell`() {
@@ -540,6 +589,17 @@ class ItsoOperationsTest {
                 "048C459F3A" +
                 "2800" +
                 "2A53010203040011223344556677"
+
+        // 6 sectors: an empty IPE entry, then the log in sectors 2 and 3
+        private const val DIRECTORY_WITH_LOG =
+            "0021" +
+                "0000000000" +
+                "88F0000200" +
+                "0C00" +
+                "2A53010203040011223344556677"
+
+        private fun logRecord(dateTimeStamp: String) =
+            "0801" + "0001" + dateTimeStamp + "00" + "11".repeat(16) + "00".repeat(24)
 
         private fun itsoOperations(
             vararg responses: Pair<APDU, SendCommandResult>,

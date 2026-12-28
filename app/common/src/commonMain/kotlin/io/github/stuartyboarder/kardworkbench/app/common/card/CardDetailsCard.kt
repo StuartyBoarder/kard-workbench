@@ -40,6 +40,7 @@ import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp23
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Payload
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
+import io.github.stuartyboarder.kardworkbench.itso.api.TransientTicketRecord
 import kotlinx.datetime.LocalDate
 import kotlinx.io.bytestring.toHexString
 
@@ -55,6 +56,9 @@ fun CardDetailsCard(
 
     details?.let { DetailsDialog(it, onDismiss = { details = null }) }
     selectedIpe?.let { IpeDetailsDialog(it, onDismiss = { selectedIpe = null }) }
+
+    var selectedTicket by remember(itsoShellResult) { mutableStateOf<TransientTicketRecord?>(null) }
+    selectedTicket?.let { TransientTicketDialog(it, onDismiss = { selectedTicket = null }) }
 
     SectionCard(
         title = "Card Details",
@@ -78,7 +82,12 @@ fun CardDetailsCard(
             val showItem = { tree: TreeNode -> details = tree }
 
             if (itsoShellResult != null) {
-                ItsoPanels(itsoShellResult, showItem, onShowIpe = { selectedIpe = it })
+                ItsoPanels(
+                    itsoShellResult,
+                    showItem,
+                    onShowIpe = { selectedIpe = it },
+                    onShowTicket = { selectedTicket = it },
+                )
             } else if (emvCardResult != null) {
                 EmvPanels(emvCardResult.card, showItem)
             }
@@ -91,6 +100,7 @@ private fun ItsoPanels(
     result: ReadItsoShellResult.Success,
     onShow: (TreeNode) -> Unit,
     onShowIpe: (IpeData) -> Unit,
+    onShowTicket: (TransientTicketRecord) -> Unit,
 ) {
     val env = result.shellEnvironment
     InfoRow(onClick = { onShow(detailsTree("Shell Environment", env)) }) {
@@ -134,6 +144,21 @@ private fun ItsoPanels(
                     )
                 }
                 else -> {
+                }
+            }
+        }
+    }
+    result.transientTickets.forEach { ticket ->
+        InfoRow(onClick = { onShowTicket(ticket) }) {
+            when (ticket) {
+                is TransientTicketRecord.Parsed -> {
+                    row("Journey", ticket.transactionType.toString())
+                    row("Time", ticket.dateTimeStamp.toString())
+                    ticket.origin?.let { row("From", it.location.toDisplayString()) }
+                    ticket.destination?.let { row("To", it.location.toDisplayString()) }
+                }
+                is TransientTicketRecord.Unparsed -> {
+                    row("Journey", "Not parsed: ${ticket.reason.name}")
                 }
             }
         }
@@ -251,11 +276,13 @@ internal fun InfoRow(
     }
 }
 
-internal fun Loc1.toDisplayString() =
-    when (val code = locationCode) {
-        is Loc1Payload.BusFareStageType1 -> "${code.stageNumber}/${code.machineNumber}"
-        is Loc1Payload.RawBytes -> code.bytes.toHexString()
-        is Loc1Payload.ShortRailNlc -> "${code.name} (${code.nlc})"
+internal fun Loc1.toDisplayString() = locationCode.toDisplayString()
+
+internal fun Loc1Payload.toDisplayString() =
+    when (this) {
+        is Loc1Payload.BusFareStageType1 -> "$stageNumber/$machineNumber"
+        is Loc1Payload.RawBytes -> bytes.toHexString()
+        is Loc1Payload.ShortRailNlc -> "$name ($nlc)"
     }
 
 @Preview

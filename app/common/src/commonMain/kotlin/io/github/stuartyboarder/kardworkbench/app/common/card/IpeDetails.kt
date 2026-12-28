@@ -86,7 +86,7 @@ private fun IpeDetailsContent(ipe: IpeData) {
 }
 
 @Composable
-private fun DetailsSection(
+internal fun DetailsSection(
     title: String,
     content: InfoRowScope.() -> Unit,
 ) {

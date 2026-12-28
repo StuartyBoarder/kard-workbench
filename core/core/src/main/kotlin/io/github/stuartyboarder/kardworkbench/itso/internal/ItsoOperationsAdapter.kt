@@ -5,8 +5,12 @@ import io.github.stuartyboarder.kardworkbench.api.CardLog
 import io.github.stuartyboarder.kardworkbench.api.LogItem
 import io.github.stuartyboarder.kardworkbench.api.types.StatusWord
 import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryDataGroup
+import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryEntry
+import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDateTime
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoOperations
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
+import io.github.stuartyboarder.kardworkbench.itso.api.ShellEnvironmentDataGroup
+import io.github.stuartyboarder.kardworkbench.itso.api.TransientTicketRecord
 import io.github.stuartyboarder.kardworkbench.reader.api.APDU
 import io.github.stuartyboarder.kardworkbench.reader.api.ReaderManager
 import io.github.stuartyboarder.kardworkbench.reader.api.SendCommandResult
@@ -88,12 +92,18 @@ internal class ItsoOperationsAdapter(
         for (sectorNumber in directorySectors) {
             val sectorContent =
                 when (val sector = readSector(sectorNumber, paramEf)) {
-                    is ReadSectorResult.Sector -> sector.content
-                    is ReadSectorResult.Error -> return ReadItsoShellResult.ReadSectorFailed(
-                        sectorNumber,
-                        sector.statusWord,
-                    )
-                    ReadSectorResult.NotConnected -> return ReadItsoShellResult.NotConnected
+                    is ReadSectorResult.Sector -> {
+                        sector.content
+                    }
+                    is ReadSectorResult.Error -> {
+                        return ReadItsoShellResult.ReadSectorFailed(
+                            sectorNumber,
+                            sector.statusWord,
+                        )
+                    }
+                    ReadSectorResult.NotConnected -> {
+                        return ReadItsoShellResult.NotConnected
+                    }
                 }
 
             val parsed =
@@ -111,12 +121,18 @@ internal class ItsoOperationsAdapter(
         for (sectorNumber in chains.requiredSectorNumbers()) {
             val sectorContent =
                 when (val sector = readSector(sectorNumber, paramEf)) {
-                    is ReadSectorResult.Sector -> sector.content
-                    is ReadSectorResult.Error -> return ReadItsoShellResult.ReadSectorFailed(
-                        sectorNumber,
-                        sector.statusWord,
-                    )
-                    ReadSectorResult.NotConnected -> return ReadItsoShellResult.NotConnected
+                    is ReadSectorResult.Sector -> {
+                        sector.content
+                    }
+                    is ReadSectorResult.Error -> {
+                        return ReadItsoShellResult.ReadSectorFailed(
+                            sectorNumber,
+                            sector.statusWord,
+                        )
+                    }
+                    ReadSectorResult.NotConnected -> {
+                        return ReadItsoShellResult.NotConnected
+                    }
                 }
             sectors[sectorNumber] = sectorContent
         }
@@ -125,12 +141,66 @@ internal class ItsoOperationsAdapter(
         ipes.forEach {
             log.logIf(LogItem.ITSO) { line("IPE: $it") }
         }
+        val logSectorNumbers = logSectorNumbers(selectedDirectory, shellEnvironment, directoryCopies)
+        val logSlots = mutableListOf<ByteString>()
+        for (sectorNumber in logSectorNumbers) {
+            when (val sector = readSector(sectorNumber, paramEf)) {
+                is ReadSectorResult.Sector -> logSlots.addAll(sector.content.logSlots(directoryCopies))
+                // The log is only history, so failing to read it keeps the rest of the card.
+                is ReadSectorResult.Error -> logger.warn { "log sector $sectorNumber failed: ${sector.statusWord}" }
+                ReadSectorResult.NotConnected -> return ReadItsoShellResult.NotConnected
+            }
+        }
+        val transientTickets = logSlots.mapNotNull { it.parseTransientTicketRecord() }.newestFirst()
+        transientTickets.forEach {
+            log.logIf(LogItem.ITSO) { line("Transient ticket: $it") }
+        }
+
         return ReadItsoShellResult.Success(
+            transientTickets = transientTickets,
             shellEnvironment = shellEnvironment,
             directory = selectedDirectory,
             ipes = ipes,
         )
     }
+
+    // ITSO TS 1000-2:2025-03, clauses 2.4.8 and 5.1.5.5. With hardware anti-tear the log is one
+    // file in sector S-2. With software anti-tear it has a record per sector: the first in the
+    // sector numbered like the Log Directory Entry, the second in the one the SCT links to.
+    private fun logSectorNumbers(
+        directory: DirectoryDataGroup,
+        shellEnvironment: ShellEnvironmentDataGroup,
+        directoryCopies: DirectoryCopies,
+    ): List<Int> {
+        if (directory.entries.lastOrNull() !is DirectoryEntry.Log) return emptyList()
+
+        return when (directoryCopies) {
+            DirectoryCopies.HardwareAntiTear -> {
+                listOf(shellEnvironment.sectorCount - 2)
+            }
+            DirectoryCopies.SoftwareAntiTear -> {
+                val dataSectors = 1..shellEnvironment.sectorCount - 3
+                val first = directory.entries.size
+                val second = directory.sectorChainTable.getOrNull(first - 1)
+                listOfNotNull(first, second).distinct().filter { it in dataSectors }
+            }
+        }
+    }
+
+    private fun ByteString.logSlots(directoryCopies: DirectoryCopies): List<ByteString> =
+        when (directoryCopies) {
+            DirectoryCopies.HardwareAntiTear -> {
+                (0 until size step LOG_RECORD_BYTES).map { substring(it, minOf(it + LOG_RECORD_BYTES, size)) }
+            }
+            DirectoryCopies.SoftwareAntiTear -> {
+                listOf(substring(0, minOf(LOG_RECORD_BYTES, size)))
+            }
+        }
+
+    private fun List<TransientTicketRecord>.newestFirst(): List<TransientTicketRecord> =
+        sortedByDescending {
+            ((it as? TransientTicketRecord.Parsed)?.dateTimeStamp as? ItsoDateTime.Valid)?.value
+        }
 
     private sealed interface ReadSectorResult {
         data class Sector(
@@ -236,6 +306,8 @@ internal class ItsoOperationsAdapter(
     }
 
     companion object {
+        private const val LOG_RECORD_BYTES = 48
+
         private val logger = KotlinLogging.logger {}
 
         private val ITSO_AID =

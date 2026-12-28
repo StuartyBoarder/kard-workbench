@@ -49,11 +49,11 @@ internal class SimulatedReaderManager : ReaderManager {
     private val cmd7Commands: Map<String, SendCommandResult> =
         buildMap {
             put(SELECT_CMD7, success())
-            put(readCmd7Sector(0), success(shellHeader(7)))
+            put(readCmd7Sector(0), success(shellHeader(7, directoryEntries = 6)))
             ipeSectors.forEachIndexed { index, data -> put(readCmd7Sector(index + 1), success(data)) }
-            // Hardware anti-tear uses only copy B, so S-2 holds no directory copy.
-            put(readCmd7Sector(SECTOR_COUNT - 2), success("00".repeat(ITSO_SECTOR_SIZE)))
-            put(readCmd7Sector(SECTOR_COUNT - 1), success(directoryA))
+            // Hardware anti-tear uses only copy B for the directory, so S-2 holds the cyclic log.
+            put(readCmd7Sector(SECTOR_COUNT - 2), success(cyclicLog))
+            put(readCmd7Sector(SECTOR_COUNT - 1), success(cmd7Directory))
         }
 
     private var selectedCmd2Path: String? = null
@@ -138,7 +138,6 @@ internal class SimulatedReaderManager : ReaderManager {
 
     companion object {
         private const val INSTANCE_ID = "11111111111111111111111111111111"
-        private const val ITSO_SECTOR_SIZE = 128
 
         // Shell, eleven data sectors and two directory sectors.
         private const val SECTOR_COUNT = 14
@@ -165,16 +164,19 @@ internal class SimulatedReaderManager : ReaderManager {
             return "90BD000007${sectorNumber}00000000000000"
         }
 
-        private fun shellHeader(fvc: Int) =
-            buildString {
-                append("1811")
-                append("633597000100000014")
-                append(fvc.toPaddedHex(2))
-                append("0A0331EE24") // KSC, KVC, expiry 2031-12-31, sector size
-                append(SECTOR_COUNT.toPaddedHex(2))
-                append("0506") // directory entries, SCT bytes
-                append("00001234")
-            }.hexToByteString()
+        private fun shellHeader(
+            fvc: Int,
+            directoryEntries: Int = 5,
+        ) = buildString {
+            append("1811")
+            append("633597000100000014")
+            append(fvc.toPaddedHex(2))
+            append("0A0331EE24") // KSC, KVC, expiry 2031-12-31, sector size
+            append(SECTOR_COUNT.toPaddedHex(2))
+            append(directoryEntries.toPaddedHex(2))
+            append("06") // SCT bytes
+            append("00001234")
+        }.hexToByteString()
 
         // One IPE Data Group or Value Record Data Group followed by its 16-byte trailer.
         private fun ipeSector(dataGroup: String) = (dataGroup + INSTANCE_ID).hexToByteString()
@@ -469,6 +471,46 @@ internal class SimulatedReaderManager : ReaderManager {
                 append(SECTOR_CHAIN_TABLE)
                 append("2A53010203040011223344556677")
             }.hexToByteString()
+
+        // As directoryA with a Log Directory Entry added (bitmap bit 0x02).
+        private val cmd7Directory =
+            buildString {
+                append("0021")
+                append("048C45B1EE") // TYP 2
+                append("08D1C130DB") // TYP 14
+                append("0D160130DB") // TYP 16
+                append("115AC7AC39") // TYP 22
+                append("159EE8AB81") // TYP 23
+                append("94F08B2A00") // log: last used by entry 5
+                append(SECTOR_CHAIN_TABLE)
+                append("2953010203040011223344556677")
+            }.hexToByteString()
+
+        // A 48-byte slot: a Transient Ticket Record, its InstanceID and seal, then slack.
+        private fun logSlot(dataGroup: String) = (dataGroup + INSTANCE_ID).padEnd(96, '0')
+
+        // Four slots: a TYP 23 journey from Glasgow Queen Street to Stirling, then two unused.
+        private val cyclicLog =
+            (
+                logSlot(
+                    "1001" + // length 4 blocks, revision 1
+                        "00CB" + // IPEID and ORGN, check in
+                        "F08B01" + // DateTimeStamp 2026-12-22 09:05
+                        "05" + // directory entry 5
+                        "CB393935300000" + // origin Glasgow Queen Street
+                        "00", // padding
+                ) +
+                    logSlot(
+                        "1C01" + // length 7 blocks, revision 1
+                            "00FC" + // AMT, DEST, IPEID and ORGN, check out
+                            "F08B2A" + // DateTimeStamp 2026-12-22 09:46
+                            "8001180000" + // stored travel rights, 280
+                            "CB393838380000" + // destination Stirling
+                            "05" + // directory entry 5
+                            "CB393935300000" + // origin Glasgow Queen Street
+                            "00", // padding
+                    )
+            ).padEnd(384, '0').hexToByteString()
 
         private fun success(dataHex: String = "") = success(dataHex.hexToByteString())
 

@@ -27,7 +27,7 @@ Only read cards that you own or have permission to read.
 
 ## Crash reports and usage data (Android)
 
-Both are off unless you turn on **Share crash reports and usage data** in Settings. When it is on, the app uses Google's [Firebase Crashlytics](https://firebase.google.com/support/privacy) to send us reports of crashes. A report contains the type of error and its error message, where in the code it happened, details of your device and Android version, the app version, the time, and a random installation identifier. Error messages can sometimes quote data read from a card or typed into the app, which would then be part of the report.
+Both are off unless you turn them on. The app asks when you first open it, and you can change your answer at any time with **Share crash reports and usage data** in Settings. When it is on, the app uses Google's [Firebase Crashlytics](https://firebase.google.com/support/privacy) to send us reports of crashes. A report contains the type of error and its error message, where in the code it happened, details of your device and Android version, the app version, the time, and a random installation identifier. Error messages can sometimes quote data read from a card or typed into the app, which would then be part of the report.
 
 It also uses [Google Analytics for Firebase](https://firebase.google.com/support/privacy) to record usage events, such as the app being opened, a screen being shown and time spent in the app, with device details, approximate location and a random app identifier. These show what happened before a crash. The app does not add card data to usage events and does not collect the advertising ID.
 

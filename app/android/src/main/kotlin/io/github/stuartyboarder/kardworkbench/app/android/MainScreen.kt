@@ -78,6 +78,7 @@ fun MainScreen(
             if (CrashReporting.isAvailable(context)) CrashReporting.isEnabled(context) else null,
         )
     }
+    var askCrashReporting by remember { mutableStateOf(CrashReporting.shouldAsk(context)) }
     val aboutInfo by produceState(initialValue = AboutInfo()) {
         value = loadAboutInfo(context)
     }
@@ -278,6 +279,13 @@ fun MainScreen(
                     },
                     onDismiss = { showSettings = false },
                 )
+            }
+            if (askCrashReporting) {
+                CrashReportingDialog { enabled ->
+                    CrashReporting.setEnabled(context, enabled)
+                    crashReporting = enabled
+                    askCrashReporting = false
+                }
             }
             if (showReaderSheet) {
                 ModalBottomSheet(onDismissRequest = { showReaderSheet = false }) {

@@ -14,11 +14,13 @@ internal object CrashReporting {
 
     fun isEnabled(context: Context): Boolean = prefs(context).getBoolean(KEY_ENABLED, false)
 
+    /** True until the user has made a choice, here or in Settings. */
+    fun shouldAsk(context: Context): Boolean = isAvailable(context) && !prefs(context).contains(KEY_ENABLED)
+
     fun init(context: Context) {
         if (!isAvailable(context)) return
         // Crashes from before the user opted in must never be sent.
         if (!isEnabled(context)) FirebaseCrashlytics.getInstance().deleteUnsentReports()
-
     }
 
     fun setEnabled(

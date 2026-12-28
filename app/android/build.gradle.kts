@@ -6,8 +6,18 @@ plugins {
 // Crash reporting needs a Firebase config file, which is not committed.
 // Without it the app still builds and runs, with crash reporting unavailable.
 if (file("google-services.json").exists()) {
-    apply(plugin = libs.plugins.google.services.get().pluginId)
-    apply(plugin = libs.plugins.firebase.crashlytics.get().pluginId)
+    apply(
+        plugin =
+            libs.plugins.google.services
+                .get()
+                .pluginId,
+    )
+    apply(
+        plugin =
+            libs.plugins.firebase.crashlytics
+                .get()
+                .pluginId,
+    )
 }
 
 val releaseVersion = project.version.toString()

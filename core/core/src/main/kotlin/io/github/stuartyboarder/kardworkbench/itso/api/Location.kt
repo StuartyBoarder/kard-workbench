@@ -22,6 +22,22 @@ data class Loc1(
 )
 
 /**
+ * An ITSO Location Type 2 (LOC2) data element: the fixed 7 byte form used by transient ticket
+ * records (ITSO TS 1000-1:2025-03, clause 4.2.4.2).
+ *
+ * @property locationTypeCode The LocDefType as stored, including values [Loc1Type] does not list.
+ * @property location The decoded body. Types without a typed decoding keep all six body bytes.
+ */
+@Serializable
+data class Loc2(
+    val locationTypeCode: Int,
+    val location: Loc1Payload,
+) {
+    val locationType: Loc1Type?
+        get() = Loc1Type.entries.find { it.code == locationTypeCode }
+}
+
+/**
  * Standard ITSO Location Type indicators used within LOC1 structures.
  */
 enum class Loc1Type(

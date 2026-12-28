@@ -64,7 +64,11 @@ internal fun LogSettingsSheet(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .toggleable(value = crashReporting, role = Role.Switch, onValueChange = onCrashReportingChange)
+                            .toggleable(
+                                value = crashReporting,
+                                role = Role.Switch,
+                                onValueChange = onCrashReportingChange,
+                            )
                             .padding(horizontal = 16.dp, vertical = 8.dp),
                 ) {
                     Text("Send crash reports", Modifier.weight(1f))

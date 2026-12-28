@@ -57,8 +57,8 @@ class IpeTyp16ParserTest {
             holderId shouldBe 0x01020304L
             roundingFlag shouldBe true
             roundingValueFlag shouldBe true
-            entitlementStartDate.toString() shouldBe "1999-09-28 (03E8)"
-            entitlementExpiryDate.toString() shouldBe "2002-06-24 (07D0)"
+            entitlementStartDate.toString() shouldBe "1999-09-28"
+            entitlementExpiryDate.toString() shouldBe "2002-06-24"
             deposit shouldBe
                 PaymentAmount(
                     amount = 1234L,
@@ -119,7 +119,7 @@ class IpeTyp16ParserTest {
             ipeHeader.length shouldBe 11
             ipeHeader.bitMap shouldBe 0x07
             entitlementStartDate.shouldBeNull()
-            entitlementExpiryDate.toString() shouldBe "2002-06-24 (07D0)"
+            entitlementExpiryDate.toString() shouldBe "2002-06-24"
             dateOfBirth?.localDate shouldBe LocalDate(1980, 5, 17)
             language shouldBe null
             idFlags.gender shouldBe Gender.Female

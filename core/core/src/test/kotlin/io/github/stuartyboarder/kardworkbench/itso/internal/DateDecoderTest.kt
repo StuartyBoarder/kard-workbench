@@ -32,9 +32,8 @@ class DateDecoderTest {
     }
 
     @Test
-    fun `represents the zero sentinel as invalid`() {
-        // expect: ITSO TS 1000-1 Table 3 maps zero to 10 November 2041, not a usable expiry
-        0.decodeDate() shouldBe ItsoDate.Invalid(rawBits = 0)
+    fun `represents the zero sentinel as never expires`() {
+        0.decodeDate() shouldBe ItsoDate.NeverExpires
     }
 
     @Test
@@ -99,20 +98,20 @@ class DateDecoderTest {
     }
 
     @Test
-    fun `renders a decoded date with its raw value`() {
+    fun `renders a decoded date`() {
         // expect
-        0x1F3A.decodeDate().toString() shouldBe "2018-11-21 (1F3A)"
+        0x1F3A.decodeDate().toString() shouldBe "2018-11-21"
     }
 
     @Test
     fun `renders an invalid date with its raw value`() {
         // expect
-        0.decodeDate().toString() shouldBe "invalid (0000)"
+        0x4FFF.decodeDate().toString() shouldBe "invalid (4FFF)"
     }
 
     @Test
-    fun `renders a decoded date time with its raw value`() {
+    fun `renders a decoded date time`() {
         // expect
-        0x112233.decodeDateTime().toString() shouldBe "2031-01-13T14:43 (112233)"
+        0x112233.decodeDateTime().toString() shouldBe "2031-01-13T14:43"
     }
 }

@@ -21,7 +21,9 @@ internal object DateDecoder {
     private const val MAX_DATE_TIME_BITS = 0xFFFFFF
 
     fun Int.decodeDate(): ItsoDate =
-        if (this in 1..MAX_DATE_BITS) {
+        if (this == 0) {
+            ItsoDate.NeverExpires
+        } else if (this in 1..MAX_DATE_BITS) {
             ItsoDate.Valid(date = dateEpoch.plus(toLong(), DateTimeUnit.DAY), rawBits = this)
         } else {
             ItsoDate.Invalid(rawBits = this)

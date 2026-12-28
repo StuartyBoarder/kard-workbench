@@ -96,7 +96,7 @@ private fun ItsoPanels(
     InfoRow(onClick = { onShow(detailsTree("Shell Environment", env)) }) {
         row("ISRN", env.isrn.value)
         row("FVC", env.fvc.itsoFvcLabel())
-        row("Expiry Date", env.expiryDate.toString())
+        row("Expiry Date", env.expiryDate)
     }
 
     if (result.ipes.isEmpty()) {
@@ -109,23 +109,22 @@ private fun ItsoPanels(
             row("Type", ipe.entry.typ.itsoTypeLabel())
             pair(
                 "OID",
-                ipe.entry.oid.toString(),
+                ipe.entry.oid,
                 "PTYP",
-                ipe.entry.typ.toString(),
+                ipe.entry.typ,
             )
-            row("Expiry Date", ipe.entry.expiryDate.toString())
+            row("Expiry Date", ipe.entry.expiryDate)
             when (ipe) {
                 is IpeTyp2 -> {
                     row(
                         "Balance",
                         ipe.valueRecords
                             .first()
-                            .value
-                            .toString(),
+                            .value,
                     )
                 }
                 is IpeTyp16 -> {
-                    row("DOB", ipe.dateOfBirth?.localDate.toString())
+                    row("DOB", ipe.dateOfBirth?.localDate)
                 }
                 is IpeTyp23 -> {
                     row(
@@ -146,14 +145,14 @@ private fun EmvPanels(
     onShow: (TreeNode) -> Unit,
 ) {
     InfoRow(onClick = { onShow(detailsTree("Card", card)) }) {
-        row("PAN", card.maskedPan ?: "Unknown")
-        row("Type", card.type ?: "Unknown")
-        row("Expiry Date", card.expiryDate?.toString() ?: "Unknown")
+        row("PAN", card.maskedPan)
+        row("Type", card.type)
+        row("Expiry Date", card.expiryDate)
     }
     card.applications.forEachIndexed { index, application ->
         InfoRow(onClick = { onShow(detailsTree("Application ${index + 1}", application)) }) {
-            row("Application", application.label ?: "Unknown")
-            row("AID", application.aid ?: "Unknown")
+            row("Application", application.label)
+            row("AID", application.aid)
         }
     }
 }
@@ -175,26 +174,26 @@ class InfoRowScope {
     /** Full-width row (1 item) */
     fun row(
         label: String,
-        value: String,
+        value: Any?,
         valueColor: Color? = null,
         wrap: Boolean = false,
     ) {
-        rows.add(listOf(InfoEntry(label, value, valueColor, wrap)))
+        rows.add(listOf(InfoEntry(label, value?.toString() ?: "—", valueColor, wrap)))
     }
 
     /** Two-column row (2 items side by side) */
     fun pair(
         firstLabel: String,
-        firstValue: String,
+        firstValue: Any?,
         secondLabel: String,
-        secondValue: String,
+        secondValue: Any?,
         firstColor: Color? = null,
         secondColor: Color? = null,
     ) {
         rows.add(
             listOf(
-                InfoEntry(firstLabel, firstValue, firstColor),
-                InfoEntry(secondLabel, secondValue, secondColor),
+                InfoEntry(firstLabel, firstValue?.toString() ?: "—", firstColor),
+                InfoEntry(secondLabel, secondValue?.toString() ?: "—", secondColor),
             ),
         )
     }

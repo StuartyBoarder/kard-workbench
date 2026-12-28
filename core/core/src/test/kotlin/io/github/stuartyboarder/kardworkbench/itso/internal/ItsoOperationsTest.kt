@@ -6,10 +6,17 @@ import io.github.stuartyboarder.kardworkbench.internal.KardReaderLogFake
 import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryDataGroup
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeData
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeFailureReason
+import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp14
+import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp16
+import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp2
+import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp22
+import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp23
 import io.github.stuartyboarder.kardworkbench.itso.api.Isrn
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoOperations
+import io.github.stuartyboarder.kardworkbench.itso.api.ParsedValueGroupExtension
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
 import io.github.stuartyboarder.kardworkbench.itso.api.ShellEnvironmentDataGroup
+import io.github.stuartyboarder.kardworkbench.itso.api.ValueRecordDataGroup
 import io.github.stuartyboarder.kardworkbench.reader.api.APDU
 import io.github.stuartyboarder.kardworkbench.reader.api.ReaderManager
 import io.github.stuartyboarder.kardworkbench.reader.api.SendCommandResult
@@ -33,6 +40,33 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 
 class ItsoOperationsTest {
+    @ParameterizedTest(name = "{0} holds every supported IPE type")
+    @ValueSource(strings = ["ITSO CMD2 Reader", "ITSO CMD7 Reader"])
+    fun `reads every supported ipe type from the simulator`(reader: String) {
+        // given
+        val operations = ItsoOperations(CardLog(), simulatedReaderManager().apply { connect(reader) })
+
+        // when
+        val result = if (reader == "ITSO CMD2 Reader") operations.readShellCmd2() else operations.readShellCmd7()
+
+        // then
+        val ipes = result.shouldBeTypeOf<ReadItsoShellResult.Success>().ipes
+        ipes.map { it::class } shouldContainExactly
+            listOf(IpeTyp2::class, IpeTyp14::class, IpeTyp16::class, IpeTyp22::class, IpeTyp23::class)
+        val valueGroups =
+            ipes.flatMap {
+                when (it) {
+                    is IpeTyp2 -> it.valueRecordDataGroups.orEmpty()
+                    is IpeTyp22 -> it.valueRecordDataGroups.orEmpty()
+                    is IpeTyp23 -> it.valueRecordDataGroups.orEmpty()
+                    else -> emptyList()
+                }
+            }
+        valueGroups.size shouldBe 6
+        val extensions = valueGroups.map { it.shouldBeTypeOf<ValueRecordDataGroup.Parsed>().extension }
+        extensions.filterIsInstance<ParsedValueGroupExtension.ComplexCappingReduced>().size shouldBe 2
+    }
+
     @Nested
     inner class Cmd7 {
         @Test
@@ -47,7 +81,7 @@ class ItsoOperationsTest {
             val success = result.shouldBeTypeOf<ReadItsoShellResult.Success>()
             assertSoftly(success) {
                 shellEnvironment.isrn shouldBe Isrn("633597", "0001", "0000001", "4")
-                ipes.size shouldBe 3
+                ipes.size shouldBe 5
             }
         }
 
@@ -270,7 +304,7 @@ class ItsoOperationsTest {
             val success = result.shouldBeTypeOf<ReadItsoShellResult.Success>()
             assertSoftly(success) {
                 shellEnvironment.isrn shouldBe Isrn("633597", "0001", "0000001", "4")
-                ipes.size shouldBe 3
+                ipes.size shouldBe 5
             }
         }
 

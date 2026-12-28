@@ -55,7 +55,7 @@ internal class SimulatedReaderManagerTest {
         response.shouldBeTypeOf<SendCommandResult.Success>()
         val shellEnvironment = response.data.parseShellEnvironmentDataGroup().shouldNotBeNull()
         shellEnvironment.sectorSize shouldBe 36
-        shellEnvironment.sectorCount shouldBe 8
+        shellEnvironment.sectorCount shouldBe 14
     }
 
     @ParameterizedTest(name = "returns cmd7 sector {0}")
@@ -90,13 +90,13 @@ internal class SimulatedReaderManagerTest {
         response.shouldBeTypeOf<SendCommandResult.Success>()
         val shellEnvironment = response.data.parseShellEnvironmentDataGroup().shouldNotBeNull()
         shellEnvironment.sectorSize shouldBe 36
-        shellEnvironment.sectorCount shouldBe 8
+        shellEnvironment.sectorCount shouldBe 14
     }
 
     @Test
-    fun `simulated cmd2 directory contains three ipe entries`() {
+    fun `simulated cmd2 directory contains every supported ipe type`() {
         val readerManager = SimulatedReaderManager()
-        readerManager.sendCommand(selectCmd2Path("0106"))
+        readerManager.sendCommand(selectCmd2Path("010C"))
         val response = readerManager.sendCommand(readBinary8100())
 
         response.shouldBeTypeOf<SendCommandResult.Success>()
@@ -108,10 +108,10 @@ internal class SimulatedReaderManagerTest {
     }
 
     @Test
-    fun `simulated cmd7 directory contains three ipe entries`() {
+    fun `simulated cmd7 directory contains every supported ipe type`() {
         val readerManager = simulatedReader("ITSO CMD7 Reader")
         readerManager.sendCommand(selectCmd7())
-        val response = readerManager.sendCommand(readCmd7Sector(7))
+        val response = readerManager.sendCommand(readCmd7Sector(13))
 
         response.shouldBeTypeOf<SendCommandResult.Success>()
         response.data
@@ -263,92 +263,84 @@ internal class SimulatedReaderManagerTest {
         @JvmStatic
         fun cmd2Sectors(): Stream<Arguments> =
             Stream.of(
-                Arguments.of("0100", sectorData("01")),
-                Arguments.of("0106", sectorData("07")),
-                Arguments.of("0107", sectorData("08")),
+                Arguments.of("0100", CMD2_SHELL_ENVIRONMENT),
+                Arguments.of("010C", DIRECTORY_A),
+                Arguments.of("010D", DIRECTORY_B),
             )
 
         @JvmStatic
         fun cmd7Sectors(): Stream<Arguments> =
             Stream.of(
                 Arguments.of(0, CMD7_SHELL_ENVIRONMENT),
-                Arguments.of(7, DIRECTORY_CMD7),
+                Arguments.of(13, DIRECTORY_A),
             )
 
         private val EXPECTED_IPE_ENTRIES =
             listOf(
-                DirectoryEntry.Ipe(
-                    oidExtensionFlag = false,
-                    oid = 0x123,
+                ipeEntry(
                     typ = 2,
                     ptyp = 5,
-                    valueGroupPresent = true,
-                    iinInIpeDataset = false,
-                    expiryDate =
-                        ItsoDate.Valid(date = LocalDate(2018, 11, 21), rawBits = 0x1F3A),
+                    oid = 0x123,
+                    valueGroup = true,
+                    expiry = ItsoDate.Valid(LocalDate(2031, 12, 31), rawBits = 0x31EE),
                 ),
-                DirectoryEntry.Ipe(
-                    oidExtensionFlag = false,
+                ipeEntry(
+                    typ = 14,
+                    ptyp = 1,
                     oid = 0x234,
-                    typ = 3,
-                    ptyp = 7,
-                    valueGroupPresent = true,
-                    iinInIpeDataset = false,
-                    expiryDate =
-                        ItsoDate.Valid(date = LocalDate(2027, 5, 8), rawBits = 0x2B4C),
+                    valueGroup = false,
+                    expiry = ItsoDate.Valid(LocalDate(2031, 3, 31), rawBits = 0x30DB),
                 ),
-                DirectoryEntry.Ipe(
-                    oidExtensionFlag = false,
+                ipeEntry(
+                    typ = 16,
+                    ptyp = 1,
                     oid = 0x345,
-                    typ = 4,
+                    valueGroup = false,
+                    expiry = ItsoDate.Valid(LocalDate(2031, 3, 31), rawBits = 0x30DB),
+                ),
+                ipeEntry(
+                    typ = 22,
+                    ptyp = 7,
+                    oid = 0x456,
+                    valueGroup = true,
+                    expiry = ItsoDate.Valid(LocalDate(2027, 12, 31), rawBits = 0x2C39),
+                ),
+                ipeEntry(
+                    typ = 23,
                     ptyp = 8,
-                    valueGroupPresent = true,
-                    iinInIpeDataset = false,
-                    expiryDate =
-                        ItsoDate.Valid(date = LocalDate(2039, 4, 24), rawBits = 0x3C5D),
+                    oid = 0x567,
+                    valueGroup = true,
+                    expiry = ItsoDate.Valid(LocalDate(2027, 6, 30), rawBits = 0x2B81),
                 ),
             )
 
         private val CMD2_SHELL_ENVIRONMENT =
-            "1811633597000100000014020A031F3A2408030500001234".hexToByteString()
+            "1811633597000100000014020A0331EE240E050600001234".hexToByteString()
         private val CMD7_SHELL_ENVIRONMENT =
-            "1811633597000100000014070A031F3A2408030500001234".hexToByteString()
-        private val DIRECTORY_A =
-            "0001048c459f3a08d067ab4c0d1488bc5d9fde0000002953010203040011223344556677".hexToByteString()
-        private val DIRECTORY_B =
-            "0001048c459f3a08d067ab4c0d1488bc5d9fde0000002a53010203040011223344556677".hexToByteString()
+            "1811633597000100000014070A0331EE240E050600001234".hexToByteString()
+        private const val DIRECTORY_BODY =
+            "0001048c45b1ee08d1c130db0d160130db115ac7ac39159ee8ab816dd8a7d9dbd0"
+        private val DIRECTORY_A = "${DIRECTORY_BODY}2953010203040011223344556677".hexToByteString()
+        private val DIRECTORY_B = "${DIRECTORY_BODY}2a53010203040011223344556677".hexToByteString()
 
-        private val DIRECTORY_CMD7 =
-            "0001048c459f3a08d067ab4c0d1488bc5d9ff00000002953010203040011223344556677".hexToByteString()
+        private fun ipeEntry(
+            typ: Int,
+            ptyp: Int,
+            oid: Int,
+            valueGroup: Boolean,
+            expiry: ItsoDate,
+        ) = DirectoryEntry.Ipe(
+            oidExtensionFlag = false,
+            oid = oid,
+            typ = typ,
+            ptyp = ptyp,
+            valueGroupPresent = valueGroup,
+            iinInIpeDataset = false,
+            expiryDate = expiry,
+        )
 
         private fun simulatedShellEnvironment() =
             CMD2_SHELL_ENVIRONMENT.parseShellEnvironmentDataGroup().shouldNotBeNull()
-
-        private fun ipeSector(
-            startByte: Int,
-            lengthBlocks: Int? = null,
-        ) = ByteString(
-            ByteArray(36) { index ->
-                when (index) {
-                    0 -> lengthBlocks?.let { (it shl 2).toByte() } ?: startByte.toByte()
-                    1 -> 0x41.toByte()
-                    else -> (startByte + index).toByte()
-                }
-            },
-        )
-
-        private fun sectorData(byte: String) =
-            when (byte) {
-                "01" -> CMD2_SHELL_ENVIRONMENT
-                "02" -> ipeSector(0x00, lengthBlocks = 16)
-                "03" -> ipeSector(0x40, lengthBlocks = 16)
-                "04" -> ipeSector(0x80, lengthBlocks = 8)
-                "05" -> ipeSector(0x20)
-                "06" -> ipeSector(0x60)
-                "07" -> DIRECTORY_A
-                "08" -> DIRECTORY_B
-                else -> error("Unknown CMD2 sector: $byte")
-            }
 
         private fun selectCmd2Application() =
             APDU.fromComponents(

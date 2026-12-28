@@ -68,8 +68,7 @@ internal fun LogSettingsSheet(
                                 value = crashReporting,
                                 role = Role.Switch,
                                 onValueChange = onCrashReportingChange,
-                            )
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                            ).padding(horizontal = 16.dp, vertical = 8.dp),
                 ) {
                     Text("Share crash reports and usage data", Modifier.weight(1f))
                     Switch(checked = crashReporting, onCheckedChange = null)

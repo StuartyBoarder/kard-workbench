@@ -135,9 +135,9 @@ corresponding secrets before enabling signing. Notarization is macOS-only.
 
 ### Crash reporting
 
-The Android app uses Firebase Crashlytics. Register
-`io.github.stuartyboarder.kardworkbench.app.android` in a Firebase project (Google
-Analytics is not needed) and put its `google-services.json` in `app/android/`. The
+The Android app uses Firebase Crashlytics and Google Analytics. Register
+`io.github.stuartyboarder.kardworkbench.app.android` in a Firebase project with Google
+Analytics enabled and put its `google-services.json` in `app/android/`. The
 file is ignored by Git. Release CI reads it from the `GOOGLE_SERVICES_JSON_BASE64`
 secret. Builds without the file have no crash reporting.
 

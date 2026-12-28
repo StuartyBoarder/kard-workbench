@@ -71,7 +71,7 @@ internal fun LogSettingsSheet(
                             )
                             .padding(horizontal = 16.dp, vertical = 8.dp),
                 ) {
-                    Text("Send crash reports", Modifier.weight(1f))
+                    Text("Share crash reports and usage data", Modifier.weight(1f))
                     Switch(checked = crashReporting, onCheckedChange = null)
                 }
             }

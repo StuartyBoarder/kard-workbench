@@ -86,6 +86,7 @@ dependencies {
     implementation(project(":app:common"))
     implementation(libs.bundles.android)
     implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.analytics)
     implementation(libs.firebase.crashlytics)
     debugImplementation(libs.compose.ui.tooling)
 

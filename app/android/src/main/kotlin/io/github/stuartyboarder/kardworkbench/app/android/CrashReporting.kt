@@ -2,9 +2,10 @@ package io.github.stuartyboarder.kardworkbench.app.android
 
 import android.content.Context
 import com.google.firebase.FirebaseApp
+import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 
-/** Opt-in crash reporting. Does nothing in builds without a Firebase config. */
+/** Opt-in crash reporting, with usage data for breadcrumbs. Does nothing in builds without a Firebase config. */
 internal object CrashReporting {
     private const val PREFS = "crash_reporting"
     private const val KEY_ENABLED = "enabled"
@@ -33,6 +34,9 @@ internal object CrashReporting {
         val crashlytics = FirebaseCrashlytics.getInstance()
         crashlytics.deleteUnsentReports()
         crashlytics.isCrashlyticsCollectionEnabled = enabled
+        val analytics = FirebaseAnalytics.getInstance(context)
+        analytics.setAnalyticsCollectionEnabled(enabled)
+        if (!enabled) analytics.resetAnalyticsData()
         prefs(context).edit().putBoolean(KEY_ENABLED, enabled).apply()
     }
 

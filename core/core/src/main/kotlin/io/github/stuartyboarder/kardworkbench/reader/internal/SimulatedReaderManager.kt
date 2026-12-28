@@ -284,21 +284,21 @@ internal class SimulatedReaderManager : ReaderManager {
         private val TYP2_VALUES_CURRENT =
             ipeSector(
                 "4F19" + // TYP 2 value group, current: length 19 blocks, bitmap 0x31, revision 9
-                    "700C" + // record: transaction type 7, TS# 12
+                    "700B" + // record: transaction type 7, TS# 11
                     "F0852F" + // DateTimeStamp 2026-12-21 08:15
                     "11223344" + // ISAMIDModifier
                     "01" + // ActionSequenceNumber
                     "0316" + // value 790
                     "01" + // currency, journey legs
                     "0691" + // cumulative fare, auto top-up
-                    "700B" + // record: transaction type 7, TS# 11
+                    "700A" + // record: transaction type 7, TS# 10
                     "F07684" + // DateTimeStamp 2026-12-18 17:40
                     "11223344" + // ISAMIDModifier
                     "01" + // ActionSequenceNumber
                     "03E8" + // value 1000
                     "01" + // currency, journey legs
                     "0691" + // cumulative fare, auto top-up
-                    "2C01" + // VGX: length 11 blocks, reference 1 (reduced capping)
+                    "2C01" + // VGX: 11 blocks, reference 1
                     "0001" + // CapStrategyCode
                     "17" + // accumulator 1: rule, last fare type
                     "01A4" + // uncapped
@@ -326,21 +326,21 @@ internal class SimulatedReaderManager : ReaderManager {
         private val TYP2_VALUES_PREVIOUS =
             ipeSector(
                 "4F19" + // TYP 2 value group, previous: length 19 blocks, bitmap 0x31, revision 9
-                    "700B" + // record: transaction type 7, TS# 11
-                    "F07684" + // DateTimeStamp 2026-12-18 17:40
-                    "11223344" + // ISAMIDModifier
-                    "01" + // ActionSequenceNumber
-                    "03E8" + // value 1000
-                    "01" + // currency, journey legs
-                    "0691" + // cumulative fare, auto top-up
-                    "400A" + // record: transaction type 4, TS# 10
+                    "4009" + // record: transaction type 4, TS# 9
                     "F0767F" + // DateTimeStamp 2026-12-18 17:35
                     "11223344" + // ISAMIDModifier
                     "01" + // ActionSequenceNumber
                     "04BA" + // value 1210
                     "00" + // currency, journey legs
                     "0001" + // cumulative fare, auto top-up
-                    "2C01" + // VGX: length 11 blocks, reference 1 (reduced capping)
+                    "7008" + // record: transaction type 7, TS# 8
+                    "F06EAA" + // DateTimeStamp 2026-12-17 08:10
+                    "11223344" + // ISAMIDModifier
+                    "01" + // ActionSequenceNumber
+                    "00D2" + // value 210
+                    "01" + // currency, journey legs
+                    "0691" + // cumulative fare, auto top-up
+                    "2C01" + // VGX: 11 blocks, reference 1
                     "0001" + // CapStrategyCode
                     "17" + // accumulator 1: rule, last fare type
                     "01A4" + // uncapped
@@ -368,13 +368,13 @@ internal class SimulatedReaderManager : ReaderManager {
         private val TYP22_VALUES_CURRENT =
             ipeSector(
                 "230A" + // TYP 22 value group, current: length 8 blocks, bitmap 0x30, revision 10
-                    "D006" + // record: transaction type 13, TS# 6
+                    "D007" + // record: transaction type 13, TS# 7
                     "F01496" + // DateTimeStamp 2026-12-01 07:50
                     "11223344" + // ISAMIDModifier
                     "01" + // ActionSequenceNumber
                     "081ABAEC39" + // 2 passes left, auto renew, pass expiry 2027-01-31, current 2027-12-31
-                    "1005" + // record: transaction type 1, TS# 5
-                    "F004B5" + // DateTimeStamp 2026-11-28 12:05
+                    "D006" + // record: transaction type 13, TS# 6
+                    "F00F14" + // DateTimeStamp 2026-11-30 08:20
                     "11223344" + // ISAMIDModifier
                     "01" + // ActionSequenceNumber
                     "0C1ABAEC39", // 3 passes left, auto renew, pass expiry 2027-01-31, current 2027-12-31
@@ -386,25 +386,25 @@ internal class SimulatedReaderManager : ReaderManager {
                     "F004B5" + // DateTimeStamp 2026-11-28 12:05
                     "11223344" + // ISAMIDModifier
                     "01" + // ActionSequenceNumber
-                    "0C1ABAEC39" + // 3 passes left, auto renew, pass expiry 2027-01-31, current 2027-12-31
+                    "101ABAEC39" + // 4 passes left, auto renew, pass expiry 2027-01-31, current 2027-12-31
                     "000000", // padding
             )
         private val TYP23_VALUES_CURRENT =
             ipeSector(
                 "230A" + // TYP 23 value group, current: length 8 blocks, bitmap 0x30, revision 10
-                    "2003" + // record: transaction type 2, TS# 3
+                    "2004" + // record: transaction type 2, TS# 4
                     "F08B01" + // DateTimeStamp 2026-12-22 09:05
                     "11223344" + // ISAMIDModifier
                     "01" + // ActionSequenceNumber
-                    "08" + // 8 rides left
+                    "07" + // 7 rides left
                     "00" + // transfers
                     "01" + // auto renew
                     "0000" + // RFU
-                    "2002" + // record: transaction type 2, TS# 2
-                    "F0639E" + // DateTimeStamp 2026-12-15 09:02
+                    "2003" + // record: transaction type 2, TS# 3
+                    "F07480" + // DateTimeStamp 2026-12-18 09:04
                     "11223344" + // ISAMIDModifier
                     "01" + // ActionSequenceNumber
-                    "09" + // 9 rides left
+                    "08" + // 8 rides left
                     "00" + // transfers
                     "01" + // auto renew
                     "0000", // RFU

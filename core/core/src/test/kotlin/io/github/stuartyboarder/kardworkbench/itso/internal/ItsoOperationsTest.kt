@@ -14,6 +14,7 @@ import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp23
 import io.github.stuartyboarder.kardworkbench.itso.api.Isrn
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoOperations
 import io.github.stuartyboarder.kardworkbench.itso.api.ParsedValueGroupExtension
+import io.github.stuartyboarder.kardworkbench.itso.api.ParsedValueRecord
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
 import io.github.stuartyboarder.kardworkbench.itso.api.ShellEnvironmentDataGroup
 import io.github.stuartyboarder.kardworkbench.itso.api.ValueRecordDataGroup
@@ -63,6 +64,13 @@ class ItsoOperationsTest {
                 }
             }
         valueGroups.size shouldBe 6
+        val sequenceNumbers =
+            valueGroups
+                .filterIsInstance<ValueRecordDataGroup.Parsed>()
+                .flatMap { it.valueRecords }
+                .filterIsInstance<ParsedValueRecord>()
+                .map { it.transactionSequenceNumber }
+        sequenceNumbers.sorted() shouldBe (1..11).toList()
         val extensions = valueGroups.map { it.shouldBeTypeOf<ValueRecordDataGroup.Parsed>().extension }
         extensions.filterIsInstance<ParsedValueGroupExtension.ComplexCappingReduced>().size shouldBe 2
     }

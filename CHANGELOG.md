@@ -1,5 +1,17 @@
 # Changelog
 
+## [3.3.0](https://github.com/StuartyBoarder/kard-workbench/compare/v3.2.0...v3.3.0) (2026-12-28)
+
+
+### Features
+
+* **simulator:** hold every supported IPE type on the simulated ITSO cards ([#222](https://github.com/StuartyBoarder/kard-workbench/issues/222)) ([673a570](https://github.com/StuartyBoarder/kard-workbench/commit/673a5705b3d9505f6cfb309200bbea1800e2b5b2))
+
+
+### Bug Fixes
+
+* fix crash on commands tab ([#223](https://github.com/StuartyBoarder/kard-workbench/issues/223)) ([c4dddd8](https://github.com/StuartyBoarder/kard-workbench/commit/c4dddd8c7fcb550a72f872a012834dff4c69fc18))
+
 ## [3.2.0](https://github.com/StuartyBoarder/kard-workbench/compare/v3.1.0...v3.2.0) (2026-12-27)
 
 

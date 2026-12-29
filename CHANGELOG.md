@@ -1,5 +1,18 @@
 # Changelog
 
+## [3.4.0](https://github.com/StuartyBoarder/kard-workbench/compare/v3.3.0...v3.4.0) (2026-12-29)
+
+
+### Features
+
+* **itso:** implement Naptan parsing ([#229](https://github.com/StuartyBoarder/kard-workbench/issues/229)) ([0994217](https://github.com/StuartyBoarder/kard-workbench/commit/099421796e8c92112153236336f2b073536d915c))
+* **itso:** read and show the transient ticket log ([#226](https://github.com/StuartyBoarder/kard-workbench/issues/226)) ([d921e3b](https://github.com/StuartyBoarder/kard-workbench/commit/d921e3b99610c58cd2fdac28d5608193fd49bac7))
+
+
+### Bug Fixes
+
+* handle ITSO date zero as never expires and simplify date display ([#227](https://github.com/StuartyBoarder/kard-workbench/issues/227)) ([d6d54b4](https://github.com/StuartyBoarder/kard-workbench/commit/d6d54b4987c632e82743a3d8c5958840759c0256))
+
 ## [3.3.0](https://github.com/StuartyBoarder/kard-workbench/compare/v3.2.0...v3.3.0) (2026-12-28)
 
 

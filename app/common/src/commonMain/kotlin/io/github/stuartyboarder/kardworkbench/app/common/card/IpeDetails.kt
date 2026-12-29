@@ -17,6 +17,7 @@ import io.github.stuartyboarder.kardworkbench.app.common.itso.itsoTypeLabel
 import io.github.stuartyboarder.kardworkbench.itso.api.Amount
 import io.github.stuartyboarder.kardworkbench.itso.api.Currency
 import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryEntry
+import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryItem
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeData
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeHeader
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp16
@@ -35,6 +36,7 @@ import io.github.stuartyboarder.kardworkbench.itso.api.PaymentAmount
 import io.github.stuartyboarder.kardworkbench.itso.api.PaymentMethod
 import io.github.stuartyboarder.kardworkbench.itso.api.Percentage
 import io.github.stuartyboarder.kardworkbench.itso.api.TransactionType
+import io.github.stuartyboarder.kardworkbench.itso.api.TransientTicketLog
 import io.github.stuartyboarder.kardworkbench.itso.api.TransientTicketRecord
 import io.github.stuartyboarder.kardworkbench.itso.api.ValueGroupHeader
 import io.github.stuartyboarder.kardworkbench.itso.api.ValueRecord
@@ -45,15 +47,30 @@ import kotlinx.io.bytestring.ByteString
 import kotlinx.io.bytestring.toHexString
 
 @Composable
-internal fun IpeDetailsDialog(
-    ipe: IpeData,
+internal fun ItemDetailsDialog(
+    item: DirectoryItem,
     onDismiss: () -> Unit,
 ) {
     DetailsPanel(
         onDismiss = onDismiss,
         actions = { PrimaryButton("Close", onClick = onDismiss) },
     ) {
-        IpeDetailsContent(ipe)
+        SelectionContainer {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(item.typeLabel(), style = MaterialTheme.typography.titleMedium)
+                when (item) {
+                    is IpeData -> IpeSections(item)
+                    is TransientTicketLog -> TicketSections(item)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TicketSections(log: TransientTicketLog) {
+    log.records.forEachIndexed { index, record ->
+        DetailsSection("Ticket ${index + 1}") { ticketRows(record) }
     }
 }
 
@@ -62,29 +79,29 @@ private fun IpeDetailsContent(ipe: IpeData) {
     SelectionContainer {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(ipe.typeLabel(), style = MaterialTheme.typography.titleMedium)
-            IpeDataCard(ipe)
-            if (ipe is IpeData.TransientTicketLog) {
-                ipe.records.forEachIndexed { index, record ->
-                    DetailsSection("Ticket ${index + 1}") { ticketRows(record) }
+            IpeSections(ipe)
+        }
+    }
+}
+
+@Composable
+private fun IpeSections(ipe: IpeData) {
+    IpeDataCard(ipe)
+    ipe.valueGroups().filterIsInstance<ParsedValueRecord>().forEach { record ->
+        DetailsSection("Transaction ${record.transactionSequenceNumber}") {
+            valueRecordRows(record)
+            when (record) {
+                is IpeTyp2ValueRecord -> {
+                    row("Balance", record.value)
+                    row("Auto top-up enabled", record.typ2ValueFlags.autoTopUp)
                 }
-            }
-            ipe.valueGroups().filterIsInstance<ParsedValueRecord>().forEach { record ->
-                DetailsSection("Transaction ${record.transactionSequenceNumber}") {
-                    valueRecordRows(record)
-                    when (record) {
-                        is IpeTyp2ValueRecord -> {
-                            row("Balance", record.value)
-                            row("Auto top-up enabled", record.typ2ValueFlags.autoTopUp)
-                        }
-                        is IpeTyp22ValueRecord -> {
-                            row("Active Pass Expiry", record.expiryDateCurrent)
-                            row("Remaining Passes", record.numberRemainingPasses)
-                            row("Stored Pass Expiry", record.expiryDateSp)
-                        }
-                        is IpeTyp23ValueRecord -> {
-                            row("Remaining Rides", record.countRemainingRidesJourneys)
-                        }
-                    }
+                is IpeTyp22ValueRecord -> {
+                    row("Active Pass Expiry", record.expiryDateCurrent)
+                    row("Remaining Passes", record.numberRemainingPasses)
+                    row("Stored Pass Expiry", record.expiryDateSp)
+                }
+                is IpeTyp23ValueRecord -> {
+                    row("Remaining Rides", record.countRemainingRidesJourneys)
                 }
             }
         }
@@ -106,10 +123,8 @@ private fun DetailsSection(
 private fun IpeDataCard(ipe: IpeData) {
     DetailsSection("IPE Data") {
         row("Type", ipe.typeLabel())
-        (ipe.entry as? DirectoryEntry.Ipe)?.let { entry ->
-            pair("OID", entry.oid, "PTYP", entry.typ)
-            row("Expiry Date", entry.expiryDate)
-        }
+        pair("OID", ipe.entry.oid, "PTYP", ipe.entry.typ)
+        row("Expiry Date", ipe.entry.expiryDate)
         // Add the fields for each IPE type here.
         when (ipe) {
             is IpeTyp2 -> {

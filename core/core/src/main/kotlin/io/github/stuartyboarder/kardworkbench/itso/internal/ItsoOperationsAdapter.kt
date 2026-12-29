@@ -6,11 +6,11 @@ import io.github.stuartyboarder.kardworkbench.api.LogItem
 import io.github.stuartyboarder.kardworkbench.api.types.StatusWord
 import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryDataGroup
 import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryEntry
-import io.github.stuartyboarder.kardworkbench.itso.api.IpeData
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDateTime
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoOperations
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
 import io.github.stuartyboarder.kardworkbench.itso.api.ShellEnvironmentDataGroup
+import io.github.stuartyboarder.kardworkbench.itso.api.TransientTicketLog
 import io.github.stuartyboarder.kardworkbench.itso.api.TransientTicketRecord
 import io.github.stuartyboarder.kardworkbench.reader.api.APDU
 import io.github.stuartyboarder.kardworkbench.reader.api.ReaderManager
@@ -160,7 +160,7 @@ internal class ItsoOperationsAdapter(
         return ReadItsoShellResult.Success(
             shellEnvironment = shellEnvironment,
             directory = selectedDirectory,
-            ipes = ipes + listOfNotNull(transientTicketLog),
+            items = ipes + listOfNotNull(transientTicketLog),
         )
     }
 
@@ -201,12 +201,12 @@ internal class ItsoOperationsAdapter(
     private fun transientTicketLog(
         directory: DirectoryDataGroup,
         slots: List<ByteString>,
-    ): IpeData.TransientTicketLog? {
+    ): TransientTicketLog? {
         val entry = directory.entries.lastOrNull() as? DirectoryEntry.Log ?: return null
         val records = slots.mapNotNull { it.parseTransientTicketRecord() }.newestFirst()
         if (records.isEmpty()) return null
 
-        return IpeData.TransientTicketLog(directory.entries.lastIndex, entry, records)
+        return TransientTicketLog(directory.entries.lastIndex, entry, records)
     }
 
     private fun List<TransientTicketRecord>.newestFirst(): List<TransientTicketRecord> =

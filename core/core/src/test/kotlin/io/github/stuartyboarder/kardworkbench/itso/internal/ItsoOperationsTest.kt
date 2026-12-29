@@ -18,6 +18,7 @@ import io.github.stuartyboarder.kardworkbench.itso.api.ParsedValueRecord
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
 import io.github.stuartyboarder.kardworkbench.itso.api.ShellEnvironmentDataGroup
 import io.github.stuartyboarder.kardworkbench.itso.api.TransactionType
+import io.github.stuartyboarder.kardworkbench.itso.api.TransientTicketLog
 import io.github.stuartyboarder.kardworkbench.itso.api.TransientTicketRecord
 import io.github.stuartyboarder.kardworkbench.itso.api.ValueRecordDataGroup
 import io.github.stuartyboarder.kardworkbench.reader.api.APDU
@@ -54,8 +55,8 @@ class ItsoOperationsTest {
         val result = if (reader == "ITSO CMD2 Reader") operations.readShellCmd2() else operations.readShellCmd7()
 
         // then
-        val ipes = result.shouldBeTypeOf<ReadItsoShellResult.Success>().ipes
-        ipes.filterNot { it is IpeData.TransientTicketLog }.map { it::class } shouldContainExactly
+        val ipes = result.shouldBeTypeOf<ReadItsoShellResult.Success>().items.filterIsInstance<IpeData>()
+        ipes.map { it::class } shouldContainExactly
             listOf(IpeTyp2::class, IpeTyp14::class, IpeTyp16::class, IpeTyp22::class, IpeTyp23::class)
         val valueGroups =
             ipes.flatMap {
@@ -92,7 +93,7 @@ class ItsoOperationsTest {
             val success = result.shouldBeTypeOf<ReadItsoShellResult.Success>()
             assertSoftly(success) {
                 shellEnvironment.isrn shouldBe Isrn("633597", "0001", "0000001", "4")
-                ipes.size shouldBe 6
+                items.size shouldBe 6
             }
         }
 
@@ -295,9 +296,9 @@ class ItsoOperationsTest {
             reason: IpeFailureReason,
         ) {
             val success = result.shouldBeTypeOf<ReadItsoShellResult.Success>()
-            success.ipes.map { it.entryIndex } shouldContainExactly listOf(0, 1)
-            success.ipes[0].shouldBeTypeOf<IpeData.Failure>().reason shouldBe reason
-            success.ipes[1].shouldNotBeTypeOf<IpeData.Failure>()
+            success.items.map { it.entryIndex } shouldContainExactly listOf(0, 1)
+            success.items[0].shouldBeTypeOf<IpeData.Failure>().reason shouldBe reason
+            success.items[1].shouldNotBeTypeOf<IpeData.Failure>()
         }
     }
 
@@ -363,7 +364,7 @@ class ItsoOperationsTest {
             val success = result.shouldBeTypeOf<ReadItsoShellResult.Success>()
             assertSoftly(success) {
                 shellEnvironment.isrn shouldBe Isrn("633597", "0001", "0000001", "4")
-                ipes.size shouldBe 5
+                items.size shouldBe 5
             }
         }
 
@@ -601,7 +602,7 @@ class ItsoOperationsTest {
                 "2A53010203040011223344556677"
 
         private fun ReadItsoShellResult.Success.ticketRecords() =
-            ipes.last().shouldBeTypeOf<IpeData.TransientTicketLog>().records
+            items.last().shouldBeTypeOf<TransientTicketLog>().records
 
         private fun logRecord(dateTimeStamp: String) =
             "0801" + "0001" + dateTimeStamp + "00" + "11".repeat(16) + "00".repeat(24)

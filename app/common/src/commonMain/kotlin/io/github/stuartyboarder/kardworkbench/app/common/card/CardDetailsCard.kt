@@ -33,7 +33,7 @@ import io.github.stuartyboarder.kardworkbench.app.common.itso.itsoTypeLabel
 import io.github.stuartyboarder.kardworkbench.emv.api.EmvApplicationSummary
 import io.github.stuartyboarder.kardworkbench.emv.api.EmvCardSummary
 import io.github.stuartyboarder.kardworkbench.emv.api.ReadEmvCardResult
-import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryEntry
+import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryItem
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeData
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp16
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp2
@@ -41,6 +41,7 @@ import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp23
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Payload
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
+import io.github.stuartyboarder.kardworkbench.itso.api.TransientTicketLog
 import kotlinx.datetime.LocalDate
 import kotlinx.io.bytestring.toHexString
 
@@ -52,10 +53,10 @@ fun CardDetailsCard(
 ) {
     var details by remember(itsoShellResult, emvCardResult) { mutableStateOf<TreeNode?>(null) }
 
-    var selectedIpe by remember(itsoShellResult, emvCardResult) { mutableStateOf<IpeData?>(null) }
+    var selectedItem by remember(itsoShellResult, emvCardResult) { mutableStateOf<DirectoryItem?>(null) }
 
     details?.let { DetailsDialog(it, onDismiss = { details = null }) }
-    selectedIpe?.let { IpeDetailsDialog(it, onDismiss = { selectedIpe = null }) }
+    selectedItem?.let { ItemDetailsDialog(it, onDismiss = { selectedItem = null }) }
 
     SectionCard(
         title = "Card Details",
@@ -79,7 +80,7 @@ fun CardDetailsCard(
             val showItem = { tree: TreeNode -> details = tree }
 
             if (itsoShellResult != null) {
-                ItsoPanels(itsoShellResult, showItem, onShowIpe = { selectedIpe = it })
+                ItsoPanels(itsoShellResult, showItem, onShowItem = { selectedItem = it })
             } else if (emvCardResult != null) {
                 EmvPanels(emvCardResult.card, showItem)
             }
@@ -91,7 +92,7 @@ fun CardDetailsCard(
 private fun ItsoPanels(
     result: ReadItsoShellResult.Success,
     onShow: (TreeNode) -> Unit,
-    onShowIpe: (IpeData) -> Unit,
+    onShowItem: (DirectoryItem) -> Unit,
 ) {
     val env = result.shellEnvironment
     InfoRow(onClick = { onShow(detailsTree("Shell Environment", env)) }) {
@@ -100,56 +101,57 @@ private fun ItsoPanels(
         row("Expiry Date", env.expiryDate)
     }
 
-    if (result.ipes.isEmpty()) {
+    if (result.items.none { it is IpeData }) {
         InfoRow {
             row("IPE", "No IPEs")
         }
     }
-    result.ipes.forEach { ipe ->
-        InfoRow(onClick = { onShowIpe(ipe) }) {
-            row("Type", ipe.typeLabel())
-            (ipe.entry as? DirectoryEntry.Ipe)?.let { entry ->
-                pair(
-                    "OID",
-                    entry.oid,
-                    "PTYP",
-                    entry.typ,
-                )
-                row("Expiry Date", entry.expiryDate)
-            }
-            when (ipe) {
-                is IpeData.TransientTicketLog -> {
-                    row("Tickets", ipe.records.size)
-                }
-                is IpeTyp2 -> {
-                    row(
-                        "Balance",
-                        ipe.valueRecords
-                            .first()
-                            .value,
-                    )
-                }
-                is IpeTyp16 -> {
-                    row("DOB", ipe.dateOfBirth?.localDate)
-                }
-                is IpeTyp23 -> {
-                    row(
-                        "Trip",
-                        "${ipe.origin1?.toDisplayString()} to ${ipe.destination1?.toDisplayString()}",
-                    )
-                }
-                else -> {
-                }
+    result.items.forEach { item ->
+        InfoRow(onClick = { onShowItem(item) }) {
+            row("Type", item.typeLabel())
+            when (item) {
+                is IpeData -> ipeRows(item)
+                is TransientTicketLog -> row("Tickets", item.records.size)
             }
         }
     }
 }
 
-internal fun IpeData.typeLabel(): String =
-    when (val directoryEntry = entry) {
-        is DirectoryEntry.Ipe -> directoryEntry.typ.itsoTypeLabel()
-        is DirectoryEntry.Log -> "Transient Ticket Log"
-        DirectoryEntry.Empty -> "Empty"
+private fun InfoRowScope.ipeRows(ipe: IpeData) {
+    pair(
+        "OID",
+        ipe.entry.oid,
+        "PTYP",
+        ipe.entry.typ,
+    )
+    row("Expiry Date", ipe.entry.expiryDate)
+    when (ipe) {
+        is IpeTyp2 -> {
+            row(
+                "Balance",
+                ipe.valueRecords
+                    .first()
+                    .value,
+            )
+        }
+        is IpeTyp16 -> {
+            row("DOB", ipe.dateOfBirth?.localDate)
+        }
+        is IpeTyp23 -> {
+            row(
+                "Trip",
+                "${ipe.origin1?.toDisplayString()} to ${ipe.destination1?.toDisplayString()}",
+            )
+        }
+        else -> {
+        }
+    }
+}
+
+internal fun DirectoryItem.typeLabel(): String =
+    when (this) {
+        is IpeData -> entry.typ.itsoTypeLabel()
+        is TransientTicketLog -> "Transient Ticket Log"
     }
 
 @Composable

@@ -405,11 +405,33 @@ class ApiSerializationTest {
                 reason = IpeFailureReason.MissingTableEntry,
                 detail = "no table entry",
             )
+        private val transientTicketLog =
+            TransientTicketLog(
+                entryIndex = 5,
+                entry = logEntry,
+                records =
+                    listOf(
+                        TransientTicketRecord.Unparsed(
+                            payload = "DEADBEEF".hexToByteString(),
+                            reason = TransientTicketRecordFailureReason.MalformedData,
+                        ),
+                    ),
+            )
         private val success =
             ReadItsoShellResult.Success(
                 shellEnvironment = shellEnvironment,
                 directory = directory,
-                ipes = listOf(ipeTyp16, ipeTyp14, ipeTyp23, ipeTyp22, ipeTyp2, unparsedIpe, failedIpe),
+                items =
+                    listOf(
+                        ipeTyp16,
+                        ipeTyp14,
+                        ipeTyp23,
+                        ipeTyp22,
+                        ipeTyp2,
+                        unparsedIpe,
+                        failedIpe,
+                        transientTicketLog,
+                    ),
             )
 
         @JvmStatic
@@ -457,6 +479,7 @@ class ApiSerializationTest {
                 ),
                 Arguments.of("IpeData.UnparsedIpeData", unparsedIpe, serializer<IpeData>()),
                 Arguments.of("IpeData.Failure", failedIpe, serializer<IpeData>()),
+                Arguments.of("TransientTicketLog", transientTicketLog, serializer<DirectoryItem>()),
                 Arguments.of(
                     "ValueRecordDataGroup.Parsed",
                     valueRecordDataGroup,

@@ -37,7 +37,7 @@ private const val OPEN_GOV_LICENCE =
     "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
 
 private const val STATION_LOOKUP =
-    "Station lookup data (stations.json) contains public sector information from the Office of Rail and Road licensed under the "
+    "Station and bus stop lookup data (stations.json and naptan.json) contains public sector information from the Office of Rail and Road licensed under the "
 
 @Composable
 fun aboutDialog(

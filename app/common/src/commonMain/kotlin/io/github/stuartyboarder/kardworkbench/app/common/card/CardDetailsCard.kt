@@ -111,7 +111,7 @@ private fun ItsoPanels(
             row("Type", item.typeLabel())
             when (item) {
                 is IpeData -> ipeRows(item)
-                is TransientTicketLog -> row("Tickets", item.records.size)
+                is TransientTicketLog -> row("Records", item.records.size)
             }
         }
     }

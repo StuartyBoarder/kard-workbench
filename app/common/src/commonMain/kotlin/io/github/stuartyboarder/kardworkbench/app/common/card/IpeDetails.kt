@@ -69,7 +69,7 @@ internal fun ItemDetailsDialog(
 @Composable
 private fun TicketSections(log: TransientTicketLog) {
     log.records.forEachIndexed { index, record ->
-        DetailsSection("Ticket ${index + 1}") { ticketRows(record) }
+        DetailsSection("Record ${index + 1}") { ticketRows(record) }
     }
 }
 

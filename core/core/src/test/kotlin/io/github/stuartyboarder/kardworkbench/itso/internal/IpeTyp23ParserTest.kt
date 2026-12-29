@@ -5,8 +5,8 @@ import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp23
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp23ValueRecord
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDateTime
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1
-import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Payload
-import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Type
+import io.github.stuartyboarder.kardworkbench.itso.api.LocData
+import io.github.stuartyboarder.kardworkbench.itso.api.LocDefType
 import io.github.stuartyboarder.kardworkbench.itso.api.PaymentAmount
 import io.github.stuartyboarder.kardworkbench.itso.api.PaymentMethod
 import io.github.stuartyboarder.kardworkbench.itso.api.Percentage
@@ -177,8 +177,8 @@ class IpeTyp23ParserTest {
                 timeLimit shouldBe 60
                 valueOfRideJourney shouldBe 0x0BB8L
                 valueOfRideJourneyCurrencyCode shouldBe Currency.fromNibble(0x0A)
-                origin1 shouldBe Loc1(Loc1Type.SHORT_RAIL_NLC, Loc1Payload.ShortRailNlc("0000"))
-                destination1 shouldBe Loc1(Loc1Type.SHORT_RAIL_NLC, Loc1Payload.ShortRailNlc("1111"))
+                origin1 shouldBe Loc1(LocDefType.SHORT_RAIL_NLC, LocData.ShortRailNlc("0000"))
+                destination1 shouldBe Loc1(LocDefType.SHORT_RAIL_NLC, LocData.ShortRailNlc("1111"))
                 routeCode.shouldBeNull()
                 iin shouldBe "633597"
             }
@@ -237,8 +237,8 @@ class IpeTyp23ParserTest {
                 valueOfRideJourney shouldBe 0x0BB8L
                 valueOfRideJourneyCurrencyCode shouldBe Currency.fromNibble(0x0A)
                 routeCode shouldBe ByteString(1, 2, 3, 4, 5)
-                origin1 shouldBe Loc1(Loc1Type.SHORT_RAIL_NLC, Loc1Payload.ShortRailNlc("0000"))
-                destination1 shouldBe Loc1(Loc1Type.SHORT_RAIL_NLC, Loc1Payload.ShortRailNlc("1111"))
+                origin1 shouldBe Loc1(LocDefType.SHORT_RAIL_NLC, LocData.ShortRailNlc("0000"))
+                destination1 shouldBe Loc1(LocDefType.SHORT_RAIL_NLC, LocData.ShortRailNlc("1111"))
                 iin shouldBe "633597"
             }
         }
@@ -296,8 +296,8 @@ class IpeTyp23ParserTest {
                 valueOfRideJourney shouldBe 0x01020304L
                 valueOfRideJourneyCurrencyCode shouldBe Currency.fromNibble(0x0A)
                 routeCode shouldBe ByteString(1, 2, 3, 4, 5)
-                origin1 shouldBe Loc1(Loc1Type.SHORT_RAIL_NLC, Loc1Payload.ShortRailNlc("0000"))
-                destination1 shouldBe Loc1(Loc1Type.SHORT_RAIL_NLC, Loc1Payload.ShortRailNlc("1111"))
+                origin1 shouldBe Loc1(LocDefType.SHORT_RAIL_NLC, LocData.ShortRailNlc("0000"))
+                destination1 shouldBe Loc1(LocDefType.SHORT_RAIL_NLC, LocData.ShortRailNlc("1111"))
                 iin shouldBe "633597"
             }
         }

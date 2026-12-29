@@ -2,8 +2,8 @@ package io.github.stuartyboarder.kardworkbench.itso.internal
 
 import io.github.stuartyboarder.kardworkbench.itso.api.Amount
 import io.github.stuartyboarder.kardworkbench.itso.api.Currency
-import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Payload
-import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Type
+import io.github.stuartyboarder.kardworkbench.itso.api.LocData
+import io.github.stuartyboarder.kardworkbench.itso.api.LocDefType
 import io.github.stuartyboarder.kardworkbench.itso.api.PaymentMethod
 import io.github.stuartyboarder.kardworkbench.itso.api.Percentage
 import io.github.stuartyboarder.kardworkbench.itso.api.TransactionType
@@ -121,25 +121,12 @@ class TransientTicketRecordParserTest {
 
         // then
         assertSoftly(result) {
-            destination!!.locationType shouldBe Loc1Type.SHORT_RAIL_NLC
-            destination.location shouldBe Loc1Payload.ShortRailNlc("1072")
+            destination?.locDefType shouldBe LocDefType.SHORT_RAIL_NLC
+            destination?.data shouldBe LocData.ShortRailNlc("1072")
             ipePointer shouldBe 4
-            origin!!.location shouldBe Loc1Payload.BusFareStageType1("010203".hexToByteString(), 5)
-            routingCode!!.location shouldBe Loc1Payload.ShortRailNlc("9813")
+            origin?.data shouldBe LocData.BusFareStageType1("010203".hexToByteString(), 5)
+            routingCode?.data shouldBe LocData.ShortRailNlc("9813")
             iin shouldBe "633597"
-        }
-    }
-
-    @Test
-    fun `keeps the body of a location type without a typed decoding`() {
-        // when
-        val result = parsed(ttRecord(bitMap = TT_ORGN, groups = loc2(217, hex("AABBCCDDEEFF"))))
-
-        // then
-        assertSoftly(result.origin!!) {
-            locationTypeCode shouldBe 217
-            locationType.shouldBeNull()
-            location shouldBe Loc1Payload.RawBytes("AABBCCDDEEFF".hexToByteString())
         }
     }
 
@@ -169,11 +156,11 @@ class TransientTicketRecordParserTest {
 
         // then
         assertSoftly(result) {
-            entry!!.isamId shouldBe "0A0B0C0D"
-            entry.isamSequenceNumber shouldBe 0x000102
-            entry.dateTimeStamp shouldBe TT_DTS.decodeDateTime()
-            entryOperator!!.oid shouldBe 0x1FE0
-            entryOperator.iinIndex shouldBe 1
+            entry?.isamId shouldBe "0A0B0C0D"
+            entry?.isamSequenceNumber shouldBe 0x000102
+            entry?.dateTimeStamp shouldBe TT_DTS.decodeDateTime()
+            entryOperator?.oid shouldBe 0x1FE0
+            entryOperator?.iinIndex shouldBe 1
         }
     }
 

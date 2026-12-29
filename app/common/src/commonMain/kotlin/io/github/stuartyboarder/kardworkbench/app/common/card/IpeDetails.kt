@@ -13,7 +13,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.stuartyboarder.kardworkbench.app.common.PrimaryButton
 import io.github.stuartyboarder.kardworkbench.app.common.dialog.DetailsPanel
-import io.github.stuartyboarder.kardworkbench.app.common.itso.itsoTypeLabel
 import io.github.stuartyboarder.kardworkbench.itso.api.Amount
 import io.github.stuartyboarder.kardworkbench.itso.api.Currency
 import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryEntry
@@ -161,8 +160,8 @@ private fun InfoRowScope.ticketRows(record: TransientTicketRecord) {
         is TransientTicketRecord.Parsed -> {
             row("Transaction Type", record.transactionType)
             row("Date", record.dateTimeStamp)
-            record.origin?.let { row("From", it.location.toDisplayString()) }
-            record.destination?.let { row("To", it.location.toDisplayString()) }
+            record.origin?.let { row("From", it.data.toDisplayString()) }
+            record.destination?.let { row("To", it.data.toDisplayString()) }
             record.amountPaid?.let {
                 pair("Amount Paid", it.amount, "Method", it.methodOfPayment)
             }

@@ -39,7 +39,7 @@ import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp16
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp2
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp23
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1
-import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Payload
+import io.github.stuartyboarder.kardworkbench.itso.api.LocData
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
 import io.github.stuartyboarder.kardworkbench.itso.api.TransientTicketLog
 import kotlinx.datetime.LocalDate
@@ -265,13 +265,13 @@ internal fun InfoRow(
     }
 }
 
-internal fun Loc1.toDisplayString() = locationCode.toDisplayString()
+internal fun Loc1.toDisplayString() = data.toDisplayString()
 
-internal fun Loc1Payload.toDisplayString() =
+internal fun LocData.toDisplayString() =
     when (this) {
-        is Loc1Payload.BusFareStageType1 -> "$stageNumber/$machineNumber"
-        is Loc1Payload.RawBytes -> bytes.toHexString()
-        is Loc1Payload.ShortRailNlc -> "$name ($nlc)"
+        is LocData.BusFareStageType1 -> "$stageNumber/$machineNumber"
+        is LocData.RawBytes -> bytes.toHexString()
+        is LocData.ShortRailNlc -> "$name ($nlc)"
     }
 
 @Preview

@@ -125,23 +125,22 @@ class ApiSerializationTest {
             )
         private val busFareLoc1 =
             Loc1(
-                locationType = Loc1Type.BUS_FARE_STAGE_TYPE_1,
-                locationCode =
-                    Loc1Payload.BusFareStageType1(
+                locDefType = LocDefType.BUS_FARE_STAGE_TYPE_1,
+                data =
+                    LocData.BusFareStageType1(
                         machineNumber = "0102".hexToByteString(),
                         stageNumber = 7,
                     ),
-                supplementaryLocation = 3,
             )
         private val shortRailLoc1 =
             Loc1(
-                locationType = Loc1Type.SHORT_RAIL_NLC,
-                locationCode = Loc1Payload.ShortRailNlc(nlc = "1234"),
+                locDefType = LocDefType.SHORT_RAIL_NLC,
+                data = LocData.ShortRailNlc(nlc = "1234"),
             )
         private val rawLoc1 =
             Loc1(
-                locationType = Loc1Type.NAPTAN_CODE,
-                locationCode = Loc1Payload.RawBytes(bytes = "AABBCCDD".hexToByteString()),
+                locDefType = LocDefType.NAPTAN_CODE,
+                data = LocData.RawBytes(bytes = "AABBCCDD".hexToByteString()),
             )
         private val valueRecord =
             IpeTyp23ValueRecord(
@@ -457,15 +456,15 @@ class ApiSerializationTest {
                 Arguments.of("Loc1 raw bytes", rawLoc1, serializer<Loc1>()),
                 Arguments.of(
                     "Loc1Payload.BusFareStageType1",
-                    busFareLoc1.locationCode,
-                    serializer<Loc1Payload>(),
+                    busFareLoc1.data,
+                    serializer<LocData>(),
                 ),
                 Arguments.of(
                     "Loc1Payload.ShortRailNlc",
-                    shortRailLoc1.locationCode,
-                    serializer<Loc1Payload>(),
+                    shortRailLoc1.data,
+                    serializer<LocData>(),
                 ),
-                Arguments.of("Loc1Payload.RawBytes", rawLoc1.locationCode, serializer<Loc1Payload>()),
+                Arguments.of("Loc1Payload.RawBytes", rawLoc1.data, serializer<LocData>()),
                 Arguments.of("ItsoDirectoryEntry.Ipe", ipeEntry, serializer<DirectoryEntry>()),
                 Arguments.of("ItsoDirectoryEntry.Log", logEntry, serializer<DirectoryEntry>()),
                 Arguments.of("ItsoDirectoryEntry.Empty", DirectoryEntry.Empty, serializer<DirectoryEntry>()),

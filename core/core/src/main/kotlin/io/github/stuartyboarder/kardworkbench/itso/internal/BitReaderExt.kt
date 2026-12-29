@@ -7,8 +7,9 @@ import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp16IdFlags
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDate
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDateTime
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1
-import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Payload
-import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Type
+import io.github.stuartyboarder.kardworkbench.itso.api.Loc2
+import io.github.stuartyboarder.kardworkbench.itso.api.LocData
+import io.github.stuartyboarder.kardworkbench.itso.api.LocDefType
 import io.github.stuartyboarder.kardworkbench.itso.api.Name
 import io.github.stuartyboarder.kardworkbench.itso.api.PaymentMethod
 import io.github.stuartyboarder.kardworkbench.itso.api.Percentage
@@ -19,6 +20,7 @@ import io.github.stuartyboarder.kardworkbench.itso.internal.DateDecoder.decodeDa
 import io.github.stuartyboarder.kardworkbench.util.BitReader
 import io.github.stuartyboarder.kardworkbench.util.toHex
 import kotlinx.datetime.LocalDate
+import kotlinx.io.bytestring.ByteString
 import kotlinx.io.bytestring.decodeToString
 
 internal fun BitReader.readIpeHeader() =
@@ -93,19 +95,26 @@ internal fun BitReader.readPaddingAndIin(
 }
 
 internal fun BitReader.readLoc1(): Loc1 {
-    val locDefType = Loc1Type.fromCode(readByte().toInt() and 0xFF)
+    val locDefType = LocDefType.fromCode(readByte().toInt() and 0xFF)
     val length = readByte().toInt() and 0xFF
-    val rawPayload = readBytes(length)
-    val payload =
-        when (locDefType) {
-            Loc1Type.BUS_FARE_STAGE_TYPE_1 -> Loc1Payload.BusFareStageType1(rawPayload.substring(0, 3), rawPayload[3])
-            Loc1Type.SHORT_RAIL_NLC -> Loc1Payload.ShortRailNlc(rawPayload.decodeToString())
-            else -> Loc1Payload.RawBytes(rawPayload)
-        }
-    return Loc1(
-        locDefType,
-        payload,
-    )
+    val rawData = readBytes(length)
+    val payload = rawData.parseLocData(locDefType)
+    return Loc1(locDefType, payload)
 }
+
+internal fun BitReader.readLoc2(): Loc2 {
+    val bytes = readBytes(7)
+    val locDefType = LocDefType.fromCode(bytes[0].toInt() and 0xFF)
+    val rawData = bytes.substring(1)
+    val payload = rawData.parseLocData(locDefType)
+    return Loc2(locDefType, payload)
+}
+
+private fun ByteString.parseLocData(locDefType: LocDefType): LocData =
+    when (locDefType) {
+        LocDefType.BUS_FARE_STAGE_TYPE_1 -> LocData.BusFareStageType1(substring(0, 3), this[3])
+        LocDefType.SHORT_RAIL_NLC -> LocData.ShortRailNlc(substring(0, 4).decodeToString())
+        else -> LocData.RawBytes(this)
+    }
 
 internal fun BitReader.readTransactionType() = TransactionType.fromCode(readBits(4))

@@ -5,9 +5,9 @@ import io.github.stuartyboarder.kardworkbench.itso.api.Amount
 import io.github.stuartyboarder.kardworkbench.itso.api.CandidateIpes
 import io.github.stuartyboarder.kardworkbench.itso.api.Currency
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeHeader
-import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Payload
-import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Type
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc2
+import io.github.stuartyboarder.kardworkbench.itso.api.LocData
+import io.github.stuartyboarder.kardworkbench.itso.api.LocDefType
 import io.github.stuartyboarder.kardworkbench.itso.api.TransientTicketAmountPaid
 import io.github.stuartyboarder.kardworkbench.itso.api.TransientTicketEntry
 import io.github.stuartyboarder.kardworkbench.itso.api.TransientTicketEntryOperator
@@ -37,8 +37,6 @@ private const val USER_DEFINED = 0x800
 
 private const val BASE_GROUPS = AMT or DEST or IPEID or ORGN or RC or IIN or USER_DEFINED
 
-private const val LOC2_BYTES = 7
-private const val LOC2_SHORT_BODY_BYTES = 4
 private const val INSTANCE_ID_AND_SEAL_BYTES = 16
 private const val SEAL_BYTES = 8
 private val SUPPORTED_FORMAT_REVISIONS = 1..4
@@ -174,25 +172,6 @@ private fun BitReader.readAmountPaid(formatRevision: Int): TransientTicketAmount
         companionTravelled = companionTravelled.takeIf { hasTravelFlags },
         returnTicket = returnTicket.takeIf { hasTravelFlags },
     )
-}
-
-private fun BitReader.readLoc2(): Loc2 {
-    val bytes = readBytes(LOC2_BYTES)
-    val typeCode = bytes[0].toInt() and 0xFF
-    val body = bytes.substring(1)
-    val location =
-        when (Loc1Type.entries.find { it.code == typeCode }) {
-            Loc1Type.BUS_FARE_STAGE_TYPE_1 -> {
-                Loc1Payload.BusFareStageType1(body.substring(0, 3), body[3])
-            }
-            Loc1Type.SHORT_RAIL_NLC -> {
-                Loc1Payload.ShortRailNlc(body.substring(0, LOC2_SHORT_BODY_BYTES).decodeToString())
-            }
-            else -> {
-                Loc1Payload.RawBytes(body)
-            }
-        }
-    return Loc2(typeCode, location)
 }
 
 // Tables 61 and 62: four 5-bit directory entry pointers, then CIPEFlags with bit 0 lowest.

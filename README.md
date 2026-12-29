@@ -119,3 +119,5 @@ Kard Workbench is licensed under the [MIT License](LICENSE). Third-party
 dependencies are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 Station lookup data (`stations.json`) contains public sector information from the Office of Rail and Road licensed under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
+
+Bus stop lookup data (`naptan.tsv`) contains public sector information from the Department for Transport licensed under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).

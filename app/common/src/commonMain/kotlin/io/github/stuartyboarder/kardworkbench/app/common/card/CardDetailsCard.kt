@@ -272,6 +272,7 @@ internal fun LocData.toDisplayString() =
         is LocData.BusFareStageType1 -> "$stageNumber/$machineNumber"
         is LocData.RawBytes -> bytes.toHexString()
         is LocData.ShortRailNlc -> "$name ($nlc)"
+        is LocData.NaptanCode -> "$name ($busStopCode)"
     }
 
 @Preview

@@ -219,6 +219,9 @@ class BitReaderExtTest {
                     LocData.BusFareStageType1(ByteString(0x01, 0x02, 0x03), 0x04),
                 ),
                 arguments("CB0430313233", LocDefType.SHORT_RAIL_NLC, LocData.ShortRailNlc("0123")),
+                arguments("CE0404523278", LocDefType.NAPTAN_CODE, LocData.NaptanCode("04523278")),
+                arguments("CB023031", LocDefType.SHORT_RAIL_NLC, LocData.RawBytes(ByteString(0x30, 0x31))),
+                arguments("CE020452", LocDefType.NAPTAN_CODE, LocData.RawBytes(ByteString(0x04, 0x52))),
                 arguments("FF0100", LocDefType.NULL, LocData.RawBytes(ByteString(0x00))),
             )
     }

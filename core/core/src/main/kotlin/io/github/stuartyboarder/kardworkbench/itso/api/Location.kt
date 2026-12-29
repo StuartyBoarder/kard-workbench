@@ -2,9 +2,11 @@
 
 package io.github.stuartyboarder.kardworkbench.itso.api
 
+import io.github.stuartyboarder.kardworkbench.itso.internal.BusStopRepository
 import io.github.stuartyboarder.kardworkbench.itso.internal.StationRepository
 import kotlinx.io.bytestring.ByteString
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import kotlinx.serialization.UseSerializers
 
 /**
@@ -74,6 +76,15 @@ sealed interface LocData {
     ) : LocData {
         val name: String
             get() = StationRepository.getStationName(nlc) ?: "Unknown"
+    }
+
+    @Serializable
+    data class NaptanCode(
+        val busStopCode: String,
+    ) : LocData {
+        // Resolved on construction, so the lookup file is read while parsing the card, not while drawing the UI.
+        @Transient
+        val name: String = BusStopRepository.getStopName(busStopCode) ?: "Unknown"
     }
 
     /** Fallback for raw bit-packed or unparsed hex bytes */

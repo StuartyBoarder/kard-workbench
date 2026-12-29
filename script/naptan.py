@@ -1,29 +1,31 @@
-import csv
-import json
-
+#!/usr/bin/env python3
 """
-NaPTAN CSV to ITSO BCD JSON Converter
+NaPTAN CSV to ITSO bus stop lookup converter
 
-Converts a UK Department for Transport (DfT) NaPTAN Stops CSV into a flat JSON
-lookup dictionary keyed by 8-digit ITSO BCD-encoded NaPTAN codes.
+Converts the Department for Transport NaPTAN Stops CSV into the lookup file used
+by BusStopRepository: one `code<TAB>name` line per stop, sorted by code.
 
 How it works:
-  1. Reads active stops with a valid 7- or 8-character `NaptanCode`.
-  2. Folds letters onto a standard phone keypad (a-c -> 2 ... w-z -> 9) and
-     left-pads with '0' to 8 digits to match ITSO TS 1000-2 BCD encoding.
-  3. Formats stop names as "CommonName (Indicator)" and joins any keypad-folding
-     collisions with " / ".
+  1. Reads active stops that have a `NaptanCode`.
+  2. Folds letters onto a phone keypad (abc -> 2 ... wxyz -> 9) and left-pads
+     with '0' to 8 digits to match ITSO TS 1000-2 BCD encoding. Codes that do
+     not fit in 8 digits are skipped.
+  3. Formats stop names as "CommonName (Indicator)" and joins stops that share
+     a key with " / ".
 
 Usage:
-  Place `Stops.csv` in the same directory and run:
-      python3 convert_naptan.py
+  Place `Stops.csv` next to this script and run:
+      python3 script/naptan.py
 
 Output:
-  Generates `naptan_itso_lookup.json`:
-      {
-        "04523278": "Stop Name (Bay A)"
-      }
+  core/core/src/main/resources/naptan.tsv
 """
+
+import csv
+from pathlib import Path
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+OUTPUT = SCRIPT_DIR.parent / "core/core/src/main/resources/naptan.tsv"
 
 KEYPAD = str.maketrans(
     "abcdefghijklmnopqrstuvwxyz",
@@ -34,7 +36,7 @@ def to_itso_bcd(naptan_code: str) -> str:
     digits = naptan_code.strip().lower().translate(KEYPAD)
     return digits.zfill(8)
 
-def convert_naptan_csv_to_json(csv_path: str, json_path: str) -> None:
+def convert_naptan_csv_to_tsv(csv_path: Path, tsv_path: Path) -> None:
     lookup = {}
 
     with open(csv_path, mode="r", encoding="utf-8-sig") as f:
@@ -47,21 +49,26 @@ def convert_naptan_csv_to_json(csv_path: str, json_path: str) -> None:
             if not naptan or not name or (status and status != "active"):
                 continue
 
+            bcd_key = to_itso_bcd(naptan)
+            if len(bcd_key) != 8 or not bcd_key.isdigit():
+                continue
+
             # Optional: include the stop indicator (e.g. "Temple Meads Stn (T1)")
             indicator = row.get("Indicator", "").strip()
             display_name = f"{name} ({indicator})" if indicator else name
-
-            bcd_key = to_itso_bcd(naptan)
 
             if bcd_key not in lookup:
                 lookup[bcd_key] = display_name
             elif display_name not in lookup[bcd_key].split(" / "):
                 lookup[bcd_key] += f" / {display_name}"
 
-    with open(json_path, mode="w", encoding="utf-8") as out:
-        json.dump(dict(sorted(lookup.items())), out, indent=2, ensure_ascii=False)
+    with open(tsv_path, mode="w", encoding="utf-8", newline="\n") as out:
+        for key, value in sorted(lookup.items()):
+            # Tabs and line breaks would corrupt the file format.
+            out.write(f"{key}\t{' '.join(value.split())}\n")
 
-    print(f"Saved {len(lookup)} entries to {json_path}")
+    print(f"Saved {len(lookup)} entries to {tsv_path}")
+
 
 if __name__ == "__main__":
-    convert_naptan_csv_to_json("Stops.csv", "naptan_itso_lookup.json")
+    convert_naptan_csv_to_tsv(SCRIPT_DIR / "Stops.csv", OUTPUT)

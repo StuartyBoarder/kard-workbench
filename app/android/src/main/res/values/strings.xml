@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Kard Workbench</string>
+    <string name="app_name" translatable="false">Kard Workbench</string>
     <string name="destination_card">Card</string>
     <string name="destination_commands">Commands</string>
     <string name="destination_log">Log</string>

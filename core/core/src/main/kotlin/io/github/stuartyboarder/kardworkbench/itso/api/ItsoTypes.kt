@@ -183,7 +183,14 @@ sealed interface ItsoDate {
         val date: LocalDate,
         override val rawBits: Int,
     ) : ItsoDate {
-        override fun toString(): String = "$date ($rawHex)"
+        override fun toString(): String = "$date"
+    }
+
+    data object NeverExpires : ItsoDate {
+        override val rawBits: Int
+            get() = 0
+
+        override fun toString() = "Never expires"
     }
 
     @Serializable
@@ -215,7 +222,7 @@ sealed interface ItsoDateTime {
         val value: LocalDateTime,
         override val rawBits: Int,
     ) : ItsoDateTime {
-        override fun toString(): String = "$value ($rawHex)"
+        override fun toString(): String = "$value"
     }
 
     @Serializable

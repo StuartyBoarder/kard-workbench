@@ -60,9 +60,9 @@ class IpeTyp14ParserTest {
                 roundingFlag shouldBe true
                 roundingValueFlag shouldBe true
                 entitlementStartDate shouldBe TYP14_ENTITLEMENT_START_DATE.decodeDate()
-                entitlementStartDate.toString() shouldBe "1999-09-28 (03E8)"
+                entitlementStartDate.toString() shouldBe "1999-09-28"
                 entitlementExpiryDate shouldBe TYP14_ENTITLEMENT_EXPIRY_DATE.decodeDate()
-                entitlementExpiryDate.toString() shouldBe "2002-06-24 (07D0)"
+                entitlementExpiryDate.toString() shouldBe "2002-06-24"
                 deposit shouldBe
                     PaymentAmount(
                         amount = TYP14_DEPOSIT_AMOUNT.toLong(),
@@ -150,7 +150,7 @@ class IpeTyp14ParserTest {
                 ipeHeader.bitMap shouldBe 0x0F
                 entitlementStartDate.shouldBeNull()
                 entitlementExpiryDate shouldBe TYP14_ENTITLEMENT_EXPIRY_DATE.decodeDate()
-                entitlementExpiryDate.toString() shouldBe "2002-06-24 (07D0)"
+                entitlementExpiryDate.toString() shouldBe "2002-06-24"
                 secondaryHolderId shouldBe 0x11223344L
                 halfDayOfWeek shouldBe 0x00FF
                 validAtOrFrom shouldBe Loc1(Loc1Type.SHORT_RAIL_NLC, Loc1Payload.ShortRailNlc("0000"))

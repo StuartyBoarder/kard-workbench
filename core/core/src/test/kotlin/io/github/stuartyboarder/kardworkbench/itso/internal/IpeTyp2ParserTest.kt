@@ -72,7 +72,7 @@ class IpeTyp2ParserTest {
                         vatSalesTax = Percentage(TYP2_DEPOSIT_VAT),
                     )
                 startDateAutoTopUp shouldBe TYP2_START_DATE_AUTO_TOP_UP.decodeDate()
-                startDateAutoTopUp.toString() shouldBe "1999-09-28 (03E8)"
+                startDateAutoTopUp.toString() shouldBe "1999-09-28"
                 iin.shouldBeNull()
                 valueRecordDataGroups.shouldBeNull()
                 valueRecords.shouldBeEmpty()

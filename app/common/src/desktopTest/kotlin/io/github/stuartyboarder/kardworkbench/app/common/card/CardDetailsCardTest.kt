@@ -59,7 +59,7 @@ class CardDetailsCardTest {
             // then
             onNodeWithText("633597000100000014").assertIsDisplayed()
             onNodeWithText("Generic micro-processor").assertIsDisplayed()
-            onNodeWithText("2018-11-21 (1F3A)").assertIsDisplayed()
+            onNodeWithText("2018-11-21").assertIsDisplayed()
             onNodeWithText("No IPEs").assertIsDisplayed()
             onNodeWithText("Details").assertIsEnabled().performClick()
             onNodeWithText("ITSO Shell").assertIsDisplayed()

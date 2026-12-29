@@ -31,13 +31,13 @@ class ShellEnvironmentDataGroupTest {
     }
 
     @Test
-    fun `parses a zero shell expiry date as invalid`() {
+    fun `parses a zero shell expiry date as never expires`() {
         // when
         val dataGroup =
             FULL_SHELL_HEX.replace("1F3A", "0000").hexToByteString().parseShellEnvironmentDataGroup()
 
         // then
-        dataGroup?.expiryDate shouldBe ItsoDate.Invalid(rawBits = 0)
+        dataGroup?.expiryDate shouldBe ItsoDate.NeverExpires
     }
 
     @Test

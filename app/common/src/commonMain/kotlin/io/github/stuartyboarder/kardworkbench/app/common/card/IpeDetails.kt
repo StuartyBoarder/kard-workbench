@@ -73,16 +73,16 @@ private fun IpeDetailsContent(ipe: IpeData) {
                     valueRecordRows(record)
                     when (record) {
                         is IpeTyp2ValueRecord -> {
-                            row("Balance", record.value.toString())
-                            row("Auto top-up enabled", record.typ2ValueFlags.autoTopUp.toString())
+                            row("Balance", record.value)
+                            row("Auto top-up enabled", record.typ2ValueFlags.autoTopUp)
                         }
                         is IpeTyp22ValueRecord -> {
-                            row("Active Pass Expiry", record.expiryDateCurrent.toString())
-                            row("Remaining Passes", record.numberRemainingPasses.toString())
-                            row("Stored Pass Expiry", record.expiryDateSp.toString())
+                            row("Active Pass Expiry", record.expiryDateCurrent)
+                            row("Remaining Passes", record.numberRemainingPasses)
+                            row("Stored Pass Expiry", record.expiryDateSp)
                         }
                         is IpeTyp23ValueRecord -> {
-                            row("Remaining Rides", record.countRemainingRidesJourneys.toString())
+                            row("Remaining Rides", record.countRemainingRidesJourneys)
                         }
                     }
                 }
@@ -107,21 +107,26 @@ private fun IpeDataCard(ipe: IpeData) {
     DetailsSection("IPE Data") {
         row("Type", ipe.typeLabel())
         (ipe.entry as? DirectoryEntry.Ipe)?.let { entry ->
-            pair("OID", entry.oid.toString(), "PTYP", entry.typ.toString())
-            row("Expiry Date", entry.expiryDate.toString())
+            pair("OID", entry.oid, "PTYP", entry.typ)
+            row("Expiry Date", entry.expiryDate)
         }
         // Add the fields for each IPE type here.
         when (ipe) {
             is IpeTyp2 -> {
-                pair("Top-up Threshold", ipe.threshold.toString(), "Top-up Amount", ipe.topUpAmount.toString())
-                pair("Max Balance", ipe.maxValue2.toString(), "Max Negative", ipe.maximumNegativeAmount.toString())
+                pair("Top-up Threshold", ipe.threshold, "Top-up Amount", ipe.topUpAmount)
+                pair("Max Balance", ipe.maxValue2, "Max Negative", ipe.maximumNegativeAmount)
             }
             is IpeTyp16 -> {
-                row("DOB", ipe.dateOfBirth?.localDate?.toString() ?: "Unknown")
+                row("Language", ipe.language)
+                row("Entitlement Start", ipe.entitlementStartDate)
+                row("Entitlement Expiry", ipe.entitlementExpiryDate)
+                row("DOB", ipe.dateOfBirth?.localDate)
+                row("Forename", ipe.forename?.value)
+                row("Surname", ipe.surname?.value)
             }
             is IpeTyp23 -> {
-                row("Origin", ipe.origin1?.toDisplayString() ?: "Unknown")
-                row("Destination", ipe.destination1?.toDisplayString() ?: "Unknown")
+                row("Origin", ipe.origin1?.toDisplayString())
+                row("Destination", ipe.destination1?.toDisplayString())
             }
             is IpeData.UnparsedIpeData -> {
                 row("Not parsed", ipe.reason.name)
@@ -139,12 +144,12 @@ private fun IpeDataCard(ipe: IpeData) {
 private fun InfoRowScope.ticketRows(record: TransientTicketRecord) {
     when (record) {
         is TransientTicketRecord.Parsed -> {
-            row("Transaction Type", record.transactionType.toString())
-            row("Date", record.dateTimeStamp.toString())
+            row("Transaction Type", record.transactionType)
+            row("Date", record.dateTimeStamp)
             record.origin?.let { row("From", it.location.toDisplayString()) }
             record.destination?.let { row("To", it.location.toDisplayString()) }
             record.amountPaid?.let {
-                pair("Amount Paid", it.amount.toString(), "Method", it.methodOfPayment.toString())
+                pair("Amount Paid", it.amount, "Method", it.methodOfPayment)
             }
         }
         is TransientTicketRecord.Unparsed -> {
@@ -159,11 +164,11 @@ private fun InfoRowScope.valueRecordRows(record: ValueRecord) {
         is ParsedValueRecord -> {
             pair(
                 "Transaction Type",
-                record.transactionType.toString(),
+                record.transactionType,
                 "Action",
-                record.actionSequenceNumber.toString(),
+                record.actionSequenceNumber,
             )
-            row("Date", record.dateTimeStamp.toString())
+            row("Date", record.dateTimeStamp)
         }
         is ValueRecord.UnparsedValueRecord -> {
             row("Data", record.data.toHexString(), wrap = true)

@@ -99,7 +99,7 @@ private fun assertMandatoryFields(
         productRetailer shouldBe 0x1234
         typ23Flags shouldBe 0x02
         passbackTimeMinutes shouldBe 15
-        issueDate.toString() shouldBe "1999-09-28 (03E8)"
+        issueDate.toString() shouldBe "1999-09-28"
         validityCode shouldBe 7
         expiryTime shouldBe 900
         classCode shouldBe 5

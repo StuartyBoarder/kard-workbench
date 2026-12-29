@@ -2,8 +2,8 @@ package io.github.stuartyboarder.kardworkbench.itso.internal
 
 import io.github.stuartyboarder.kardworkbench.itso.api.DateOfBirth
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeHeader
-import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Payload
-import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Type
+import io.github.stuartyboarder.kardworkbench.itso.api.LocData
+import io.github.stuartyboarder.kardworkbench.itso.api.LocDefType
 import io.github.stuartyboarder.kardworkbench.itso.api.Name
 import io.github.stuartyboarder.kardworkbench.itso.api.PaymentMethod
 import io.github.stuartyboarder.kardworkbench.itso.api.Percentage
@@ -193,8 +193,8 @@ class BitReaderExtTest {
     @MethodSource("loc1TestData")
     fun `reads a loc1`(
         loc1Data: String,
-        expectedLocDefType: Loc1Type,
-        expectedPayload: Loc1Payload,
+        expectedLocDefType: LocDefType,
+        expectedPayload: LocData,
     ) {
         // given
         val reader = BitReader(loc1Data.hexToByteString())
@@ -204,8 +204,8 @@ class BitReaderExtTest {
 
         // then
         assertSoftly(result) {
-            locationType shouldBe expectedLocDefType
-            locationCode shouldBe expectedPayload
+            locDefType shouldBe expectedLocDefType
+            data shouldBe expectedPayload
         }
     }
 
@@ -215,11 +215,11 @@ class BitReaderExtTest {
             Stream.of(
                 arguments(
                     "CA0401020304",
-                    Loc1Type.BUS_FARE_STAGE_TYPE_1,
-                    Loc1Payload.BusFareStageType1(ByteString(0x01, 0x02, 0x03), 0x04),
+                    LocDefType.BUS_FARE_STAGE_TYPE_1,
+                    LocData.BusFareStageType1(ByteString(0x01, 0x02, 0x03), 0x04),
                 ),
-                arguments("CB0430313233", Loc1Type.SHORT_RAIL_NLC, Loc1Payload.ShortRailNlc("0123")),
-                arguments("FF0100", Loc1Type.NULL, Loc1Payload.RawBytes(ByteString(0x00))),
+                arguments("CB0430313233", LocDefType.SHORT_RAIL_NLC, LocData.ShortRailNlc("0123")),
+                arguments("FF0100", LocDefType.NULL, LocData.RawBytes(ByteString(0x00))),
             )
     }
 }

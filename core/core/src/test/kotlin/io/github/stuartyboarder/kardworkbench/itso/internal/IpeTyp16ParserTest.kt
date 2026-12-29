@@ -5,8 +5,8 @@ import io.github.stuartyboarder.kardworkbench.itso.api.DateOfBirth
 import io.github.stuartyboarder.kardworkbench.itso.api.Gender
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp16
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1
-import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Payload
-import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Type
+import io.github.stuartyboarder.kardworkbench.itso.api.LocData
+import io.github.stuartyboarder.kardworkbench.itso.api.LocDefType
 import io.github.stuartyboarder.kardworkbench.itso.api.Name
 import io.github.stuartyboarder.kardworkbench.itso.api.PaymentAmount
 import io.github.stuartyboarder.kardworkbench.itso.api.PaymentMethod
@@ -79,8 +79,8 @@ class IpeTyp16ParserTest {
             forename shouldBe Name(3, "Ada")
             surname shouldBe Name(8, "Lovelace")
             halfDayOfWeek shouldBe 0x00FF
-            validAtOrFrom shouldBe Loc1(Loc1Type.SHORT_RAIL_NLC, Loc1Payload.ShortRailNlc("0000"))
-            validTo shouldBe Loc1(Loc1Type.SHORT_RAIL_NLC, Loc1Payload.ShortRailNlc("1111"))
+            validAtOrFrom shouldBe Loc1(LocDefType.SHORT_RAIL_NLC, LocData.ShortRailNlc("0000"))
+            validTo shouldBe Loc1(LocDefType.SHORT_RAIL_NLC, LocData.ShortRailNlc("1111"))
             iin shouldBe "633597"
         }
     }

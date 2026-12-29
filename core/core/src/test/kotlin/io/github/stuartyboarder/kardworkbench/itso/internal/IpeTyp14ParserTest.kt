@@ -6,8 +6,8 @@ import io.github.stuartyboarder.kardworkbench.itso.api.IpeData
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeParseFailureReason
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp14
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1
-import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Payload
-import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Type
+import io.github.stuartyboarder.kardworkbench.itso.api.LocData
+import io.github.stuartyboarder.kardworkbench.itso.api.LocDefType
 import io.github.stuartyboarder.kardworkbench.itso.api.PaymentAmount
 import io.github.stuartyboarder.kardworkbench.itso.api.PaymentMethod
 import io.github.stuartyboarder.kardworkbench.itso.api.Percentage
@@ -74,8 +74,8 @@ class IpeTyp14ParserTest {
                 concessionaryClass shouldBe TYP14_CONCESSIONARY_CLASS
                 secondaryHolderId shouldBe 0x11223344L
                 halfDayOfWeek shouldBe 0x00FF
-                validAtOrFrom shouldBe Loc1(Loc1Type.SHORT_RAIL_NLC, Loc1Payload.ShortRailNlc("0000"))
-                validTo shouldBe Loc1(Loc1Type.SHORT_RAIL_NLC, Loc1Payload.ShortRailNlc("1111"))
+                validAtOrFrom shouldBe Loc1(LocDefType.SHORT_RAIL_NLC, LocData.ShortRailNlc("0000"))
+                validTo shouldBe Loc1(LocDefType.SHORT_RAIL_NLC, LocData.ShortRailNlc("1111"))
                 iin shouldBe "633597"
             }
         }
@@ -113,7 +113,7 @@ class IpeTyp14ParserTest {
                 secondaryHolderId shouldBe 0x11223344L
                 halfDayOfWeek.shouldBeNull()
                 validAtOrFrom.shouldBeNull()
-                validTo shouldBe Loc1(Loc1Type.SHORT_RAIL_NLC, Loc1Payload.ShortRailNlc("1111"))
+                validTo shouldBe Loc1(LocDefType.SHORT_RAIL_NLC, LocData.ShortRailNlc("1111"))
                 iin.shouldBeNull()
             }
         }
@@ -153,8 +153,8 @@ class IpeTyp14ParserTest {
                 entitlementExpiryDate.toString() shouldBe "2002-06-24"
                 secondaryHolderId shouldBe 0x11223344L
                 halfDayOfWeek shouldBe 0x00FF
-                validAtOrFrom shouldBe Loc1(Loc1Type.SHORT_RAIL_NLC, Loc1Payload.ShortRailNlc("0000"))
-                validTo shouldBe Loc1(Loc1Type.SHORT_RAIL_NLC, Loc1Payload.ShortRailNlc("1111"))
+                validAtOrFrom shouldBe Loc1(LocDefType.SHORT_RAIL_NLC, LocData.ShortRailNlc("0000"))
+                validTo shouldBe Loc1(LocDefType.SHORT_RAIL_NLC, LocData.ShortRailNlc("1111"))
                 iin shouldBe "633597"
             }
         }

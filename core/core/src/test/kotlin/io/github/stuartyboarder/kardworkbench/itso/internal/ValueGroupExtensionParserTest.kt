@@ -1,7 +1,7 @@
 package io.github.stuartyboarder.kardworkbench.itso.internal
 
 import io.github.stuartyboarder.kardworkbench.itso.api.CapAccumulator
-import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Payload
+import io.github.stuartyboarder.kardworkbench.itso.api.LocData
 import io.github.stuartyboarder.kardworkbench.itso.api.ParsedValueGroupExtension
 import io.github.stuartyboarder.kardworkbench.itso.api.ValueGroupExtension
 import io.github.stuartyboarder.kardworkbench.itso.api.ValueGroupExtensionParseFailureReason
@@ -46,7 +46,7 @@ class ValueGroupExtensionParserTest {
                 multidayCap = 300,
                 dayCount = 4,
             )
-        reduced.location?.locationCode shouldBe Loc1Payload.ShortRailNlc("9813")
+        reduced.location?.data shouldBe LocData.ShortRailNlc("9813")
     }
 
     @Test
@@ -63,7 +63,7 @@ class ValueGroupExtensionParserTest {
         val full = extension.shouldBeInstanceOf<ParsedValueGroupExtension.ComplexCappingFull>()
         full.accumulators.map { it.lastFarePaid } shouldBe List(4) { 250 }
         full.accumulators.map { it.uncapped } shouldBe List(4) { 100 }
-        full.accumulators[1].location?.locationCode shouldBe Loc1Payload.ShortRailNlc("9813")
+        full.accumulators[1].location?.data shouldBe LocData.ShortRailNlc("9813")
         full.accumulators[1].dateTimeStamp?.rawBits shouldBe 1
         full.accumulators[2].location.shouldBeNull()
     }

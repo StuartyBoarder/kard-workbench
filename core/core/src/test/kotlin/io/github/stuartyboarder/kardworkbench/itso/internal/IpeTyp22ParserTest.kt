@@ -9,8 +9,8 @@ import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp22IdentityDocumentT
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp22ValueRecord
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDateTime
 import io.github.stuartyboarder.kardworkbench.itso.api.Loc1
-import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Payload
-import io.github.stuartyboarder.kardworkbench.itso.api.Loc1Type
+import io.github.stuartyboarder.kardworkbench.itso.api.LocData
+import io.github.stuartyboarder.kardworkbench.itso.api.LocDefType
 import io.github.stuartyboarder.kardworkbench.itso.api.PaymentAmount
 import io.github.stuartyboarder.kardworkbench.itso.api.PaymentMethod
 import io.github.stuartyboarder.kardworkbench.itso.api.Percentage
@@ -204,8 +204,8 @@ class IpeTyp22ParserTest {
                 ipeHeader.bitMap shouldBe 0x1F
                 cpicc shouldBe 0xBEEF
                 passDuration shouldBe 30
-                validAtOrFrom shouldBe Loc1(Loc1Type.SHORT_RAIL_NLC, Loc1Payload.ShortRailNlc("0000"))
-                validTo shouldBe Loc1(Loc1Type.SHORT_RAIL_NLC, Loc1Payload.ShortRailNlc("1111"))
+                validAtOrFrom shouldBe Loc1(LocDefType.SHORT_RAIL_NLC, LocData.ShortRailNlc("0000"))
+                validTo shouldBe Loc1(LocDefType.SHORT_RAIL_NLC, LocData.ShortRailNlc("1111"))
                 routeCode.shouldBeNull()
                 passDurationCode.shouldBeNull()
                 expiryDateSpDuration.shouldBeNull()
@@ -229,7 +229,7 @@ class IpeTyp22ParserTest {
             result.shouldBeTypeOf<IpeTyp22>()
             assertSoftly(result) {
                 ipeHeader.bitMap shouldBe 0x02
-                validAtOrFrom shouldBe Loc1(Loc1Type.SHORT_RAIL_NLC, Loc1Payload.ShortRailNlc("0000"))
+                validAtOrFrom shouldBe Loc1(LocDefType.SHORT_RAIL_NLC, LocData.ShortRailNlc("0000"))
                 validTo.shouldBeNull()
                 passDuration.shouldBeNull()
                 cpicc.shouldBeNull()
@@ -252,7 +252,7 @@ class IpeTyp22ParserTest {
             result.shouldBeTypeOf<IpeTyp22>()
             assertSoftly(result) {
                 ipeHeader.bitMap shouldBe 0x04
-                validTo shouldBe Loc1(Loc1Type.SHORT_RAIL_NLC, Loc1Payload.ShortRailNlc("1111"))
+                validTo shouldBe Loc1(LocDefType.SHORT_RAIL_NLC, LocData.ShortRailNlc("1111"))
                 validAtOrFrom.shouldBeNull()
                 passDuration.shouldBeNull()
                 cpicc.shouldBeNull()
@@ -330,8 +330,8 @@ class IpeTyp22ParserTest {
                 cpicc shouldBe 0xBEEF
                 passDuration shouldBe 30
                 routeCode shouldBe ByteString(1, 2, 3, 4, 5)
-                validAtOrFrom shouldBe Loc1(Loc1Type.SHORT_RAIL_NLC, Loc1Payload.ShortRailNlc("0000"))
-                validTo shouldBe Loc1(Loc1Type.SHORT_RAIL_NLC, Loc1Payload.ShortRailNlc("1111"))
+                validAtOrFrom shouldBe Loc1(LocDefType.SHORT_RAIL_NLC, LocData.ShortRailNlc("0000"))
+                validTo shouldBe Loc1(LocDefType.SHORT_RAIL_NLC, LocData.ShortRailNlc("1111"))
                 passDurationCode.shouldBeNull()
                 expiryDateSpDuration.shouldBeNull()
                 identityDocument.shouldBeNull()
@@ -359,8 +359,8 @@ class IpeTyp22ParserTest {
             assertSoftly(result) {
                 ipeHeader.bitMap shouldBe 0x02
                 routeCode shouldBe ByteString(1, 2, 3, 4, 5)
-                validAtOrFrom shouldBe Loc1(Loc1Type.SHORT_RAIL_NLC, Loc1Payload.ShortRailNlc("0000"))
-                validTo shouldBe Loc1(Loc1Type.SHORT_RAIL_NLC, Loc1Payload.ShortRailNlc("1111"))
+                validAtOrFrom shouldBe Loc1(LocDefType.SHORT_RAIL_NLC, LocData.ShortRailNlc("0000"))
+                validTo shouldBe Loc1(LocDefType.SHORT_RAIL_NLC, LocData.ShortRailNlc("1111"))
                 passDuration.shouldBeNull()
                 cpicc.shouldBeNull()
                 iin.shouldBeNull()
@@ -447,8 +447,8 @@ class IpeTyp22ParserTest {
                 passDuration shouldBe 12
                 expiryDateSpDuration shouldBe 365
                 routeCode shouldBe ByteString(1, 2, 3, 4, 5)
-                validAtOrFrom shouldBe Loc1(Loc1Type.SHORT_RAIL_NLC, Loc1Payload.ShortRailNlc("0000"))
-                validTo shouldBe Loc1(Loc1Type.SHORT_RAIL_NLC, Loc1Payload.ShortRailNlc("1111"))
+                validAtOrFrom shouldBe Loc1(LocDefType.SHORT_RAIL_NLC, LocData.ShortRailNlc("0000"))
+                validTo shouldBe Loc1(LocDefType.SHORT_RAIL_NLC, LocData.ShortRailNlc("1111"))
                 identityDocument shouldBe
                     IpeTyp22IdentityDocument(
                         rawType = 2,

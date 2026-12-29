@@ -19,7 +19,7 @@ class ShortRailNlcTest {
         expectedName: String,
     ) {
         // given
-        val loc = Loc1Payload.ShortRailNlc(nlc)
+        val loc = LocData.ShortRailNlc(nlc)
 
         // expect
         loc.name shouldBe expectedName
@@ -28,7 +28,7 @@ class ShortRailNlcTest {
     @Test
     fun `translates an unknown nlc as Unknown`() {
         // given
-        val loc = Loc1Payload.ShortRailNlc("1234")
+        val loc = LocData.ShortRailNlc("1234")
 
         // expect
         loc.name shouldBe "Unknown"

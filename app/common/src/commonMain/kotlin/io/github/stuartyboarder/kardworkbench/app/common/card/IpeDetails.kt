@@ -13,10 +13,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.stuartyboarder.kardworkbench.app.common.PrimaryButton
 import io.github.stuartyboarder.kardworkbench.app.common.dialog.DetailsPanel
-import io.github.stuartyboarder.kardworkbench.app.common.itso.itsoTypeLabel
 import io.github.stuartyboarder.kardworkbench.itso.api.Amount
 import io.github.stuartyboarder.kardworkbench.itso.api.Currency
 import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryEntry
+import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryItem
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeData
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeHeader
 import io.github.stuartyboarder.kardworkbench.itso.api.IpeTyp16
@@ -35,6 +35,8 @@ import io.github.stuartyboarder.kardworkbench.itso.api.PaymentAmount
 import io.github.stuartyboarder.kardworkbench.itso.api.PaymentMethod
 import io.github.stuartyboarder.kardworkbench.itso.api.Percentage
 import io.github.stuartyboarder.kardworkbench.itso.api.TransactionType
+import io.github.stuartyboarder.kardworkbench.itso.api.TransientTicketLog
+import io.github.stuartyboarder.kardworkbench.itso.api.TransientTicketRecord
 import io.github.stuartyboarder.kardworkbench.itso.api.ValueGroupHeader
 import io.github.stuartyboarder.kardworkbench.itso.api.ValueRecord
 import io.github.stuartyboarder.kardworkbench.itso.api.ValueRecordDataGroup
@@ -44,15 +46,30 @@ import kotlinx.io.bytestring.ByteString
 import kotlinx.io.bytestring.toHexString
 
 @Composable
-internal fun IpeDetailsDialog(
-    ipe: IpeData,
+internal fun ItemDetailsDialog(
+    item: DirectoryItem,
     onDismiss: () -> Unit,
 ) {
     DetailsPanel(
         onDismiss = onDismiss,
         actions = { PrimaryButton("Close", onClick = onDismiss) },
     ) {
-        IpeDetailsContent(ipe)
+        SelectionContainer {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(item.typeLabel(), style = MaterialTheme.typography.titleMedium)
+                when (item) {
+                    is IpeData -> IpeSections(item)
+                    is TransientTicketLog -> TicketSections(item)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TicketSections(log: TransientTicketLog) {
+    log.records.forEachIndexed { index, record ->
+        DetailsSection("Record ${index + 1}") { ticketRows(record) }
     }
 }
 
@@ -60,25 +77,30 @@ internal fun IpeDetailsDialog(
 private fun IpeDetailsContent(ipe: IpeData) {
     SelectionContainer {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(ipe.entry.typ.itsoTypeLabel(), style = MaterialTheme.typography.titleMedium)
-            IpeDataCard(ipe)
-            ipe.valueGroups().filterIsInstance<ParsedValueRecord>().forEach { record ->
-                DetailsSection("Transaction ${record.transactionSequenceNumber}") {
-                    valueRecordRows(record)
-                    when (record) {
-                        is IpeTyp2ValueRecord -> {
-                            row("Balance", record.value)
-                            row("Auto top-up enabled", record.typ2ValueFlags.autoTopUp)
-                        }
-                        is IpeTyp22ValueRecord -> {
-                            row("Active Pass Expiry", record.expiryDateCurrent)
-                            row("Remaining Passes", record.numberRemainingPasses)
-                            row("Stored Pass Expiry", record.expiryDateSp)
-                        }
-                        is IpeTyp23ValueRecord -> {
-                            row("Remaining Rides", record.countRemainingRidesJourneys)
-                        }
-                    }
+            Text(ipe.typeLabel(), style = MaterialTheme.typography.titleMedium)
+            IpeSections(ipe)
+        }
+    }
+}
+
+@Composable
+private fun IpeSections(ipe: IpeData) {
+    IpeDataCard(ipe)
+    ipe.valueGroups().filterIsInstance<ParsedValueRecord>().forEach { record ->
+        DetailsSection("Transaction ${record.transactionSequenceNumber}") {
+            valueRecordRows(record)
+            when (record) {
+                is IpeTyp2ValueRecord -> {
+                    row("Balance", record.value)
+                    row("Auto top-up enabled", record.typ2ValueFlags.autoTopUp)
+                }
+                is IpeTyp22ValueRecord -> {
+                    row("Active Pass Expiry", record.expiryDateCurrent)
+                    row("Remaining Passes", record.numberRemainingPasses)
+                    row("Stored Pass Expiry", record.expiryDateSp)
+                }
+                is IpeTyp23ValueRecord -> {
+                    row("Remaining Rides", record.countRemainingRidesJourneys)
                 }
             }
         }
@@ -99,7 +121,7 @@ private fun DetailsSection(
 @Composable
 private fun IpeDataCard(ipe: IpeData) {
     DetailsSection("IPE Data") {
-        row("Type", ipe.entry.typ.itsoTypeLabel())
+        row("Type", ipe.typeLabel())
         pair("OID", ipe.entry.oid, "PTYP", ipe.entry.typ)
         row("Expiry Date", ipe.entry.expiryDate)
         // Add the fields for each IPE type here.
@@ -129,6 +151,24 @@ private fun IpeDataCard(ipe: IpeData) {
                 row("Detail", ipe.detail, wrap = true)
             }
             else -> {}
+        }
+    }
+}
+
+private fun InfoRowScope.ticketRows(record: TransientTicketRecord) {
+    when (record) {
+        is TransientTicketRecord.Parsed -> {
+            row("Transaction Type", record.transactionType)
+            row("Date", record.dateTimeStamp)
+            record.origin?.let { row("From", it.data.toDisplayString()) }
+            record.destination?.let { row("To", it.data.toDisplayString()) }
+            record.amountPaid?.let {
+                pair("Amount Paid", it.amount, "Method", it.methodOfPayment)
+            }
+        }
+        is TransientTicketRecord.Unparsed -> {
+            row("Not parsed", record.reason.name)
+            row("Data", record.payload.toHexString(), wrap = true)
         }
     }
 }

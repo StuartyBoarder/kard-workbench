@@ -112,12 +112,18 @@ internal fun BitReader.readLoc2(): Loc2 {
 
 private fun ByteString.parseLocData(locDefType: LocDefType): LocData =
     when (locDefType) {
-        LocDefType.BUS_FARE_STAGE_TYPE_1 -> LocData.BusFareStageType1(substring(0, 3), this[3])
-        LocDefType.SHORT_RAIL_NLC ->
+        LocDefType.BUS_FARE_STAGE_TYPE_1 -> {
+            LocData.BusFareStageType1(substring(0, 3), this[3])
+        }
+        LocDefType.SHORT_RAIL_NLC -> {
             if (size < 4) LocData.RawBytes(this) else LocData.ShortRailNlc(substring(0, 4).decodeToString())
-        LocDefType.NAPTAN_CODE ->
+        }
+        LocDefType.NAPTAN_CODE -> {
             if (size < 4) LocData.RawBytes(this) else LocData.NaptanCode(substring(0, 4).toHex())
-        else -> LocData.RawBytes(this)
+        }
+        else -> {
+            LocData.RawBytes(this)
+        }
     }
 
 internal fun BitReader.readTransactionType() = TransactionType.fromCode(readBits(4))

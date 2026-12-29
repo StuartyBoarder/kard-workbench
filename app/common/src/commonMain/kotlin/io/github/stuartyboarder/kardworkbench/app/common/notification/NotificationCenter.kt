@@ -33,7 +33,12 @@ import io.github.stuartyboarder.kardworkbench.app.common.KardReaderIntent
 import io.github.stuartyboarder.kardworkbench.app.common.MessageSeverity
 import io.github.stuartyboarder.kardworkbench.app.common.SectionBadge
 import io.github.stuartyboarder.kardworkbench.app.common.UserMessage
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.Res
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.dismiss
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.dismiss_all
+import io.github.stuartyboarder.kardworkbench.app.common.resolve
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration.Companion.milliseconds
 
 private const val DEFAULT_AUTO_HIDE_MILLIS = 2_000L
@@ -92,7 +97,7 @@ fun NotificationCenter(
     ) {
         if (showAll) {
             FilledTonalButton(onClick = { send(KardReaderIntent.DismissAllMessages) }) {
-                Text("Dismiss All")
+                Text(stringResource(Res.string.dismiss_all))
             }
         }
         visibleMessages.forEach { (index, message) ->
@@ -113,16 +118,16 @@ private fun NotificationCard(
             SectionBadge(message.severity.badge, accent)
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                Text(message.severity.title, color = accent)
+                Text(stringResource(message.severity.title), color = accent)
                 Spacer(Modifier.height(4.dp))
-                Text(message.message, style = MaterialTheme.typography.bodyMedium)
+                Text(message.message.resolve(), style = MaterialTheme.typography.bodyMedium)
             }
             Spacer(Modifier.width(8.dp))
             TextButton(
                 onClick = { send(KardReaderIntent.DismissMessage(index)) },
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
             ) {
-                Text("DISMISS", style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(Res.string.dismiss), style = MaterialTheme.typography.bodyMedium)
             }
         }
     }

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="destination_card">Carte</string>
+    <string name="destination_commands">Commandes</string>
+    <string name="destination_log">Journal</string>
+    <string name="mode_apdu">APDU</string>
+    <string name="mode_quick">Rapide</string>
+    <string name="mode_script">Script</string>
+    <string name="no_reader_detected">Aucun lecteur détecté</string>
+    <string name="change_reader">Changer</string>
+    <string name="latest_log">Dernière entrée</string>
+    <string name="full_log">Journal complet</string>
+    <string name="log_empty">Le journal s\'affichera ici</string>
+    <string name="notifications">Notifications</string>
+    <string name="settings">Réglages</string>
+    <string name="about">À propos</string>
+    <string name="log_settings">Réglages du journal</string>
+</resources>

@@ -37,6 +37,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.Res
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.done
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.keyboard_clear
+import org.jetbrains.compose.resources.stringResource
 
 enum class KeypadMode {
     HEX,
@@ -168,7 +172,7 @@ fun HexKeyboard(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 KeyButton(
-                    label = "CLR",
+                    label = stringResource(Res.string.keyboard_clear),
                     enabled = enabled,
                     containerColor = actionKeyColor,
                     contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -193,7 +197,7 @@ fun HexKeyboard(
                     weight = 1.5f,
                 )
                 KeyButton(
-                    label = "Done",
+                    label = stringResource(Res.string.done),
                     enabled = enabled,
                     containerColor = accentKeyColor,
                     contentColor = accentText,

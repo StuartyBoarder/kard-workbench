@@ -23,6 +23,12 @@ import androidx.compose.ui.unit.dp
 import io.github.stuartyboarder.kardworkbench.app.common.AppTheme
 import io.github.stuartyboarder.kardworkbench.app.common.MessageSeverity
 import io.github.stuartyboarder.kardworkbench.app.common.UserMessage
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.Res
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.app_version
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.dismiss_all
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.status_idle
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.status_working
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun statusBar(
@@ -40,7 +46,7 @@ internal fun statusBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ProvideTextStyle(MaterialTheme.typography.bodyMedium) {
-            Text("Kard Workbench ${AppVersion.current}")
+            Text(stringResource(Res.string.app_version, AppVersion.current))
             Spacer(Modifier.weight(1f))
             MessageSeverity.entries.forEach { severity ->
                 val count = messages.count { it.severity == severity }
@@ -63,7 +69,7 @@ internal fun statusBar(
             }
             if (messages.isNotEmpty()) {
                 Text(
-                    "Dismiss All",
+                    stringResource(Res.string.dismiss_all),
                     modifier =
                         Modifier
                             .clickable { onDismissAll() }
@@ -79,12 +85,12 @@ internal fun statusBar(
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    "WORKING",
+                    stringResource(Res.string.status_working),
                     color = AppTheme.colors.warning,
                 )
             } else {
                 Text(
-                    "IDLE",
+                    stringResource(Res.string.status_idle),
                     color = MaterialTheme.colorScheme.primary,
                 )
             }

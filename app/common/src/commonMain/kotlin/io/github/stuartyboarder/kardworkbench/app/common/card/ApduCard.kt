@@ -18,6 +18,14 @@ import io.github.stuartyboarder.kardworkbench.app.common.KeypadMode
 import io.github.stuartyboarder.kardworkbench.app.common.OutlineButton
 import io.github.stuartyboarder.kardworkbench.app.common.PrimaryButton
 import io.github.stuartyboarder.kardworkbench.app.common.SectionCard
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.Res
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.awaiting_command
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.clear_selection
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.data_hex
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.preview
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.send_apdu
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.stored_apdus
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun ApduCard(
@@ -82,7 +90,7 @@ fun ApduCard(
         }
         Spacer(Modifier.height(8.dp))
         CodeField(
-            "DATA (HEX)",
+            stringResource(Res.string.data_hex),
             apduState.data,
             { send(KardReaderIntent.SetApduField(ApduField.DATA, it)) },
             height = 56.dp,
@@ -92,15 +100,16 @@ fun ApduCard(
             hexPadState = hexPadState,
         )
         Spacer(Modifier.height(8.dp))
+        val awaitingCommand = stringResource(Res.string.awaiting_command)
         val preview =
             listOf(apduState.cla, apduState.ins, apduState.p1, apduState.p2, apduState.data, apduState.le)
                 .map { it.trim() }
                 .filter { it.isNotEmpty() }
                 .joinToString(" ")
-                .ifBlank { "Awaiting command…" }
-        DetailRow("PREVIEW", preview)
+                .ifBlank { awaitingCommand }
+        DetailRow(stringResource(Res.string.preview), preview)
         Spacer(Modifier.height(8.dp))
-        PrimaryButton("SEND APDU", enabled) { send(KardReaderIntent.SendApdu) }
+        PrimaryButton(stringResource(Res.string.send_apdu), enabled) { send(KardReaderIntent.SendApdu) }
     }
 }
 
@@ -109,13 +118,14 @@ private fun StoredApduPicker(
     state: ApduState,
     send: (KardReaderIntent) -> Unit,
 ) {
+    val clearSelection = stringResource(Res.string.clear_selection)
     DropdownMenu(
         items = state.storedApduNames,
-        itemLabel = { it.ifBlank { "Clear selection" } },
+        itemLabel = { it.ifBlank { clearSelection } },
         onSelect = { send(KardReaderIntent.ApplyStoredApdu(it)) },
     ) { expand ->
         OutlineButton(
-            text = state.selectedStoredApdu.ifBlank { "STORED" },
+            text = state.selectedStoredApdu.ifBlank { stringResource(Res.string.stored_apdus) },
             enabled = true,
             onClick = expand,
         )

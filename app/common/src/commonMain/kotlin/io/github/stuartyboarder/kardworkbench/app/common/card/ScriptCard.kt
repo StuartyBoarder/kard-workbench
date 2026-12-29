@@ -12,6 +12,16 @@ import io.github.stuartyboarder.kardworkbench.app.common.KardReaderIntent
 import io.github.stuartyboarder.kardworkbench.app.common.OutlineButton
 import io.github.stuartyboarder.kardworkbench.app.common.ScriptState
 import io.github.stuartyboarder.kardworkbench.app.common.SectionCard
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.Res
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.no_active_line
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.no_script_loaded
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.script
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.script_current_line
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.script_file
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.script_load
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.script_run
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.script_step
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun ScriptCard(
@@ -21,21 +31,25 @@ fun ScriptCard(
     loadScript: () -> Unit,
     modifier: Modifier = Modifier.Companion,
 ) {
-    SectionCard("Script", "S", modifier = modifier) {
+    SectionCard(stringResource(Res.string.script), "S", modifier = modifier) {
         DetailRow(
-            label = "FILE",
-            value = state.file.ifBlank { "No script loaded" },
+            label = stringResource(Res.string.script_file),
+            value = state.file.ifBlank { stringResource(Res.string.no_script_loaded) },
         )
         Spacer(Modifier.height(6.dp))
         DetailRow(
-            label = "CURRENT",
-            value = state.line.ifBlank { "No active line" },
+            label = stringResource(Res.string.script_current_line),
+            value = state.line.ifBlank { stringResource(Res.string.no_active_line) },
         )
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlineButton("LOAD", enabled, onClick = loadScript)
-            OutlineButton("STEP", enabled && state.isLoaded) { send(KardReaderIntent.StepScript) }
-            OutlineButton("RUN", enabled && state.isLoaded) { send(KardReaderIntent.RunScript) }
+            OutlineButton(stringResource(Res.string.script_load), enabled, onClick = loadScript)
+            OutlineButton(stringResource(Res.string.script_step), enabled && state.isLoaded) {
+                send(KardReaderIntent.StepScript)
+            }
+            OutlineButton(stringResource(Res.string.script_run), enabled && state.isLoaded) {
+                send(KardReaderIntent.RunScript)
+            }
         }
     }
 }

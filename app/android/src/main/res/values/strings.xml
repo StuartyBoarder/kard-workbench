@@ -1,3 +1,18 @@
 <resources>
-    <string name="app_name">Kard Workbench</string>
+    <string name="app_name" translatable="false">Kard Workbench</string>
+    <string name="destination_card">Card</string>
+    <string name="destination_commands">Commands</string>
+    <string name="destination_log">Log</string>
+    <string name="mode_apdu">APDU</string>
+    <string name="mode_quick">Quick</string>
+    <string name="mode_script">Script</string>
+    <string name="no_reader_detected">No reader detected</string>
+    <string name="change_reader">Change</string>
+    <string name="latest_log">Latest log</string>
+    <string name="full_log">Full log</string>
+    <string name="log_empty">Log output will appear here</string>
+    <string name="notifications">Notifications</string>
+    <string name="settings">Settings</string>
+    <string name="about">About</string>
+    <string name="log_settings">Log settings</string>
 </resources>

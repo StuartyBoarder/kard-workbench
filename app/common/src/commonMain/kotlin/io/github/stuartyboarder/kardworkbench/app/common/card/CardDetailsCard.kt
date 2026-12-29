@@ -25,11 +25,38 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.stuartyboarder.kardworkbench.app.common.OutlineButton
 import io.github.stuartyboarder.kardworkbench.app.common.SectionCard
+import io.github.stuartyboarder.kardworkbench.app.common.UiText
 import io.github.stuartyboarder.kardworkbench.app.common.dialog.DetailsDialog
 import io.github.stuartyboarder.kardworkbench.app.common.dialog.TreeNode
 import io.github.stuartyboarder.kardworkbench.app.common.dialog.detailsTree
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.Res
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.application_number
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.card
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.card_details
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.details
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.emv_card
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.itso_shell
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.label_aid
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.label_application
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.label_balance
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.label_dob
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.label_expiry_date
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.label_fvc
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.label_ipe
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.label_isrn
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.label_oid
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.label_pan
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.label_ptyp
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.label_records
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.label_trip
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.label_type
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.no_ipes
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.shell_environment
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.transient_ticket_log
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.trip_route
 import io.github.stuartyboarder.kardworkbench.app.common.itso.itsoFvcLabel
 import io.github.stuartyboarder.kardworkbench.app.common.itso.itsoTypeLabel
+import io.github.stuartyboarder.kardworkbench.app.common.resolve
 import io.github.stuartyboarder.kardworkbench.emv.api.EmvApplicationSummary
 import io.github.stuartyboarder.kardworkbench.emv.api.EmvCardSummary
 import io.github.stuartyboarder.kardworkbench.emv.api.ReadEmvCardResult
@@ -44,6 +71,8 @@ import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
 import io.github.stuartyboarder.kardworkbench.itso.api.TransientTicketLog
 import kotlinx.datetime.LocalDate
 import kotlinx.io.bytestring.toHexString
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun CardDetailsCard(
@@ -58,17 +87,19 @@ fun CardDetailsCard(
     details?.let { DetailsDialog(it, onDismiss = { details = null }) }
     selectedItem?.let { ItemDetailsDialog(it, onDismiss = { selectedItem = null }) }
 
+    val itsoShellTitle = stringResource(Res.string.itso_shell)
+    val emvCardTitle = stringResource(Res.string.emv_card)
     SectionCard(
-        title = "Card Details",
+        title = stringResource(Res.string.card_details),
         badge = "D",
         modifier = modifier,
         action = {
-            OutlineButton("Details", itsoShellResult != null || emvCardResult != null) {
+            OutlineButton(stringResource(Res.string.details), itsoShellResult != null || emvCardResult != null) {
                 details =
                     if (itsoShellResult != null) {
-                        detailsTree("ITSO Shell", itsoShellResult)
+                        detailsTree(itsoShellTitle, itsoShellResult)
                     } else {
-                        detailsTree("EMV Card", checkNotNull(emvCardResult))
+                        detailsTree(emvCardTitle, checkNotNull(emvCardResult))
                     }
             }
         },
@@ -95,23 +126,24 @@ private fun ItsoPanels(
     onShowItem: (DirectoryItem) -> Unit,
 ) {
     val env = result.shellEnvironment
-    InfoRow(onClick = { onShow(detailsTree("Shell Environment", env)) }) {
-        row("ISRN", env.isrn.value)
-        row("FVC", env.fvc.itsoFvcLabel())
-        row("Expiry Date", env.expiryDate)
+    val envTitle = stringResource(Res.string.shell_environment)
+    InfoRow(onClick = { onShow(detailsTree(envTitle, env)) }) {
+        row(Res.string.label_isrn, env.isrn.value)
+        row(Res.string.label_fvc, env.fvc.itsoFvcLabel())
+        row(Res.string.label_expiry_date, env.expiryDate)
     }
 
     if (result.items.none { it is IpeData }) {
         InfoRow {
-            row("IPE", "No IPEs")
+            row(Res.string.label_ipe, Res.string.no_ipes)
         }
     }
     result.items.forEach { item ->
         InfoRow(onClick = { onShowItem(item) }) {
-            row("Type", item.typeLabel())
+            row(Res.string.label_type, item.typeLabel())
             when (item) {
                 is IpeData -> ipeRows(item)
-                is TransientTicketLog -> row("Records", item.records.size)
+                is TransientTicketLog -> row(Res.string.label_records, item.records.size)
             }
         }
     }
@@ -119,28 +151,31 @@ private fun ItsoPanels(
 
 private fun InfoRowScope.ipeRows(ipe: IpeData) {
     pair(
-        "OID",
+        Res.string.label_oid,
         ipe.entry.oid,
-        "PTYP",
+        Res.string.label_ptyp,
         ipe.entry.typ,
     )
-    row("Expiry Date", ipe.entry.expiryDate)
+    row(Res.string.label_expiry_date, ipe.entry.expiryDate)
     when (ipe) {
         is IpeTyp2 -> {
             row(
-                "Balance",
+                Res.string.label_balance,
                 ipe.valueRecords
                     .first()
                     .value,
             )
         }
         is IpeTyp16 -> {
-            row("DOB", ipe.dateOfBirth?.localDate)
+            row(Res.string.label_dob, ipe.dateOfBirth?.localDate)
         }
         is IpeTyp23 -> {
             row(
-                "Trip",
-                "${ipe.origin1?.toDisplayString()} to ${ipe.destination1?.toDisplayString()}",
+                Res.string.label_trip,
+                UiText.Resource(
+                    Res.string.trip_route,
+                    listOf(ipe.origin1?.toDisplayString() ?: "—", ipe.destination1?.toDisplayString() ?: "—"),
+                ),
             )
         }
         else -> {
@@ -148,10 +183,10 @@ private fun InfoRowScope.ipeRows(ipe: IpeData) {
     }
 }
 
-internal fun DirectoryItem.typeLabel(): String =
+internal fun DirectoryItem.typeLabel(): StringResource =
     when (this) {
         is IpeData -> entry.typ.itsoTypeLabel()
-        is TransientTicketLog -> "Transient Ticket Log"
+        is TransientTicketLog -> Res.string.transient_ticket_log
     }
 
 @Composable
@@ -159,15 +194,17 @@ private fun EmvPanels(
     card: EmvCardSummary,
     onShow: (TreeNode) -> Unit,
 ) {
-    InfoRow(onClick = { onShow(detailsTree("Card", card)) }) {
-        row("PAN", card.maskedPan)
-        row("Type", card.type)
-        row("Expiry Date", card.expiryDate)
+    val cardTitle = stringResource(Res.string.card)
+    InfoRow(onClick = { onShow(detailsTree(cardTitle, card)) }) {
+        row(Res.string.label_pan, card.maskedPan)
+        row(Res.string.label_type, card.type)
+        row(Res.string.label_expiry_date, card.expiryDate)
     }
     card.applications.forEachIndexed { index, application ->
-        InfoRow(onClick = { onShow(detailsTree("Application ${index + 1}", application)) }) {
-            row("Application", application.label)
-            row("AID", application.aid)
+        val title = stringResource(Res.string.application_number, index + 1)
+        InfoRow(onClick = { onShow(detailsTree(title, application)) }) {
+            row(Res.string.label_application, application.label)
+            row(Res.string.label_aid, application.aid)
         }
     }
 }
@@ -176,8 +213,8 @@ private fun EmvPanels(
 annotation class InfoRowDsl
 
 data class InfoEntry(
-    val label: String,
-    val value: String,
+    val label: StringResource,
+    val value: UiText,
     val valueColor: Color? = null,
     val wrap: Boolean = false,
 )
@@ -188,31 +225,39 @@ class InfoRowScope {
 
     /** Full-width row (1 item) */
     fun row(
-        label: String,
+        label: StringResource,
         value: Any?,
         valueColor: Color? = null,
         wrap: Boolean = false,
     ) {
-        rows.add(listOf(InfoEntry(label, value?.toString() ?: "—", valueColor, wrap)))
+        rows.add(listOf(InfoEntry(label, value.asUiText(), valueColor, wrap)))
     }
 
     /** Two-column row (2 items side by side) */
     fun pair(
-        firstLabel: String,
+        firstLabel: StringResource,
         firstValue: Any?,
-        secondLabel: String,
+        secondLabel: StringResource,
         secondValue: Any?,
         firstColor: Color? = null,
         secondColor: Color? = null,
     ) {
         rows.add(
             listOf(
-                InfoEntry(firstLabel, firstValue?.toString() ?: "—", firstColor),
-                InfoEntry(secondLabel, secondValue?.toString() ?: "—", secondColor),
+                InfoEntry(firstLabel, firstValue.asUiText(), firstColor),
+                InfoEntry(secondLabel, secondValue.asUiText(), secondColor),
             ),
         )
     }
 }
+
+private fun Any?.asUiText(): UiText =
+    when (this) {
+        null -> UiText.Literal("—")
+        is UiText -> this
+        is StringResource -> UiText.Resource(this)
+        else -> UiText.Literal(toString())
+    }
 
 @Composable
 internal fun InfoRow(
@@ -237,26 +282,22 @@ internal fun InfoRow(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     rowItems.forEach { (label, value, valueColor, wrap) ->
-                        if (label.isEmpty() && value.isEmpty()) {
-                            Spacer(Modifier.weight(1f))
-                        } else {
-                            Row(
-                                modifier = Modifier.weight(1f),
-                            ) {
-                                Text(
-                                    text = label,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    text = value,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = valueColor ?: MaterialTheme.colorScheme.onSurface,
-                                    maxLines = if (wrap) Int.MAX_VALUE else 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
+                        Row(
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text(
+                                text = stringResource(label),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = value.resolve(),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = valueColor ?: MaterialTheme.colorScheme.onSurface,
+                                maxLines = if (wrap) Int.MAX_VALUE else 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
                     }
                 }

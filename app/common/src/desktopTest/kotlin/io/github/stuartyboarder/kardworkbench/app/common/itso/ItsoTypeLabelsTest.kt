@@ -1,6 +1,8 @@
 package io.github.stuartyboarder.kardworkbench.app.common.itso
 
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.runBlocking
+import org.jetbrains.compose.resources.getString
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 
@@ -38,6 +40,6 @@ internal class ItsoTypeLabelsTest {
         expected: String,
     ) {
         // expect
-        type.itsoTypeLabel() shouldBe expected
+        runBlocking { getString(type.itsoTypeLabel()) } shouldBe expected
     }
 }

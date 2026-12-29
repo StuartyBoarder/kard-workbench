@@ -5,9 +5,9 @@ import java.awt.FileDialog
 import java.awt.Frame
 import java.io.File
 
-internal fun FrameWindowScope.pickScriptFile(): String? {
+internal fun FrameWindowScope.pickScriptFile(title: String): String? {
     val dialog =
-        FileDialog(window as Frame, "Load APDU script", FileDialog.LOAD).apply {
+        FileDialog(window as Frame, title, FileDialog.LOAD).apply {
             directory = File(".").absolutePath
         }
     dialog.isVisible = true

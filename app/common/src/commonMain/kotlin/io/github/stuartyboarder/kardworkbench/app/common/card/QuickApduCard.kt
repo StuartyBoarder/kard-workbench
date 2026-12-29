@@ -26,6 +26,19 @@ import io.github.stuartyboarder.kardworkbench.app.common.ReadFileState
 import io.github.stuartyboarder.kardworkbench.app.common.ReadRecordState
 import io.github.stuartyboarder.kardworkbench.app.common.SectionCard
 import io.github.stuartyboarder.kardworkbench.app.common.SelectFileState
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.Res
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.binary
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.quick_apdus
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.read
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.read_binary
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.read_caps
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.read_file
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.read_record
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.record
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.record_field
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.select
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.select_file
+import org.jetbrains.compose.resources.stringResource
 
 private data class QuickField(
     val label: String,
@@ -47,12 +60,12 @@ fun QuickApduCard(
     compact: Boolean = false,
     hexPadState: HexPadState? = null,
 ) {
-    SectionCard("Quick APDUs", "Q", modifier = modifier) {
+    SectionCard(stringResource(Res.string.quick_apdus), "Q", modifier = modifier) {
         val tiles =
             listOf<@Composable (Modifier) -> Unit>(
                 { tileModifier ->
                     QuickTile(
-                        title = "Select File",
+                        title = stringResource(Res.string.select_file),
                         fields =
                             listOf(
                                 QuickField(
@@ -62,7 +75,7 @@ fun QuickApduCard(
                                     QuickFieldId.SELECT_FID,
                                 ) { send(KardReaderIntent.SetQuickField(QuickFieldId.SELECT_FID, it)) },
                             ),
-                        actionLabel = "Select",
+                        actionLabel = stringResource(Res.string.select),
                         enabled = enabled,
                         onClick = { send(KardReaderIntent.SelectFile) },
                         modifier = tileModifier,
@@ -71,7 +84,7 @@ fun QuickApduCard(
                 },
                 { tileModifier ->
                     QuickTile(
-                        title = "Read Binary",
+                        title = stringResource(Res.string.read_binary),
                         fields =
                             listOf(
                                 QuickField(
@@ -87,7 +100,7 @@ fun QuickApduCard(
                                     QuickFieldId.BINARY_LE,
                                 ) { send(KardReaderIntent.SetQuickField(QuickFieldId.BINARY_LE, it)) },
                             ),
-                        actionLabel = "Read",
+                        actionLabel = stringResource(Res.string.read),
                         enabled = enabled,
                         onClick = { send(KardReaderIntent.ReadBinary) },
                         modifier = tileModifier,
@@ -96,11 +109,11 @@ fun QuickApduCard(
                 },
                 { tileModifier ->
                     QuickTile(
-                        title = "Read Record",
+                        title = stringResource(Res.string.read_record),
                         fields =
                             listOf(
                                 QuickField(
-                                    "RECORD",
+                                    stringResource(Res.string.record_field),
                                     readRecordState.record,
                                     KeypadMode.DECIMAL,
                                     QuickFieldId.RECORD_NUM,
@@ -121,7 +134,7 @@ fun QuickApduCard(
                                     send(KardReaderIntent.SetQuickField(QuickFieldId.RECORD_SFI, it))
                                 },
                             ),
-                        actionLabel = "Read",
+                        actionLabel = stringResource(Res.string.read),
                         enabled = enabled,
                         onClick = { send(KardReaderIntent.ReadRecord) },
                         modifier = tileModifier,
@@ -130,7 +143,7 @@ fun QuickApduCard(
                 },
                 { tileModifier ->
                     QuickTile(
-                        title = "Read File",
+                        title = stringResource(Res.string.read_file),
                         fields =
                             listOf(
                                 QuickField(
@@ -146,14 +159,18 @@ fun QuickApduCard(
                                     QuickFieldId.READ_FILE_SFI,
                                 ) { send(KardReaderIntent.SetQuickField(QuickFieldId.READ_FILE_SFI, it)) },
                             ),
-                        actionLabel = "READ",
+                        actionLabel = stringResource(Res.string.read_caps),
                         enabled = enabled,
                         onClick = { },
                         modifier = tileModifier,
                         hexPadState = hexPadState,
                         buttons = {
-                            OutlineButton("Binary", enabled) { send(KardReaderIntent.ReadBinaryFile) }
-                            OutlineButton("Record", enabled) { send(KardReaderIntent.ReadRecordFile) }
+                            OutlineButton(stringResource(Res.string.binary), enabled) {
+                                send(KardReaderIntent.ReadBinaryFile)
+                            }
+                            OutlineButton(stringResource(Res.string.record), enabled) {
+                                send(KardReaderIntent.ReadRecordFile)
+                            }
                         },
                     )
                 },

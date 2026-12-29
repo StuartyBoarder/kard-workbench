@@ -32,13 +32,17 @@ import com.mikepenz.aboutlibraries.ui.compose.style.DefaultLibraryActionBadges
 import io.github.stuartyboarder.kardworkbench.app.common.KardReaderIntent
 import io.github.stuartyboarder.kardworkbench.app.common.PrimaryButton
 import io.github.stuartyboarder.kardworkbench.app.common.SectionBadge
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.Res
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.about_title
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.app_version
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.close
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.data_attribution
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.open_government_licence
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.open_source_dependencies
+import org.jetbrains.compose.resources.stringResource
 
 private const val OPEN_GOV_LICENCE =
     "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
-
-private const val STATION_LOOKUP =
-    "Station lookup data (stations.json) contains public sector information from the Office of Rail and Road, " +
-        "and bus stop lookup data (naptan.tsv) from the Department for Transport, licensed under the "
 
 @Composable
 fun aboutDialog(
@@ -67,9 +71,9 @@ fun aboutDialog(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     SectionBadge("i")
                     Spacer(Modifier.width(10.dp))
-                    Text("About Kard Workbench", style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(Res.string.about_title), style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.weight(1f))
-                    PrimaryButton("Close", onClick = { send(KardReaderIntent.DismissAbout) })
+                    PrimaryButton(stringResource(Res.string.close), onClick = { send(KardReaderIntent.DismissAbout) })
                 }
                 Spacer(Modifier.height(14.dp))
                 Card(
@@ -91,22 +95,24 @@ fun aboutDialog(
                             item {
                                 Column(Modifier.padding(18.dp)) {
                                     Text(
-                                        "Kard Workbench $version",
+                                        stringResource(Res.string.app_version, version),
                                         style = MaterialTheme.typography.titleMedium,
                                     )
                                     Spacer(Modifier.height(12.dp))
+                                    val licence = stringResource(Res.string.open_government_licence)
+                                    val attribution = stringResource(Res.string.data_attribution, licence)
                                     Text(
                                         text =
                                             buildAnnotatedString {
-                                                append(STATION_LOOKUP)
+                                                append(attribution.substringBefore(licence))
                                                 withLink(
                                                     LinkAnnotation.Url(
                                                         url = OPEN_GOV_LICENCE,
                                                     ),
                                                 ) {
-                                                    append("Open Government Licence v3.0")
+                                                    append(licence)
                                                 }
-                                                append(".")
+                                                append(attribution.substringAfter(licence))
                                             },
                                         style = MaterialTheme.typography.bodyMedium,
                                     )
@@ -114,7 +120,7 @@ fun aboutDialog(
                                     Text(appLicense, style = MaterialTheme.typography.bodyMedium)
                                     Spacer(Modifier.height(18.dp))
                                     Text(
-                                        "Open-source dependencies",
+                                        stringResource(Res.string.open_source_dependencies),
                                         style = MaterialTheme.typography.titleMedium,
                                     )
                                 }

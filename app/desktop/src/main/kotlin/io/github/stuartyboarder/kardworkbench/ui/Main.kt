@@ -5,6 +5,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.Res
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.app_name
+import org.jetbrains.compose.resources.stringResource
 
 fun main() {
     System.setProperty("apple.awt.application.appearance", "NSAppearanceNameDarkAqua")
@@ -14,7 +17,7 @@ fun main() {
         Window(
             onCloseRequest = ::exitApplication,
             state = windowState,
-            title = "Kard Workbench",
+            title = stringResource(Res.string.app_name),
         ) {
             kardReaderApp()
         }

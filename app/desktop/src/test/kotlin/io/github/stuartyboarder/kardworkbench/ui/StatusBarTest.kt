@@ -6,6 +6,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import io.github.stuartyboarder.kardworkbench.app.common.MessageId
 import io.github.stuartyboarder.kardworkbench.app.common.MessageSeverity
+import io.github.stuartyboarder.kardworkbench.app.common.UiText
 import io.github.stuartyboarder.kardworkbench.app.common.UserMessage
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
@@ -39,8 +40,8 @@ class StatusBarTest {
             var dismissed = 0
             val messages =
                 listOf(
-                    UserMessage(MessageId.SELECT_FILE, MessageSeverity.WARNING, "warn"),
-                    UserMessage(MessageId.SEND_APDU, MessageSeverity.ERROR, "err"),
+                    UserMessage(MessageId.SELECT_FILE, MessageSeverity.WARNING, UiText.Literal("warn")),
+                    UserMessage(MessageId.SEND_APDU, MessageSeverity.ERROR, UiText.Literal("err")),
                 )
 
             setContent {

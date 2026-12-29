@@ -35,6 +35,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.stuartyboarder.kardworkbench.android.api.AndroidReaderManager
@@ -122,7 +123,7 @@ fun MainScreen(
                 modifier = modifier.fillMaxSize(),
                 topBar = {
                     TopAppBar(
-                        title = { Text("Kard Workbench") },
+                        title = { Text(stringResource(R.string.app_name)) },
                         actions = {
                             IconButton(
                                 onClick = { showNotifications = !showNotifications },
@@ -137,19 +138,19 @@ fun MainScreen(
                                                 R.drawable.ic_notifications_unread
                                             },
                                         ),
-                                    contentDescription = "Notifications",
+                                    contentDescription = stringResource(R.string.notifications),
                                 )
                             }
                             IconButton(onClick = { showSettings = true }) {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_settings),
-                                    contentDescription = "Settings",
+                                    contentDescription = stringResource(R.string.settings),
                                 )
                             }
                             IconButton(onClick = { viewModel.onIntent(KardReaderIntent.OpenAbout) }) {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_info),
-                                    contentDescription = "About",
+                                    contentDescription = stringResource(R.string.about),
                                 )
                             }
                         },

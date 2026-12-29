@@ -8,6 +8,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import io.github.stuartyboarder.kardworkbench.app.common.KardReaderIntent
 import io.github.stuartyboarder.kardworkbench.app.common.MessageId
 import io.github.stuartyboarder.kardworkbench.app.common.MessageSeverity
+import io.github.stuartyboarder.kardworkbench.app.common.UiText
 import io.github.stuartyboarder.kardworkbench.app.common.UserMessage
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
@@ -20,8 +21,8 @@ class NotificationCenterTest {
             val intents = mutableListOf<KardReaderIntent>()
             val messages =
                 listOf(
-                    UserMessage(MessageId.SELECT_FILE, MessageSeverity.WARNING, "first"),
-                    UserMessage(MessageId.SEND_APDU, MessageSeverity.ERROR, "second"),
+                    UserMessage(MessageId.SELECT_FILE, MessageSeverity.WARNING, UiText.Literal("first")),
+                    UserMessage(MessageId.SEND_APDU, MessageSeverity.ERROR, UiText.Literal("second")),
                 )
 
             setContent {
@@ -51,8 +52,8 @@ class NotificationCenterTest {
             // given
             val messages =
                 listOf(
-                    UserMessage(MessageId.SELECT_FILE, MessageSeverity.WARNING, "warn"),
-                    UserMessage(MessageId.SEND_APDU, MessageSeverity.ERROR, "err"),
+                    UserMessage(MessageId.SELECT_FILE, MessageSeverity.WARNING, UiText.Literal("warn")),
+                    UserMessage(MessageId.SEND_APDU, MessageSeverity.ERROR, UiText.Literal("err")),
                 )
 
             // when

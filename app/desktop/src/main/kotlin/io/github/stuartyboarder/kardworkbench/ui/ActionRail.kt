@@ -30,7 +30,19 @@ import androidx.compose.ui.unit.dp
 import io.github.stuartyboarder.kardworkbench.api.LogItem
 import io.github.stuartyboarder.kardworkbench.app.common.KardReaderIntent
 import io.github.stuartyboarder.kardworkbench.app.common.ThemeMode
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.Res
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.about
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.advanced_collapsed
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.advanced_expanded
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.card
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.dark_theme
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.log
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.read_card
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.read_cmd2
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.read_cmd7
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.read_emv
 import io.github.stuartyboarder.kardworkbench.app.common.label
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun actionRail(
@@ -41,28 +53,28 @@ internal fun actionRail(
 ) {
     Surface(Modifier.width(138.dp).fillMaxHeight()) {
         Column(Modifier.padding(8.dp)) {
-            Text("Card", style = MaterialTheme.typography.titleSmall)
-            railButton("Read Card", enabled) {
+            Text(stringResource(Res.string.card), style = MaterialTheme.typography.titleSmall)
+            railButton(stringResource(Res.string.read_card), enabled) {
                 send(KardReaderIntent.ReadCard)
             }
 
             var showAdvanced by remember { mutableStateOf(false) }
             TextButton(onClick = { showAdvanced = !showAdvanced }, modifier = Modifier.fillMaxWidth()) {
-                Text(if (showAdvanced) "Advanced ▴" else "Advanced ▾")
+                Text(stringResource(if (showAdvanced) Res.string.advanced_expanded else Res.string.advanced_collapsed))
             }
             if (showAdvanced) {
-                railButton("Read CMD2", enabled) {
+                railButton(stringResource(Res.string.read_cmd2), enabled) {
                     send(KardReaderIntent.ReadShellCmd2)
                 }
-                railButton("Read CMD7", enabled) {
+                railButton(stringResource(Res.string.read_cmd7), enabled) {
                     send(KardReaderIntent.ReadShellCmd7)
                 }
-                railButton("Read EMV", enabled) {
+                railButton(stringResource(Res.string.read_emv), enabled) {
                     send(KardReaderIntent.ReadEmvCard)
                 }
             }
 
-            Text("Log", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(Res.string.log), style = MaterialTheme.typography.titleSmall)
             LogItem.entries.forEach { item ->
                 railSwitch(item.label, logSettings[item] == true) {
                     send(KardReaderIntent.SetLogSetting(item, it))
@@ -70,10 +82,10 @@ internal fun actionRail(
             }
 
             Spacer(Modifier.weight(1f))
-            railSwitch("Dark", themeMode == ThemeMode.DARK) {
+            railSwitch(stringResource(Res.string.dark_theme), themeMode == ThemeMode.DARK) {
                 send(KardReaderIntent.ToggleTheme)
             }
-            railButton("About", true) {
+            railButton(stringResource(Res.string.about), true) {
                 send(KardReaderIntent.OpenAbout)
             }
         }

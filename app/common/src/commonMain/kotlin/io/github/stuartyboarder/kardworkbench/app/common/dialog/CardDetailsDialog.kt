@@ -38,6 +38,10 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import io.github.stuartyboarder.kardworkbench.app.common.AppTheme
 import io.github.stuartyboarder.kardworkbench.app.common.PrimaryButton
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.Res
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.close
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.collapse
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.expand
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
@@ -48,6 +52,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.encodeToJsonElement
+import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
 
 private const val DISCRIMINATOR = "kind"
@@ -117,12 +122,12 @@ internal fun DetailsDialog(
     DetailsPanel(
         onDismiss = onDismiss,
         actions = { compact ->
-            PrimaryButton("Expand", onClick = { expanded = tree.expandablePaths() })
-            PrimaryButton("Collapse", onClick = { expanded = setOf(tree.label) })
+            PrimaryButton(stringResource(Res.string.expand), onClick = { expanded = tree.expandablePaths() })
+            PrimaryButton(stringResource(Res.string.collapse), onClick = { expanded = setOf(tree.label) })
             if (!compact) {
                 Spacer(Modifier.weight(1f))
             }
-            PrimaryButton("Close", onClick = onDismiss)
+            PrimaryButton(stringResource(Res.string.close), onClick = onDismiss)
         },
     ) { compact ->
         SelectionContainer {

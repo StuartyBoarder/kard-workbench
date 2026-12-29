@@ -21,6 +21,7 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
+import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Test
 
 class UserMessageMapperTest {
@@ -32,7 +33,7 @@ class UserMessageMapperTest {
         // then
         assertSoftly(message) {
             severity shouldBe MessageSeverity.WARNING
-            message.message shouldContain "file was not found"
+            message.message.text() shouldContain "file was not found"
         }
     }
 
@@ -44,7 +45,7 @@ class UserMessageMapperTest {
         // then
         assertSoftly(message) {
             severity shouldBe MessageSeverity.ERROR
-            message.message shouldBe "The card returned an unrecognised status word 0x1234."
+            message.message.text() shouldBe "The card returned an unrecognised status word 0x1234."
         }
     }
 
@@ -69,7 +70,7 @@ class UserMessageMapperTest {
         // then
         assertSoftly(message) {
             severity shouldBe MessageSeverity.WARNING
-            message.message shouldContain "before the end of the file"
+            message.message.text() shouldContain "before the end of the file"
         }
     }
 
@@ -93,7 +94,7 @@ class UserMessageMapperTest {
         // then
         assertSoftly(message) {
             severity shouldBe MessageSeverity.WARNING
-            message.message shouldContain "file was not found"
+            message.message.text() shouldContain "file was not found"
         }
     }
 
@@ -105,7 +106,7 @@ class UserMessageMapperTest {
         // then
         assertSoftly(message) {
             severity shouldBe MessageSeverity.WARNING
-            message.message shouldContain "Reader A"
+            message.message.text() shouldContain "Reader A"
         }
     }
 
@@ -117,8 +118,8 @@ class UserMessageMapperTest {
         // then
         assertSoftly(message) {
             severity shouldBe MessageSeverity.ERROR
-            message.message shouldContain "EMV card"
-            message.message shouldNotContain "third-party exception"
+            message.message.text() shouldContain "EMV card"
+            message.message.text() shouldNotContain "third-party exception"
         }
     }
 
@@ -130,7 +131,7 @@ class UserMessageMapperTest {
         // then
         assertSoftly(message) {
             severity shouldBe MessageSeverity.WARNING
-            message.message shouldContain "does not contain an ITSO application"
+            message.message.text() shouldContain "does not contain an ITSO application"
         }
     }
 
@@ -142,7 +143,7 @@ class UserMessageMapperTest {
         // then
         assertSoftly(message) {
             severity shouldBe MessageSeverity.WARNING
-            message.message shouldBe "Card contains an invalid ITSO shell environment."
+            message.message.text() shouldBe "Card contains an invalid ITSO shell environment."
         }
     }
 
@@ -154,8 +155,8 @@ class UserMessageMapperTest {
         // then
         assertSoftly(message!!) {
             severity shouldBe MessageSeverity.WARNING
-            message.message shouldContain "Stored APDUs"
-            message.message shouldNotContain "Unexpected JSON token"
+            message.message.text() shouldContain "Stored APDUs"
+            message.message.text() shouldNotContain "Unexpected JSON token"
         }
     }
 
@@ -181,8 +182,8 @@ class UserMessageMapperTest {
         // then
         assertSoftly(message) {
             severity shouldBe MessageSeverity.ERROR
-            message.message shouldContain "SELECT MF"
-            message.message shouldContain "live log"
+            message.message.text() shouldContain "SELECT MF"
+            message.message.text() shouldContain "live log"
         }
     }
 
@@ -200,9 +201,9 @@ class UserMessageMapperTest {
         // then
         assertSoftly(message) {
             severity shouldBe MessageSeverity.ERROR
-            message.message shouldContain "load the script"
-            message.message shouldContain "live log"
-            message.message shouldNotContain "Action failed"
+            message.message.text() shouldContain "load the script"
+            message.message.text() shouldContain "live log"
+            message.message.text() shouldNotContain "Action failed"
         }
     }
 
@@ -218,8 +219,10 @@ class UserMessageMapperTest {
         result.shouldNotBeNull()
         assertSoftly(result) {
             severity shouldBe MessageSeverity.ERROR
-            message shouldContain "It's a bad script"
-            message shouldContain "dummy.json"
+            message.text() shouldContain "It's a bad script"
+            message.text() shouldContain "dummy.json"
         }
     }
+
+    private fun UiText.text() = runBlocking { load() }
 }

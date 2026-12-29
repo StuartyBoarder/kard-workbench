@@ -40,7 +40,11 @@ class UserMessageQueueTest {
                 .showMessage(MessageId.SELECT_FILE, message("third"))
 
         // then
-        updated.messages.map { it.message } shouldBe listOf("first", "second", "third")
+        updated.messages.map { it.message } shouldBe listOf(
+            UiText.Literal("first"),
+            UiText.Literal("second"),
+            UiText.Literal("third"),
+        )
     }
 
     @Test
@@ -55,7 +59,7 @@ class UserMessageQueueTest {
         val updated = state.dismissMessage(1)
 
         // then
-        updated.messages.map { it.message } shouldBe listOf("first")
+        updated.messages.map { it.message } shouldBe listOf(UiText.Literal("first"))
     }
 
     @Test
@@ -73,5 +77,5 @@ class UserMessageQueueTest {
         updated.messages shouldBe emptyList()
     }
 
-    private fun message(text: String = "message") = MessageContent(MessageSeverity.WARNING, text)
+    private fun message(text: String = "message") = MessageContent(MessageSeverity.WARNING, UiText.Literal(text))
 }

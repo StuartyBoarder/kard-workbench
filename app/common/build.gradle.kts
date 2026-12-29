@@ -46,6 +46,11 @@ kotlin {
     }
 }
 
+compose.resources {
+    // The desktop app reads the shared strings too.
+    publicResClass = true
+}
+
 dependencies {
     "androidRuntimeClasspath"(libs.compose.ui.tooling)
 }

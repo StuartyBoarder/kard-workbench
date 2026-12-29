@@ -37,11 +37,14 @@ import io.github.stuartyboarder.kardworkbench.app.common.card.LogCard
 import io.github.stuartyboarder.kardworkbench.app.common.card.QuickApduCard
 import io.github.stuartyboarder.kardworkbench.app.common.card.ReaderCard
 import io.github.stuartyboarder.kardworkbench.app.common.card.ScriptCard
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.Res
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.load_script_title
 import io.github.stuartyboarder.kardworkbench.app.common.paletteFor
 import io.github.stuartyboarder.kardworkbench.pcsc.api.smartCardIOReaderManager
 import io.github.stuartyboarder.kardworkbench.ui.components.pickScriptFile
 import io.github.stuartyboarder.kardworkbench.ui.dialog.aboutDialog
 import io.github.stuartyboarder.kardworkbench.ui.notification.notificationCenter
+import org.jetbrains.compose.resources.stringResource
 import java.awt.Dimension
 
 @Composable
@@ -67,8 +70,10 @@ fun FrameWindowScope.kardReaderApp() {
 
     LaunchedEffect(viewModel) { viewModel.onIntent(KardReaderIntent.RefreshReaders) }
 
+    val loadScriptTitle = stringResource(Res.string.load_script_title)
+
     fun loadScript() {
-        val path = pickScriptFile() ?: return
+        val path = pickScriptFile(loadScriptTitle) ?: return
         viewModel.onIntent(KardReaderIntent.LoadScript(path))
     }
 

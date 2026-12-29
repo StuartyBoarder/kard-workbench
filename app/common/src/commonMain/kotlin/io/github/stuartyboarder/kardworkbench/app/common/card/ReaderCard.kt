@@ -27,6 +27,16 @@ import io.github.stuartyboarder.kardworkbench.app.common.OutlineButton
 import io.github.stuartyboarder.kardworkbench.app.common.PrimaryButton
 import io.github.stuartyboarder.kardworkbench.app.common.ReaderState
 import io.github.stuartyboarder.kardworkbench.app.common.SectionCard
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.Res
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.available_readers
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.connect_reader
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.insert_card_or_connect
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.no_reader_detected_caps
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.no_readers_detected
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.reader
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.reader_ready
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.simulator
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun ReaderCard(
@@ -36,7 +46,7 @@ fun ReaderCard(
     modifier: Modifier = Modifier,
 ) {
     SectionCard(
-        title = "Reader",
+        title = stringResource(Res.string.reader),
         badge = "R",
         modifier = modifier,
         action = { SimulatorSwitch(state, enabled, send) },
@@ -52,11 +62,16 @@ fun ReaderCard(
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    text = if (connected) "READER READY" else "NO READER DETECTED",
+                    text =
+                        if (connected) {
+                            stringResource(Res.string.reader_ready)
+                        } else {
+                            stringResource(Res.string.no_reader_detected_caps)
+                        },
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                 )
                 Text(
-                    text = state.selectedName.ifBlank { "Insert a card or connect a reader" },
+                    text = state.selectedName.ifBlank { stringResource(Res.string.insert_card_or_connect) },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -66,15 +81,17 @@ fun ReaderCard(
         }
         Spacer(Modifier.height(8.dp))
         SelectField(
-            label = "AVAILABLE READERS",
+            label = stringResource(Res.string.available_readers),
             items = state.readers,
             selected = state.selectedName.takeIf { it.isNotBlank() },
-            placeholder = "No readers detected",
+            placeholder = stringResource(Res.string.no_readers_detected),
             enabled = enabled && state.readers.isNotEmpty(),
             onSelect = { send(KardReaderIntent.SelectReader(it)) },
         )
         Spacer(Modifier.height(8.dp))
-        PrimaryButton("CONNECT READER", enabled && connected) { send(KardReaderIntent.Connect) }
+        PrimaryButton(stringResource(Res.string.connect_reader), enabled && connected) {
+            send(KardReaderIntent.Connect)
+        }
     }
 }
 
@@ -85,7 +102,7 @@ private fun SimulatorSwitch(
     send: (KardReaderIntent) -> Unit,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(text = "Simulator", style = MaterialTheme.typography.labelSmall)
+        Text(text = stringResource(Res.string.simulator), style = MaterialTheme.typography.labelSmall)
         Spacer(Modifier.width(8.dp))
         Switch(
             checked = state.isSimulator,

@@ -31,7 +31,14 @@ import io.github.stuartyboarder.kardworkbench.app.common.CodeField
 import io.github.stuartyboarder.kardworkbench.app.common.KardReaderIntent
 import io.github.stuartyboarder.kardworkbench.app.common.OutlineButton
 import io.github.stuartyboarder.kardworkbench.app.common.SectionCard
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.Res
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.clear_log
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.live_log
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.log_empty
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.log_filter_placeholder
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.log_no_matches
 import io.github.stuartyboarder.kardworkbench.app.common.monoStyle
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun LogCard(
@@ -63,18 +70,18 @@ fun LogCard(
     }
 
     SectionCard(
-        "Live Log",
+        stringResource(Res.string.live_log),
         "L",
         modifier,
         {
-            OutlineButton("CLEAR", enabled) { send(KardReaderIntent.ClearLog) }
+            OutlineButton(stringResource(Res.string.clear_log), enabled) { send(KardReaderIntent.ClearLog) }
         },
     ) {
         CodeField(
             "",
             query,
             { query = it },
-            placeholder = "Filter…",
+            placeholder = stringResource(Res.string.log_filter_placeholder),
         )
         Spacer(Modifier.height(10.dp))
         OutlinedCard(modifier = Modifier.fillMaxWidth().weight(1f)) {
@@ -82,7 +89,11 @@ fun LogCard(
                 if (visibleLines.isEmpty()) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text(
-                            if (query.isBlank()) "Log output will appear here" else "No matching log entries",
+                            if (query.isBlank()) {
+                                stringResource(Res.string.log_empty)
+                            } else {
+                                stringResource(Res.string.log_no_matches)
+                            },
                             style = MaterialTheme.typography.titleMedium,
                         )
                     }

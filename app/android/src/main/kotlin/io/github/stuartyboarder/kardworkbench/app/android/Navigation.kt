@@ -1,5 +1,6 @@
 package io.github.stuartyboarder.kardworkbench.app.android
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.stuartyboarder.kardworkbench.app.common.AppTheme
@@ -30,20 +32,20 @@ import io.github.stuartyboarder.kardworkbench.app.common.ReaderState
 import io.github.stuartyboarder.kardworkbench.app.common.monoStyle
 
 internal enum class Destination(
-    val label: String,
+    @StringRes val label: Int,
     val icon: Int,
 ) {
-    CARD("Card", R.drawable.ic_card),
-    COMMANDS("Commands", R.drawable.ic_commands),
-    LOG("Log", R.drawable.ic_log),
+    CARD(R.string.destination_card, R.drawable.ic_card),
+    COMMANDS(R.string.destination_commands, R.drawable.ic_commands),
+    LOG(R.string.destination_log, R.drawable.ic_log),
 }
 
 internal enum class CommandMode(
-    val label: String,
+    @StringRes val label: Int,
 ) {
-    APDU("APDU"),
-    QUICK("Quick"),
-    SCRIPT("Script"),
+    APDU(R.string.mode_apdu),
+    QUICK(R.string.mode_quick),
+    SCRIPT(R.string.mode_script),
 }
 
 @Composable
@@ -57,7 +59,7 @@ internal fun DestinationBar(
                 selected = destination == selected,
                 onClick = { onSelect(destination) },
                 icon = { Icon(painterResource(destination.icon), contentDescription = null) },
-                label = { Text(destination.label) },
+                label = { Text(stringResource(destination.label)) },
             )
         }
     }
@@ -83,13 +85,17 @@ internal fun ReaderStatusBar(
                     .background(if (connected) AppTheme.colors.success else AppTheme.colors.warning),
             )
             Text(
-                text = state.selectedName.ifBlank { "No reader detected" },
+                text = state.selectedName.ifBlank { stringResource(R.string.no_reader_detected) },
                 modifier = Modifier.weight(1f).padding(horizontal = 10.dp),
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text("Change", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+            Text(
+                stringResource(R.string.change_reader),
+                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.labelLarge,
+            )
         }
     }
 }
@@ -107,7 +113,7 @@ internal fun CommandModePicker(
                 onClick = { onSelect(mode) },
                 shape = SegmentedButtonDefaults.itemShape(mode.ordinal, CommandMode.entries.size),
             ) {
-                Text(mode.label)
+                Text(stringResource(mode.label))
             }
         }
     }
@@ -126,15 +132,19 @@ internal fun LastLogLine(
     ) {
         Column(Modifier.padding(12.dp)) {
             Row {
-                Text("Latest log", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
                 Text(
-                    "Full log",
+                    stringResource(R.string.latest_log),
+                    Modifier.weight(1f),
+                    style = MaterialTheme.typography.labelMedium,
+                )
+                Text(
+                    stringResource(R.string.full_log),
                     color = MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.labelMedium,
                 )
             }
             Text(
-                text = line ?: "Log output will appear here",
+                text = line ?: stringResource(R.string.log_empty),
                 style = monoStyle(),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,

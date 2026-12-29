@@ -13,6 +13,44 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.stuartyboarder.kardworkbench.app.common.PrimaryButton
 import io.github.stuartyboarder.kardworkbench.app.common.dialog.DetailsPanel
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.Res
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.close
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.ipe_data
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.label_action
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.label_active_pass_expiry
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.label_amount_paid
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.label_auto_top_up_enabled
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.label_balance
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.label_data
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.label_date
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.label_destination
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.label_detail
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.label_dob
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.label_entitlement_expiry
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.label_entitlement_start
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.label_expiry_date
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.label_failure
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.label_forename
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.label_from
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.label_language
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.label_max_balance
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.label_max_negative
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.label_method
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.label_not_parsed
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.label_oid
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.label_origin
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.label_ptyp
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.label_remaining_passes
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.label_remaining_rides
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.label_stored_pass_expiry
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.label_surname
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.label_to
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.label_top_up_amount
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.label_top_up_threshold
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.label_transaction_type
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.label_type
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.record_number
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.transaction_number
 import io.github.stuartyboarder.kardworkbench.itso.api.Amount
 import io.github.stuartyboarder.kardworkbench.itso.api.Currency
 import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryEntry
@@ -44,6 +82,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.io.bytestring.ByteString
 import kotlinx.io.bytestring.toHexString
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun ItemDetailsDialog(
@@ -52,11 +91,11 @@ internal fun ItemDetailsDialog(
 ) {
     DetailsPanel(
         onDismiss = onDismiss,
-        actions = { PrimaryButton("Close", onClick = onDismiss) },
+        actions = { PrimaryButton(stringResource(Res.string.close), onClick = onDismiss) },
     ) {
         SelectionContainer {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(item.typeLabel(), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(item.typeLabel()), style = MaterialTheme.typography.titleMedium)
                 when (item) {
                     is IpeData -> IpeSections(item)
                     is TransientTicketLog -> TicketSections(item)
@@ -69,7 +108,7 @@ internal fun ItemDetailsDialog(
 @Composable
 private fun TicketSections(log: TransientTicketLog) {
     log.records.forEachIndexed { index, record ->
-        DetailsSection("Record ${index + 1}") { ticketRows(record) }
+        DetailsSection(stringResource(Res.string.record_number, index + 1)) { ticketRows(record) }
     }
 }
 
@@ -77,7 +116,7 @@ private fun TicketSections(log: TransientTicketLog) {
 private fun IpeDetailsContent(ipe: IpeData) {
     SelectionContainer {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(ipe.typeLabel(), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(ipe.typeLabel()), style = MaterialTheme.typography.titleMedium)
             IpeSections(ipe)
         }
     }
@@ -87,20 +126,20 @@ private fun IpeDetailsContent(ipe: IpeData) {
 private fun IpeSections(ipe: IpeData) {
     IpeDataCard(ipe)
     ipe.valueGroups().filterIsInstance<ParsedValueRecord>().forEach { record ->
-        DetailsSection("Transaction ${record.transactionSequenceNumber}") {
+        DetailsSection(stringResource(Res.string.transaction_number, record.transactionSequenceNumber)) {
             valueRecordRows(record)
             when (record) {
                 is IpeTyp2ValueRecord -> {
-                    row("Balance", record.value)
-                    row("Auto top-up enabled", record.typ2ValueFlags.autoTopUp)
+                    row(Res.string.label_balance, record.value)
+                    row(Res.string.label_auto_top_up_enabled, record.typ2ValueFlags.autoTopUp)
                 }
                 is IpeTyp22ValueRecord -> {
-                    row("Active Pass Expiry", record.expiryDateCurrent)
-                    row("Remaining Passes", record.numberRemainingPasses)
-                    row("Stored Pass Expiry", record.expiryDateSp)
+                    row(Res.string.label_active_pass_expiry, record.expiryDateCurrent)
+                    row(Res.string.label_remaining_passes, record.numberRemainingPasses)
+                    row(Res.string.label_stored_pass_expiry, record.expiryDateSp)
                 }
                 is IpeTyp23ValueRecord -> {
-                    row("Remaining Rides", record.countRemainingRidesJourneys)
+                    row(Res.string.label_remaining_rides, record.countRemainingRidesJourneys)
                 }
             }
         }
@@ -120,35 +159,40 @@ private fun DetailsSection(
 
 @Composable
 private fun IpeDataCard(ipe: IpeData) {
-    DetailsSection("IPE Data") {
-        row("Type", ipe.typeLabel())
-        pair("OID", ipe.entry.oid, "PTYP", ipe.entry.typ)
-        row("Expiry Date", ipe.entry.expiryDate)
+    DetailsSection(stringResource(Res.string.ipe_data)) {
+        row(Res.string.label_type, ipe.typeLabel())
+        pair(Res.string.label_oid, ipe.entry.oid, Res.string.label_ptyp, ipe.entry.typ)
+        row(Res.string.label_expiry_date, ipe.entry.expiryDate)
         // Add the fields for each IPE type here.
         when (ipe) {
             is IpeTyp2 -> {
-                pair("Top-up Threshold", ipe.threshold, "Top-up Amount", ipe.topUpAmount)
-                pair("Max Balance", ipe.maxValue2, "Max Negative", ipe.maximumNegativeAmount)
+                pair(Res.string.label_top_up_threshold, ipe.threshold, Res.string.label_top_up_amount, ipe.topUpAmount)
+                pair(
+                    Res.string.label_max_balance,
+                    ipe.maxValue2,
+                    Res.string.label_max_negative,
+                    ipe.maximumNegativeAmount,
+                )
             }
             is IpeTyp16 -> {
-                row("Language", ipe.language)
-                row("Entitlement Start", ipe.entitlementStartDate)
-                row("Entitlement Expiry", ipe.entitlementExpiryDate)
-                row("DOB", ipe.dateOfBirth?.localDate)
-                row("Forename", ipe.forename?.value)
-                row("Surname", ipe.surname?.value)
+                row(Res.string.label_language, ipe.language)
+                row(Res.string.label_entitlement_start, ipe.entitlementStartDate)
+                row(Res.string.label_entitlement_expiry, ipe.entitlementExpiryDate)
+                row(Res.string.label_dob, ipe.dateOfBirth?.localDate)
+                row(Res.string.label_forename, ipe.forename?.value)
+                row(Res.string.label_surname, ipe.surname?.value)
             }
             is IpeTyp23 -> {
-                row("Origin", ipe.origin1?.toDisplayString())
-                row("Destination", ipe.destination1?.toDisplayString())
+                row(Res.string.label_origin, ipe.origin1?.toDisplayString())
+                row(Res.string.label_destination, ipe.destination1?.toDisplayString())
             }
             is IpeData.UnparsedIpeData -> {
-                row("Not parsed", ipe.reason.name)
-                row("Data", ipe.payload.toHexString(), wrap = true)
+                row(Res.string.label_not_parsed, ipe.reason.name)
+                row(Res.string.label_data, ipe.payload.toHexString(), wrap = true)
             }
             is IpeData.Failure -> {
-                row("Failure", ipe.reason.name)
-                row("Detail", ipe.detail, wrap = true)
+                row(Res.string.label_failure, ipe.reason.name)
+                row(Res.string.label_detail, ipe.detail, wrap = true)
             }
             else -> {}
         }
@@ -158,17 +202,17 @@ private fun IpeDataCard(ipe: IpeData) {
 private fun InfoRowScope.ticketRows(record: TransientTicketRecord) {
     when (record) {
         is TransientTicketRecord.Parsed -> {
-            row("Transaction Type", record.transactionType)
-            row("Date", record.dateTimeStamp)
-            record.origin?.let { row("From", it.data.toDisplayString()) }
-            record.destination?.let { row("To", it.data.toDisplayString()) }
+            row(Res.string.label_transaction_type, record.transactionType)
+            row(Res.string.label_date, record.dateTimeStamp)
+            record.origin?.let { row(Res.string.label_from, it.data.toDisplayString()) }
+            record.destination?.let { row(Res.string.label_to, it.data.toDisplayString()) }
             record.amountPaid?.let {
-                pair("Amount Paid", it.amount, "Method", it.methodOfPayment)
+                pair(Res.string.label_amount_paid, it.amount, Res.string.label_method, it.methodOfPayment)
             }
         }
         is TransientTicketRecord.Unparsed -> {
-            row("Not parsed", record.reason.name)
-            row("Data", record.payload.toHexString(), wrap = true)
+            row(Res.string.label_not_parsed, record.reason.name)
+            row(Res.string.label_data, record.payload.toHexString(), wrap = true)
         }
     }
 }
@@ -177,15 +221,15 @@ private fun InfoRowScope.valueRecordRows(record: ValueRecord) {
     when (record) {
         is ParsedValueRecord -> {
             pair(
-                "Transaction Type",
+                Res.string.label_transaction_type,
                 record.transactionType,
-                "Action",
+                Res.string.label_action,
                 record.actionSequenceNumber,
             )
-            row("Date", record.dateTimeStamp)
+            row(Res.string.label_date, record.dateTimeStamp)
         }
         is ValueRecord.UnparsedValueRecord -> {
-            row("Data", record.data.toHexString(), wrap = true)
+            row(Res.string.label_data, record.data.toHexString(), wrap = true)
         }
     }
 }

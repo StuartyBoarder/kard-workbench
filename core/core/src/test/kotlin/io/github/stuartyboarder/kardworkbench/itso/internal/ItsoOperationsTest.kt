@@ -55,7 +55,7 @@ class ItsoOperationsTest {
 
         // then
         val ipes = result.shouldBeTypeOf<ReadItsoShellResult.Success>().ipes
-        ipes.map { it::class } shouldContainExactly
+        ipes.filterNot { it is IpeData.TransientTicketLog }.map { it::class } shouldContainExactly
             listOf(IpeTyp2::class, IpeTyp14::class, IpeTyp16::class, IpeTyp22::class, IpeTyp23::class)
         val valueGroups =
             ipes.flatMap {
@@ -92,7 +92,7 @@ class ItsoOperationsTest {
             val success = result.shouldBeTypeOf<ReadItsoShellResult.Success>()
             assertSoftly(success) {
                 shellEnvironment.isrn shouldBe Isrn("633597", "0001", "0000001", "4")
-                ipes.size shouldBe 5
+                ipes.size shouldBe 6
             }
         }
 
@@ -312,7 +312,8 @@ class ItsoOperationsTest {
             val result = operations.readShellCmd7().shouldBeTypeOf<ReadItsoShellResult.Success>()
 
             // then
-            result.transientTickets
+            result
+                .ticketRecords()
                 .map { it.shouldBeTypeOf<TransientTicketRecord.Parsed>().transactionType }
                 .shouldContainExactly(TransactionType.CheckOut, TransactionType.CheckIn)
         }
@@ -340,7 +341,8 @@ class ItsoOperationsTest {
             val result = operations.readShellCmd2().shouldBeTypeOf<ReadItsoShellResult.Success>()
 
             // then
-            result.transientTickets
+            result
+                .ticketRecords()
                 .map { it.shouldBeTypeOf<TransientTicketRecord.Parsed>().dateTimeStamp.rawBits }
                 .shouldContainExactly(0xF00002, 0xF00001)
             reader.sentCommands shouldContain selectCmd2SectorCommand(3).toHexString("")
@@ -597,6 +599,9 @@ class ItsoOperationsTest {
                 "88F0000200" +
                 "0C00" +
                 "2A53010203040011223344556677"
+
+        private fun ReadItsoShellResult.Success.ticketRecords() =
+            ipes.last().shouldBeTypeOf<IpeData.TransientTicketLog>().records
 
         private fun logRecord(dateTimeStamp: String) =
             "0801" + "0001" + dateTimeStamp + "00" + "11".repeat(16) + "00".repeat(24)

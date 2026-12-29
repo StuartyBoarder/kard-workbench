@@ -11,7 +11,16 @@ import kotlinx.serialization.UseSerializers
 @Serializable
 sealed interface IpeData {
     val entryIndex: Int
-    val entry: DirectoryEntry.Ipe
+    val entry: DirectoryEntry
+
+    // The cyclic log is not an IPE, but it has a directory entry and records like one, so it is
+    // listed with them. Records are newest first, with unparsed ones last.
+    @Serializable
+    data class TransientTicketLog(
+        override val entryIndex: Int,
+        override val entry: DirectoryEntry.Log,
+        val records: List<TransientTicketRecord>,
+    ) : IpeData
 
     @Serializable
     data class UnparsedIpeData(

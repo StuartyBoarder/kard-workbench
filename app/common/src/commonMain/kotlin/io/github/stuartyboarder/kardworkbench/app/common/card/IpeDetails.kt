@@ -35,6 +35,7 @@ import io.github.stuartyboarder.kardworkbench.itso.api.PaymentAmount
 import io.github.stuartyboarder.kardworkbench.itso.api.PaymentMethod
 import io.github.stuartyboarder.kardworkbench.itso.api.Percentage
 import io.github.stuartyboarder.kardworkbench.itso.api.TransactionType
+import io.github.stuartyboarder.kardworkbench.itso.api.TransientTicketRecord
 import io.github.stuartyboarder.kardworkbench.itso.api.ValueGroupHeader
 import io.github.stuartyboarder.kardworkbench.itso.api.ValueRecord
 import io.github.stuartyboarder.kardworkbench.itso.api.ValueRecordDataGroup
@@ -60,8 +61,13 @@ internal fun IpeDetailsDialog(
 private fun IpeDetailsContent(ipe: IpeData) {
     SelectionContainer {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(ipe.entry.typ.itsoTypeLabel(), style = MaterialTheme.typography.titleMedium)
+            Text(ipe.typeLabel(), style = MaterialTheme.typography.titleMedium)
             IpeDataCard(ipe)
+            if (ipe is IpeData.TransientTicketLog) {
+                ipe.records.forEachIndexed { index, record ->
+                    DetailsSection("Ticket ${index + 1}") { ticketRows(record) }
+                }
+            }
             ipe.valueGroups().filterIsInstance<ParsedValueRecord>().forEach { record ->
                 DetailsSection("Transaction ${record.transactionSequenceNumber}") {
                     valueRecordRows(record)
@@ -86,7 +92,7 @@ private fun IpeDetailsContent(ipe: IpeData) {
 }
 
 @Composable
-internal fun DetailsSection(
+private fun DetailsSection(
     title: String,
     content: InfoRowScope.() -> Unit,
 ) {
@@ -99,9 +105,11 @@ internal fun DetailsSection(
 @Composable
 private fun IpeDataCard(ipe: IpeData) {
     DetailsSection("IPE Data") {
-        row("Type", ipe.entry.typ.itsoTypeLabel())
-        pair("OID", ipe.entry.oid.toString(), "PTYP", ipe.entry.typ.toString())
-        row("Expiry Date", ipe.entry.expiryDate.toString())
+        row("Type", ipe.typeLabel())
+        (ipe.entry as? DirectoryEntry.Ipe)?.let { entry ->
+            pair("OID", entry.oid.toString(), "PTYP", entry.typ.toString())
+            row("Expiry Date", entry.expiryDate.toString())
+        }
         // Add the fields for each IPE type here.
         when (ipe) {
             is IpeTyp2 -> {
@@ -124,6 +132,24 @@ private fun IpeDataCard(ipe: IpeData) {
                 row("Detail", ipe.detail, wrap = true)
             }
             else -> {}
+        }
+    }
+}
+
+private fun InfoRowScope.ticketRows(record: TransientTicketRecord) {
+    when (record) {
+        is TransientTicketRecord.Parsed -> {
+            row("Transaction Type", record.transactionType.toString())
+            row("Date", record.dateTimeStamp.toString())
+            record.origin?.let { row("From", it.location.toDisplayString()) }
+            record.destination?.let { row("To", it.location.toDisplayString()) }
+            record.amountPaid?.let {
+                pair("Amount Paid", it.amount.toString(), "Method", it.methodOfPayment.toString())
+            }
+        }
+        is TransientTicketRecord.Unparsed -> {
+            row("Not parsed", record.reason.name)
+            row("Data", record.payload.toHexString(), wrap = true)
         }
     }
 }

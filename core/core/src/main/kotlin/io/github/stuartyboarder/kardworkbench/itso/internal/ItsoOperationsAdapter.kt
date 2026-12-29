@@ -6,6 +6,7 @@ import io.github.stuartyboarder.kardworkbench.api.LogItem
 import io.github.stuartyboarder.kardworkbench.api.types.StatusWord
 import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryDataGroup
 import io.github.stuartyboarder.kardworkbench.itso.api.DirectoryEntry
+import io.github.stuartyboarder.kardworkbench.itso.api.IpeData
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoDateTime
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoOperations
 import io.github.stuartyboarder.kardworkbench.itso.api.ReadItsoShellResult
@@ -151,16 +152,15 @@ internal class ItsoOperationsAdapter(
                 ReadSectorResult.NotConnected -> return ReadItsoShellResult.NotConnected
             }
         }
-        val transientTickets = logSlots.mapNotNull { it.parseTransientTicketRecord() }.newestFirst()
-        transientTickets.forEach {
+        val transientTicketLog = transientTicketLog(selectedDirectory, logSlots)
+        transientTicketLog?.records?.forEach {
             log.logIf(LogItem.ITSO) { line("Transient ticket: $it") }
         }
 
         return ReadItsoShellResult.Success(
-            transientTickets = transientTickets,
             shellEnvironment = shellEnvironment,
             directory = selectedDirectory,
-            ipes = ipes,
+            ipes = ipes + listOfNotNull(transientTicketLog),
         )
     }
 
@@ -196,6 +196,18 @@ internal class ItsoOperationsAdapter(
                 listOf(substring(0, minOf(LOG_RECORD_BYTES, size)))
             }
         }
+
+    // Null when the log holds no records.
+    private fun transientTicketLog(
+        directory: DirectoryDataGroup,
+        slots: List<ByteString>,
+    ): IpeData.TransientTicketLog? {
+        val entry = directory.entries.lastOrNull() as? DirectoryEntry.Log ?: return null
+        val records = slots.mapNotNull { it.parseTransientTicketRecord() }.newestFirst()
+        if (records.isEmpty()) return null
+
+        return IpeData.TransientTicketLog(directory.entries.lastIndex, entry, records)
+    }
 
     private fun List<TransientTicketRecord>.newestFirst(): List<TransientTicketRecord> =
         sortedByDescending {

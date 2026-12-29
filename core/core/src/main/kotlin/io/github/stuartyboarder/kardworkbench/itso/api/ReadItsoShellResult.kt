@@ -9,8 +9,6 @@ sealed interface ReadItsoShellResult {
         val shellEnvironment: ShellEnvironmentDataGroup,
         val directory: DirectoryDataGroup,
         val ipes: List<IpeData> = emptyList(),
-        // The cyclic log, newest first, with unparsed records last.
-        val transientTickets: List<TransientTicketRecord> = emptyList(),
     ) : ReadItsoShellResult
 
     data object NoItsoApplication : ReadItsoShellResult

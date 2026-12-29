@@ -115,7 +115,7 @@ internal class SimulatedReaderManagerTest {
 
         response.shouldBeTypeOf<SendCommandResult.Success>()
         response.data
-            .parseDirectoryDataGroup(simulatedShellEnvironment())
+            .parseDirectoryDataGroup(CMD7_SHELL_ENVIRONMENT.parseShellEnvironmentDataGroup().shouldNotBeNull())
             .shouldNotBeNull()
             .entries
             .filterIsInstance<DirectoryEntry.Ipe>() shouldBe EXPECTED_IPE_ENTRIES
@@ -272,7 +272,7 @@ internal class SimulatedReaderManagerTest {
         fun cmd7Sectors(): Stream<Arguments> =
             Stream.of(
                 Arguments.of(0, CMD7_SHELL_ENVIRONMENT),
-                Arguments.of(13, DIRECTORY_A),
+                Arguments.of(13, CMD7_DIRECTORY),
             )
 
         private val EXPECTED_IPE_ENTRIES =
@@ -317,9 +317,15 @@ internal class SimulatedReaderManagerTest {
         private val CMD2_SHELL_ENVIRONMENT =
             "1811633597000100000014020A0331EE240E050600001234".hexToByteString()
         private val CMD7_SHELL_ENVIRONMENT =
-            "1811633597000100000014070A0331EE240E050600001234".hexToByteString()
+            "1811633597000100000014070A0331EE240E060600001234".hexToByteString()
         private const val DIRECTORY_BODY =
             "0001048c45b1ee08d1c130db0d160130db115ac7ac39159ee8ab816dd8a7d9dbd0"
+        private val CMD7_DIRECTORY =
+            (
+                "0021048C45B1EE08D1C130DB0D160130DB115AC7AC39159EE8AB8194F08B2A00" +
+                    "6DD8A7D9DBD0" +
+                    "2953010203040011223344556677"
+            ).hexToByteString()
         private val DIRECTORY_A = "${DIRECTORY_BODY}2953010203040011223344556677".hexToByteString()
         private val DIRECTORY_B = "${DIRECTORY_BODY}2a53010203040011223344556677".hexToByteString()
 

@@ -25,6 +25,11 @@ class TranslationsTest {
             .findAll(File("src/commonMain/composeResources/$folder/strings.xml").readText())
             .associate { match ->
                 val (name, text) = match.destructured
-                name to Regex("""%\d\$[sd]""").findAll(text).map { it.value }.sorted().toList()
+                name to
+                    Regex("""%\d\$[sd]""")
+                        .findAll(text)
+                        .map { it.value }
+                        .sorted()
+                        .toList()
             }
 }

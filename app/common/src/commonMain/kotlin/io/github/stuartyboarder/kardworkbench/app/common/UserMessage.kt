@@ -373,10 +373,11 @@ internal object UserMessages {
         } else {
             MessageContent(
                 severity = MessageSeverity.ERROR,
-                message = UiText.Resource(
-                    Res.string.msg_status_failure,
-                    listOf(UiText.Resource(operation), this.sw.toHexString().takeLast(4)),
-                ),
+                message =
+                    UiText.Resource(
+                        Res.string.msg_status_failure,
+                        listOf(UiText.Resource(operation), this.sw.toHexString().takeLast(4)),
+                    ),
             )
         }
 

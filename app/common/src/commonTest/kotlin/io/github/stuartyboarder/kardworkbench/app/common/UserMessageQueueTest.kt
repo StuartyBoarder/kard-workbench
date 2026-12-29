@@ -40,11 +40,12 @@ class UserMessageQueueTest {
                 .showMessage(MessageId.SELECT_FILE, message("third"))
 
         // then
-        updated.messages.map { it.message } shouldBe listOf(
-            UiText.Literal("first"),
-            UiText.Literal("second"),
-            UiText.Literal("third"),
-        )
+        updated.messages.map { it.message } shouldBe
+            listOf(
+                UiText.Literal("first"),
+                UiText.Literal("second"),
+                UiText.Literal("third"),
+            )
     }
 
     @Test

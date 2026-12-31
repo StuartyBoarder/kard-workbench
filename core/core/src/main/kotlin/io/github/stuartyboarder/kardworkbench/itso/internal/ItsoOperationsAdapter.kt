@@ -26,16 +26,28 @@ internal class ItsoOperationsAdapter(
     private val ipeDataProcessor: IpeDataProcessor = IpeDataProcessorAdapter(),
 ) : ItsoOperations {
     override fun readShellCmd2() =
-        readShell(SELECT_ITSO_SHELL_CMD2, ::readCmd2Sector, DirectoryCopies.SoftwareAntiTear, maxSectors = 0xFF)
+        readShell(SELECT_ITSO_AID, ::readCmd2Sector, DirectoryCopies.SoftwareAntiTear, maxSectors = 0xFF)
 
     override fun readShellCmd7() =
         readShell(SELECT_ITSO_SHELL_CMD7, ::readCmd7Sector, DirectoryCopies.HardwareAntiTear, maxSectors = 0x10)
+
+    // ITSO TS 1000-10:2025-03, clause 13. The file number is the sector number.
+    override fun readShellCmd12() =
+        readShell(
+            SELECT_ITSO_AID,
+            ::readCmd12Sector,
+            DirectoryCopies.HardwareAntiTear,
+            // File 31 holds the FCI, so sectors use files 0 to 30.
+            maxSectors = 31,
+            requiredFciFvc = FVC_CMD12,
+        )
 
     private fun readShell(
         select: APDU,
         readSector: (Int, List<Tlv>?) -> ReadSectorResult,
         directoryCopies: DirectoryCopies,
         maxSectors: Int,
+        requiredFciFvc: Int? = null,
     ): ReadItsoShellResult {
         val fci: List<Tlv>? =
             when (val selectResponse = readerManager.sendCommand(select)) {
@@ -54,14 +66,11 @@ internal class ItsoOperationsAdapter(
                 }
             }
 
-        val paramEf: List<Tlv>? =
-            fci?.findTag("E0")?.children ?: when (val result = readerManager.sendCommand(READ_PARAM_EF)) {
-                is SendCommandResult.Success -> {
-                    result.data.parseTlv()
-                } else -> {
-                    null
-                }
-            }
+        // CMD2 and CMD12 share a SELECT, so only the shell's FVC tells them apart.
+        if (requiredFciFvc != null && fci?.shellFvc() != requiredFciFvc) return ReadItsoShellResult.NoItsoApplication
+
+        // Only CMD2 has a parameter file, and CMD12 has no use for one.
+        val paramEf: List<Tlv>? = if (requiredFciFvc == null) readParamEf(fci) else null
 
         val shellSector =
             fci?.findTag("C0")?.value ?: when (val result = readSector(0, paramEf)) {
@@ -163,6 +172,24 @@ internal class ItsoOperationsAdapter(
             items = ipes + listOfNotNull(transientTicketLog),
         )
     }
+
+    private fun List<Tlv>.shellFvc(): Int? =
+        findTag("C0")
+            ?.value
+            ?.parseShellEnvironmentDataGroup()
+            ?.fvc
+            ?.toIntOrNull(16)
+
+    private fun readParamEf(fci: List<Tlv>?): List<Tlv>? =
+        fci?.findTag("E0")?.children
+            ?: when (val result = readerManager.sendCommand(READ_PARAM_EF)) {
+                is SendCommandResult.Success -> {
+                    result.data.parseTlv()
+                }
+                else -> {
+                    null
+                }
+            }
 
     // ITSO TS 1000-2:2025-03, clauses 2.4.8 and 5.1.5.5. With hardware anti-tear the log is one
     // file in sector S-2. With software anti-tear it has a record per sector: the first in the
@@ -283,9 +310,22 @@ internal class ItsoOperationsAdapter(
     ): ReadSectorResult {
         require(sector in 0..0x0F) { "Sector must be 0-15, got $sector" }
 
+        return readDesfireFile(sector xor 0x0F)
+    }
+
+    private fun readCmd12Sector(
+        sector: Int,
+        @Suppress("UNUSED_PARAMETER") paramEf: List<Tlv>?,
+    ): ReadSectorResult {
+        require(sector in 0..30) { "Sector must be 0-30, got $sector" }
+
+        return readDesfireFile(sector)
+    }
+
+    private fun readDesfireFile(fileNumber: Int): ReadSectorResult {
         val commandData =
             buildByteString {
-                append((sector xor 0x0F).toByte())
+                append(fileNumber.toByte())
                 append(ByteString(0x00, 0x00, 0x00)) // offset
                 append(ByteString(0x00, 0x00, 0x00)) // length, 0 = read whole file
             }
@@ -319,12 +359,13 @@ internal class ItsoOperationsAdapter(
 
     companion object {
         private const val LOG_RECORD_BYTES = 48
+        private const val FVC_CMD12 = 12
 
         private val logger = KotlinLogging.logger {}
 
         private val ITSO_AID =
             ByteString(0xA0.toByte(), 0x00, 0x00, 0x02, 0x16, 0x49, 0x54, 0x53, 0x4F, 0x2D, 0x31)
-        private val SELECT_ITSO_SHELL_CMD2 = APDU.fromComponents(0x00, 0xA4, 0x04, 0x00, ITSO_AID, 0x00)
+        private val SELECT_ITSO_AID = APDU.fromComponents(0x00, 0xA4, 0x04, 0x00, ITSO_AID, 0x00)
         private val READ_PARAM_EF = APDU.fromComponents(0x00, 0xB0, 0x8F, 0x00, le = 0x00)
         private val READ_BINARY = APDU.fromComponents(0x00, 0xB0, 0x81, 0x00, le = 0x00)
         private val ADDITIONAL_FRAME = APDU.fromComponents(0x90, 0xAF, 0x00, 0x00, le = 0x00)

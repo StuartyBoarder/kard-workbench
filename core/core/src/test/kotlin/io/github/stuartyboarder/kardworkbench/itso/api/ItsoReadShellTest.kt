@@ -8,6 +8,13 @@ class ItsoReadShellTest {
     private val invalidDirectory = ReadItsoShellResult.InvalidDirectory
 
     @Test
+    fun `returns the cmd12 result without trying the others`() {
+        val result = operations(cmd2 = noApplication, cmd7 = noApplication, cmd12 = invalidDirectory).readShell()
+
+        result shouldBe invalidDirectory
+    }
+
+    @Test
     fun `falls back to cmd7 when cmd2 finds no application`() {
         operations(cmd2 = noApplication, cmd7 = invalidDirectory).readShell() shouldBe invalidDirectory
     }
@@ -27,9 +34,12 @@ class ItsoReadShellTest {
     private fun operations(
         cmd2: ReadItsoShellResult,
         cmd7: ReadItsoShellResult,
+        cmd12: ReadItsoShellResult = noApplication,
     ) = object : ItsoOperations {
         override fun readShellCmd2() = cmd2
 
         override fun readShellCmd7() = cmd7
+
+        override fun readShellCmd12() = cmd12
     }
 }

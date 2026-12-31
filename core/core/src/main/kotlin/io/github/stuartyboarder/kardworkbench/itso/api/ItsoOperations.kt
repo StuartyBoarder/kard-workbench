@@ -16,11 +16,15 @@ fun ItsoOperations(
 
 interface ItsoOperations {
     /**
-     * Reads the shell without knowing the card type, trying CMD2 and then CMD7. If neither
-     * succeeds, a recognised card's error is returned in preference to
+     * Reads the shell without knowing the card type, trying CMD12, CMD2 and then CMD7. CMD12
+     * goes first because it is selected the same way as CMD2. If none succeeds, a recognised
+     * card's error is returned in preference to
      * [ReadItsoShellResult.NoItsoApplication].
      */
     fun readShell(): ReadItsoShellResult {
+        val cmd12 = readShellCmd12()
+        if (cmd12 != ReadItsoShellResult.NoItsoApplication) return cmd12
+
         val cmd2 = readShellCmd2()
         if (cmd2 is ReadItsoShellResult.Success || cmd2 == ReadItsoShellResult.NotConnected) return cmd2
 
@@ -31,4 +35,11 @@ interface ItsoOperations {
     fun readShellCmd2(): ReadItsoShellResult
 
     fun readShellCmd7(): ReadItsoShellResult
+
+    /**
+     * Reads MIFARE DESFire media with ISO selection. Returns
+     * [ReadItsoShellResult.NoItsoApplication] unless the selection response holds a shell with
+     * FVC 12.
+     */
+    fun readShellCmd12(): ReadItsoShellResult
 }

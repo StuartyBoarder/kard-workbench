@@ -33,6 +33,7 @@ class ActionRailTest {
             onNodeWithText("Advanced ▾").performClick()
             onNodeWithText("Read CMD2").assertIsNotEnabled()
             onNodeWithText("Read CMD7").assertIsNotEnabled()
+            onNodeWithText("Read CMD12").assertIsNotEnabled()
             onNodeWithText("Read EMV").assertIsNotEnabled()
             onNodeWithText("About").assertIsEnabled()
         }
@@ -59,6 +60,7 @@ class ActionRailTest {
             onNodeWithText("Advanced ▾").performClick()
             onNodeWithText("Read CMD2").performClick()
             onNodeWithText("Read CMD7").performClick()
+            onNodeWithText("Read CMD12").performClick()
             onNodeWithText("Read EMV").performClick()
             onNodeWithText("About").performClick()
 
@@ -68,6 +70,7 @@ class ActionRailTest {
                     KardReaderIntent.ReadCard,
                     KardReaderIntent.ReadShellCmd2,
                     KardReaderIntent.ReadShellCmd7,
+                    KardReaderIntent.ReadShellCmd12,
                     KardReaderIntent.ReadEmvCard,
                     KardReaderIntent.OpenAbout,
                 )

@@ -267,6 +267,7 @@ class KardReaderViewModel(
         when (action) {
             KardReaderIntent.ReadShellCmd2 -> readItsoShell(itsoOperations::readShellCmd2)
             KardReaderIntent.ReadShellCmd7 -> readItsoShell(itsoOperations::readShellCmd7)
+            KardReaderIntent.ReadShellCmd12 -> readItsoShell(itsoOperations::readShellCmd12)
             KardReaderIntent.ReadEmvCard -> readEmvCard()
             KardReaderIntent.ReadCard -> performCardRead(MessageId.READ_CARD) { readAnyCard() }
         }

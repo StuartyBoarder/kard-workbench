@@ -52,6 +52,7 @@
     <string name="app_version">Kard Workbench %1$s</string>
     <string name="fvc_generic">Generic micro-processor</string>
     <string name="fvc_desfire">MIFARE DESFire</string>
+    <string name="fvc_desfire_iso">MIFARE DESFire (ISO select)</string>
     <string name="fvc_unsupported">Unsupported FVC</string>
     <string name="typ_private">Private</string>
     <string name="typ_travel_rights">Travel rights</string>
@@ -181,6 +182,7 @@
     <string name="read_card">Read Card</string>
     <string name="read_cmd2">Read CMD2</string>
     <string name="read_cmd7">Read CMD7</string>
+    <string name="read_cmd12">Read CMD12</string>
     <string name="read_emv">Read EMV</string>
     <string name="log">Log</string>
     <string name="dark_theme">Dark</string>

@@ -38,6 +38,7 @@ import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.car
 import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.dark_theme
 import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.log
 import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.read_card
+import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.read_cmd12
 import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.read_cmd2
 import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.read_cmd7
 import io.github.stuartyboarder.kardworkbench.app.common.generated.resources.read_emv
@@ -68,6 +69,9 @@ internal fun actionRail(
                 }
                 railButton(stringResource(Res.string.read_cmd7), enabled) {
                     send(KardReaderIntent.ReadShellCmd7)
+                }
+                railButton(stringResource(Res.string.read_cmd12), enabled) {
+                    send(KardReaderIntent.ReadShellCmd12)
                 }
                 railButton(stringResource(Res.string.read_emv), enabled) {
                     send(KardReaderIntent.ReadEmvCard)

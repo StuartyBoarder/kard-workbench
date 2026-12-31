@@ -7,7 +7,7 @@
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.5-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![JDK 25](https://img.shields.io/badge/JDK-25-orange?logo=openjdk&logoColor=white)](docs/building.md#prerequisites)
 [![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Android-blue)](https://github.com/StuartyBoarder/kard-workbench/releases/latest)
-[![ITSO](https://img.shields.io/badge/ITSO-CMD2%20%7C%20CMD7-00805e)](https://www.itso.org.uk)
+[![ITSO](https://img.shields.io/badge/ITSO-CMD2%20%7C%20CMD7%20%7C%20CMD12-00805e)](https://www.itso.org.uk)
 [![EMV](https://img.shields.io/badge/EMV-Payment%20Cards-d4380d)](https://www.emvco.com)
 
 **A desktop workbench for poking at smart cards.** Plug in any PC/SC reader,
@@ -66,16 +66,16 @@ Replace `1.7.0` with the latest release, and see
 
 1. Launch the app. To try it without hardware, turn on **Simulator**.
 2. Press **CONNECT READER**.
-3. Press **Read Card**, which detects ITSO (CMD2 or CMD7) and EMV cards, and the
+3. Press **Read Card**, which detects ITSO (CMD2, CMD7 or CMD12) and EMV cards, and the
    results appear in the **Card Details** panel. Click the shell, an
    IPE, the card or an application there to see the details of just that item.
 4. Want real hardware? Turn **Simulator** off, pick your reader and connect.
 
 The **Simulator** switch keeps your log, loaded script and entered values, so you
 can prototype on the simulator and move to a card without starting over. The
-simulator offers a reader for each card type (ITSO CMD2, ITSO CMD7, EMV and
-ISO 7816), and each answers only a fixed set of test commands. Both ITSO cards
-hold one IPE of each supported type (TYP 2, 14, 16, 22 and 23).
+simulator offers a reader for each card type (ITSO CMD2, ITSO CMD7, ITSO CMD12,
+EMV and ISO 7816), and each answers only a fixed set of test commands. The ITSO cards
+each hold one IPE of each supported type (TYP 2, 14, 16, 22 and 23).
 
 ## Features
 
@@ -85,7 +85,7 @@ hold one IPE of each supported type (TYP 2, 14, 16, 22 and 23).
 - **Quick commands**: `SELECT FILE`, `READ BINARY`, `READ RECORD` and whole-file reads
 - **APDU scripts**: **RUN** or **STEP** through a JSON script ([format](docs/scripts.md))
 - **EMV**: masked PAN, card type, expiry and applications. Reads use a fixed UK transit terminal profile (`GB`, `GBP`)
-- **ITSO**: ISRN, FVC, shell expiry and IPE directory entries via CMD2 and CMD7
+- **ITSO**: ISRN, FVC, shell expiry and IPE directory entries via CMD2, CMD7 and CMD12
 - **Live log**: searchable, with per-category toggles
 - **Notifications** for errors and warnings, with technical detail kept in the log
 - **Light and dark themes**

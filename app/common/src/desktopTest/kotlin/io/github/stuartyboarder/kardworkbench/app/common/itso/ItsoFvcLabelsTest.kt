@@ -16,7 +16,7 @@ internal class ItsoFvcLabelsTest {
         "09, Unsupported FVC",
         "0A, Unsupported FVC",
         "0B, Unsupported FVC",
-        "0C, Unsupported FVC",
+        "0C, MIFARE DESFire (ISO select)",
         "FF, Unsupported FVC",
     )
     fun `shows the supported media name for each fvc`(

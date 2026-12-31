@@ -51,6 +51,8 @@ sealed interface KardReaderIntent {
 
     data object ReadShellCmd7 : ReadCardAction
 
+    data object ReadShellCmd12 : ReadCardAction
+
     data object ReadEmvCard : ReadCardAction
 
     data object ReadCard : ReadCardAction

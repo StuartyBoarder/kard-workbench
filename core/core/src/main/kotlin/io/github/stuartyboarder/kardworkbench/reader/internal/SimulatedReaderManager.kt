@@ -23,6 +23,7 @@ internal class SimulatedReaderManager : ReaderManager {
     ) {
         ItsoCmd2("ITSO CMD2 Reader"),
         ItsoCmd7("ITSO CMD7 Reader"),
+        ItsoCmd12("ITSO CMD12 Reader"),
         Emv("EMV Reader"),
         Iso7816("ISO 7816 Reader"),
     }
@@ -54,6 +55,16 @@ internal class SimulatedReaderManager : ReaderManager {
             // Hardware anti-tear uses only copy B for the directory, so S-2 holds the cyclic log.
             put(readCmd7Sector(SECTOR_COUNT - 2), success(cyclicLog))
             put(readCmd7Sector(SECTOR_COUNT - 1), success(cmd7Directory))
+        }
+
+    private val cmd12Commands: Map<String, SendCommandResult> =
+        buildMap {
+            // The FCI carries the shell in tag C0. The same SELECT is used by CMD2.
+            put(SELECT_CMD2, success("6F1AC018" + shellHeader(12, directoryEntries = 6).toHex()))
+            put(readCmd12Sector(0), success(shellHeader(12, directoryEntries = 6)))
+            ipeSectors.forEachIndexed { index, data -> put(readCmd12Sector(index + 1), success(data)) }
+            put(readCmd12Sector(SECTOR_COUNT - 2), success(cyclicLog))
+            put(readCmd12Sector(SECTOR_COUNT - 1), success(cmd7Directory))
         }
 
     private var selectedCmd2Path: String? = null
@@ -95,6 +106,7 @@ internal class SimulatedReaderManager : ReaderManager {
         return when (card) {
             Card.ItsoCmd2 -> sendCmd2Command(command)
             Card.ItsoCmd7 -> cmd7Commands[command] ?: error()
+            Card.ItsoCmd12 -> cmd12Commands[command] ?: error()
             Card.Iso7816 -> iso7816Commands[command] ?: error()
             Card.Emv -> error()
         }
@@ -163,6 +175,8 @@ internal class SimulatedReaderManager : ReaderManager {
             val sectorNumber = ((sector and 0x0F) xor 0x0F).toPaddedHex(2)
             return "90BD000007${sectorNumber}00000000000000"
         }
+
+        private fun readCmd12Sector(sector: Int) = "90BD000007${sector.toPaddedHex(2)}00000000000000"
 
         private fun shellHeader(
             fvc: Int,

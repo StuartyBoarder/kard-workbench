@@ -99,8 +99,9 @@ when (val result = EmvOperations(log = log, readerManager = reader).readCard()) 
 
 ## ITSO cards
 
-`ItsoOperations` reads shell and directory data. `readShell()` tries CMD2 and
-then CMD7; use `readShellCmd2()` or `readShellCmd7()` to force one:
+`ItsoOperations` reads shell and directory data. `readShell()` tries CMD12, CMD2
+and then CMD7; use `readShellCmd12()`, `readShellCmd2()` or `readShellCmd7()` to
+force one:
 
 ```kotlin
 import io.github.stuartyboarder.kardworkbench.itso.api.ItsoOperations

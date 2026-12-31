@@ -159,7 +159,13 @@ internal class SimulatedReaderManagerTest {
 
         readerManager.getReaderList() shouldBe
             ReaderListResult.Success(
-                listOf("ITSO CMD2 Reader", "ITSO CMD7 Reader", "EMV Reader", "ISO 7816 Reader"),
+                listOf(
+                    "ITSO CMD2 Reader",
+                    "ITSO CMD7 Reader",
+                    "ITSO CMD12 Reader",
+                    "EMV Reader",
+                    "ISO 7816 Reader",
+                ),
             )
     }
 

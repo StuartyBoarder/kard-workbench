@@ -46,13 +46,13 @@ import org.junit.jupiter.params.provider.ValueSource
 
 class ItsoOperationsTest {
     @ParameterizedTest(name = "{0} holds every supported IPE type")
-    @ValueSource(strings = ["ITSO CMD2 Reader", "ITSO CMD7 Reader"])
+    @ValueSource(strings = ["ITSO CMD2 Reader", "ITSO CMD7 Reader", "ITSO CMD12 Reader"])
     fun `reads every supported ipe type from the simulator`(reader: String) {
         // given
         val operations = ItsoOperations(CardLog(), simulatedReaderManager().apply { connect(reader) })
 
         // when
-        val result = if (reader == "ITSO CMD2 Reader") operations.readShellCmd2() else operations.readShellCmd7()
+        val result = operations.readShell()
 
         // then
         val ipes = result.shouldBeTypeOf<ReadItsoShellResult.Success>().items.filterIsInstance<IpeData>()
@@ -299,6 +299,75 @@ class ItsoOperationsTest {
             success.items.map { it.entryIndex } shouldContainExactly listOf(0, 1)
             success.items[0].shouldBeTypeOf<IpeData.Failure>().reason shouldBe reason
             success.items[1].shouldNotBeTypeOf<IpeData.Failure>()
+        }
+    }
+
+    @Nested
+    inner class Cmd12 {
+        @Test
+        fun `reads the simulator card with its log`() {
+            // given
+            val operations = ItsoOperations(CardLog(), simulatedReaderManager().apply { connect("ITSO CMD12 Reader") })
+
+            // when
+            val result = operations.readShellCmd12()
+
+            // then
+            val success = result.shouldBeTypeOf<ReadItsoShellResult.Success>()
+            assertSoftly(success) {
+                shellEnvironment.fvc.toInt(16) shouldBe 12
+                items.size shouldBe 6
+                ticketRecords().size shouldBe 2
+            }
+        }
+
+        @Test
+        fun `reads the file numbered like each sector and no parameter file`() {
+            // given
+            val (operations, reader) =
+                itsoOperationsAndReader(
+                    SELECT_CMD2 to success(cmd12Fci(4)),
+                    readCmd12SectorCommand(3) to success(DIRECTORY_WITHOUT_IPE_DATA),
+                    readCmd12SectorCommand(1) to success(ipeBytes(32).toHex()),
+                    ipeDataProcessor = fakeProcessor(1),
+                )
+
+            // when
+            val result = operations.readShellCmd12()
+
+            // then
+            result.shouldBeTypeOf<ReadItsoShellResult.Success>()
+            reader.sentCommands shouldContainExactly
+                listOf(SELECT_CMD2, readCmd12SectorCommand(3), readCmd12SectorCommand(1)).map { it.toHexString("") }
+        }
+
+        @Test
+        fun `ignores an application whose shell has another fvc`() {
+            // given
+            val operations = ItsoOperations(CardLog(), simulatedReaderManager())
+
+            // when
+            val result = operations.readShellCmd12()
+
+            // then
+            result shouldBe ReadItsoShellResult.NoItsoApplication
+        }
+
+        @Test
+        fun `reports a file that needs authentication`() {
+            // given
+            val status = StatusWord.fromInt(0x91AE)
+            val operations =
+                itsoOperations(
+                    SELECT_CMD2 to success(cmd12Fci(4)),
+                    readCmd12SectorCommand(3) to ReaderManagerFake.error(status),
+                )
+
+            // when
+            val result = operations.readShellCmd12()
+
+            // then
+            result shouldBe ReadItsoShellResult.ReadSectorFailed(3, status)
         }
     }
 
@@ -572,6 +641,15 @@ class ItsoOperationsTest {
             val data = ByteString(sectorNumber, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00)
             return APDU.fromComponents(0x90, 0xBD, 0x00, 0x00, data, 0x00)
         }
+
+        private fun readCmd12SectorCommand(sector: Int): APDU {
+            val data = ByteString(sector.toByte(), 0x00, 0x00, 0x00, 0x00, 0x00, 0x00)
+            return APDU.fromComponents(0x90, 0xBD, 0x00, 0x00, data, 0x00)
+        }
+
+        // An FCI template holding the shell in tag C0, with FVC 12.
+        private fun cmd12Fci(sectorCount: Int): String =
+            "6F1AC018" + shellEnvironment(sectorCount).replaceRange(22, 24, "0C")
 
         private fun shellEnvironment(sectorCount: Int): String =
             FULL_SHELL_ENVIRONMENT.replaceRange(34, 36, sectorCount.toPaddedHex(2))

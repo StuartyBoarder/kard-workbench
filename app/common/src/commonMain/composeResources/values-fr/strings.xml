@@ -52,6 +52,7 @@
     <string name="app_version">Kard Workbench %1$s</string>
     <string name="fvc_generic">Microprocesseur générique</string>
     <string name="fvc_desfire">MIFARE DESFire</string>
+    <string name="fvc_desfire_iso">MIFARE DESFire (sélection ISO)</string>
     <string name="fvc_unsupported">FVC non pris en charge</string>
     <string name="typ_private">Privé</string>
     <string name="typ_travel_rights">Droits de voyage</string>
@@ -180,6 +181,7 @@
     <string name="read_card">Lire la carte</string>
     <string name="read_cmd2">Lire CMD2</string>
     <string name="read_cmd7">Lire CMD7</string>
+    <string name="read_cmd12">Lire CMD12</string>
     <string name="read_emv">Lire EMV</string>
     <string name="log">Journal</string>
     <string name="dark_theme">Sombre</string>
